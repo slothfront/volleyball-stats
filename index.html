@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>排球 / VOLLEYBALL</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600;700&family=Barlow+Semi+Condensed:wght@700&family=Barlow+Condensed:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Saira:wght@500;600;700&family=Barlow+Semi+Condensed:wght@700&family=Barlow+Condensed:wght@500&display=swap');
 
 :root {
   /* D1 ネイティブ（2026-11-30 本人選択）：薄い灰の地に白い面。細い区切りと余白で整える。
@@ -33,8 +33,8 @@
   --text-tertiary: #9DA1A8;
   --ink-2: #8A8F98;
   --r: 10px;
-  --f-ui: 'IBM Plex Sans JP', system-ui, sans-serif;
-  --f-num: 'IBM Plex Sans', 'IBM Plex Sans JP', sans-serif;
+  --f-ui: 'Zen Kaku Gothic New', system-ui, sans-serif;   /* 日本語＝J4（2026-12-01 本人選択） */
+  --f-num: 'Saira', 'Zen Kaku Gothic New', sans-serif;      /* 点数・番号＝F4（同） */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
@@ -1179,6 +1179,12 @@ input[type="number"] {
 .ct-shot.serve{stroke:var(--sub);}
 .ct-shot.kill{stroke:var(--blue);}
 .ct-shot.dashed{stroke-dasharray:.35 .25;}
+.ct-shot.blockt{stroke:var(--black);stroke-dasharray:.08 .18;}   /* ブロックに当たって落ちた（点線） */
+.ct-shot3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.ct-shot3 .ct-tog{font-size:12px;padding:7px 3px;white-space:nowrap;}
+.ct-shot.spike{stroke:var(--sub);}   /* 球質を選ぶ前の線 */
+.player-grid.shot3{grid-template-columns:repeat(3,1fr);}
+.player-grid.shot3 .player-btn{min-height:84px;line-height:1.3;}
 .ct-to.mine{fill:var(--blue);}
 .ct-chip.who.sel{background:var(--blue);color:#fff;}
 .ct-from{fill:var(--paper);stroke:var(--black);stroke-width:.1;}
@@ -1231,6 +1237,8 @@ input[type="number"] {
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .modal-court .ct-side .ct-pow{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:1 1 0;min-height:22px;}
   .modal-court .ct-side .ct-pow .ct-tog{min-height:0;height:100%;}
+  .modal-court .ct-side .ct-shot3{display:grid;grid-template-columns:1fr;gap:3px;flex:3 1 0;min-height:66px;}   /* 三択は縦に3つ */
+  .modal-court .ct-side .ct-shot3 .ct-tog{min-height:0;height:100%;}
   .modal-court .ct-side .ct-tog .full{display:none;}
   .modal-court .ct-side .ct-tog .short{display:inline;}
   .modal-court .ct-side .ct-lab{font-size:9px;margin-top:0;}
@@ -1546,7 +1554,7 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
     <div class="section-label">失点</div>
     <div class="record-grid">
       <button class="record-btn them" data-type="them_ace" onclick="recordPoint('them_ace')">被サービスエース<span class="sub">ゾーン</span></button>
-      <button class="record-btn them" data-type="them_kill" onclick="recordPoint('them_kill')">被スパイク失点<span class="sub">ゾーン</span></button>
+      <button class="record-btn them" data-type="them_kill" onclick="recordPoint('them_kill')">被スパイク失点<span class="sub">球質＋ゾーン</span></button>
       <button class="record-btn them" data-type="them_direct" onclick="recordPoint('them_direct')">被ダイレクト<span class="sub">返球を直接打たれた</span></button>
       <button class="record-btn us-err" data-type="us_serve_err" onclick="recordPoint('us_serve_err')">サーブミス<span class="sub">タップだけ</span></button>
       <button class="record-btn us-err" data-type="us_spike_err" onclick="recordPoint('us_spike_err')">スパイクミス<span class="sub">選手</span></button>
@@ -1621,6 +1629,19 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
     <div class="zone-grid" id="modalZoneGrid"></div>
     <div id="zoneBottomArea"></div>
     <button class="btn secondary large" style="margin-top:12px;" onclick="closeModal('modal-zone')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ============ 被スパイクの球質（三択・必ず選ぶ） ============ -->
+<div class="modal-overlay" id="modal-shot">
+  <div class="modal">
+    <h3>被スパイク - どんな球だった？</h3>
+    <div class="player-grid shot3">
+      <button class="player-btn" onclick="pickShot('hard')">強打</button>
+      <button class="player-btn" onclick="pickShot('soft')">軟打<span class="num">フェイントなど</span></button>
+      <button class="player-btn" onclick="pickShot('block')">ブロックに<br>当たった</button>
+    </div>
+    <button class="btn secondary large" style="margin-top:12px;" onclick="cancelShot()">キャンセル</button>
   </div>
 </div>
 
@@ -2030,6 +2051,12 @@ function effectiveType(rally) {
   if (rally.type === 'us_dig_err') return 'them_kill';
   return rally.type;
 }
+
+// 球質を三択（強打／軟打／ブロックに当たった）で必ず選ばせる記録（2026-12-01 本人「被スパイク必ず…三択で選ばせたい」）
+const SHOT3_TYPES = new Set(['them_kill']);
+// 失点した球の球質：コート図なら court.power／court.blockTouch、ゾーンで記録したものは rally.power／rally.blockTouch
+function lostPower(r){ return (r.court && r.court.power) || (COURT_TYPES[r.type] && COURT_TYPES[r.type].side === 'them' ? r.power : null) || null; }
+function lostBlock(r){ return !!((r.court && r.court.blockTouch) || r.blockTouch); }
 
 const POINT_TYPES = {
   'us_ace':       { label: 'サービスエース', side: 'us', needPlayer: false, needZone: true,  zoneCourt: 'them', autoServer: true },
@@ -3059,6 +3086,22 @@ function recordPoint(type, power) {
     openCourtModal(type);
     return;
   }
+  // 被スパイクは必ず「強打／軟打／ブロックに当たった」の三択から（2026-12-01 本人）
+  if (SHOT3_TYPES.has(type)) { document.getElementById('modal-shot').classList.add('active'); return; }
+  routeRecord(type);
+}
+
+// 三択を選んだあと、いつもの流れ（選手→ゾーン→詳細）へ
+function pickShot(v) {
+  closeModal('modal-shot');
+  if (!pendingRecord) return;
+  if (v === 'block') pendingRecord.blockTouch = true; else pendingRecord.power = v;
+  routeRecord(pendingRecord.type);
+}
+function cancelShot() { closeModal('modal-shot'); pendingRecord = null; }
+
+function routeRecord(type) {
+  const pt = POINT_TYPES[type];
   if (isLandscapeMode()) {
     // 横持ち: 選手は下の選手帯で。先に選んであればそのまま進み、なければ帯が「誰が？」に変わる
     if (pt.needPlayer) {
@@ -3159,7 +3202,7 @@ function lsLoseBtns(){
     // 点＋反応: 被スパイク失点とディグミス、被エースとレシーブミスを統合（反応の選択で自動で振り分け）。
     // 3列×5行（ブロックミスを足して1行増えた・2026-11-30）
     return [
-      { type:'them_kill',     t:'被スパイク／ディグミス', s:'点＋触った人', cls:'them', hot:true, span:2 },
+      { type:'them_kill',     t:'被スパイク／ディグミス', s:'球質＋点＋触った人', cls:'them', hot:true, span:2 },
       { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
       { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
       { type:'them_ace',      t:'被エース',       s:'レシーブミス含む', cls:'them' },
@@ -3180,7 +3223,7 @@ function lsLoseBtns(){
     { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
     { type:'us_recv_err',   t:'レシーブミス',   s:deep ? '選手＋点' : '選手', cls:'err' },
     { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
-    { type:'them_kill',     t:'被スパイク',     s:zoneLabel,    cls:'them' },
+    { type:'them_kill',     t:'被スパイク',     s:'球質＋' + (deep ? '点' : 'ゾーン'), cls:'them' },
     { type:'them_ace',      t:'被エース',       s:zoneLabel,    cls:'them' },
     { type:'them_direct',   t:'被ダイレクト',   s:'返球を打たれた', cls:'them' },
     { type:'us_cover_err',  t:'カバーミス',     s:'選手',       cls:'err' },
@@ -3647,7 +3690,8 @@ function finalizePoint() {
     zone: zone || null,
     detail: detail || null,
     court: pendingRecord.court ? JSON.parse(JSON.stringify(pendingRecord.court)) : undefined,
-    power: pendingRecord.power || undefined,   // 自チームの攻撃の球質（強打／軟打）。失点側は court.power
+    power: pendingRecord.power || undefined,   // 自チームの攻撃の球質（強打／軟打）。失点側はコート図なら court.power、ゾーンで記録した被スパイクはここ
+    blockTouch: pendingRecord.blockTouch || undefined,   // ゾーンで記録した被スパイクの「ブロックに当たった」（コート図なら court.blockTouch）
     server: state.serving === 'us' ? serverName : '',
     rotation: rotation,
     servingSide: state.serving,
@@ -3900,7 +3944,7 @@ function renderRecord() {
   const bAce = document.querySelector('.record-btn[data-type="them_ace"]');
   if (bDig) bDig.style.display = merged ? 'none' : '';
   if (bRecv) bRecv.style.display = merged ? 'none' : '';
-  if (bKill) bKill.innerHTML = merged ? '被スパイク／ディグミス<span class="sub">点＋触った人</span>' : '被スパイク失点<span class="sub">ゾーン</span>';
+  if (bKill) bKill.innerHTML = merged ? '被スパイク／ディグミス<span class="sub">球質＋点＋触った人</span>' : `被スパイク失点<span class="sub">球質＋${(state.courtLevel|0) >= 1 ? '点' : 'ゾーン'}</span>`;
   if (bAce) bAce.innerHTML = merged ? '被エース／レシーブミス<span class="sub">点＋触った人</span>' : '被サービスエース<span class="sub">ゾーン</span>';
 
   // サーブ状況に応じてボタンを無効化
@@ -4507,7 +4551,7 @@ function renderDetailStats() {
   const withEx = rallies.filter(r => r.exchange && r.exchange.length);
   const digs = rallies.filter(r => r.type === 'dig_attempt');
   const withReact = rallies.filter(r => r.court && (r.court.noReact || (r.court.react && r.court.react.length)));
-  const withPower = rallies.filter(r => r.court && r.court.power && COURT_TYPES[r.type] && COURT_TYPES[r.type].side === 'them');  // 失点した球だけ
+  const withPower = rallies.filter(r => COURT_TYPES[r.type] && COURT_TYPES[r.type].side === 'them' && (lostPower(r) || lostBlock(r)));  // 失点した球だけ（コート図・ゾーンの両方）
   const atkPower = rallies.filter(r => r.power && (r.type === 'us_kill' || r.type === 'spike_attempt' || r.type === 'us_spike_err'));
   if (!withFB.length && !withSetter.length && !withChance.length && !withEx.length && !digs.length && !withReact.length && !withPower.length && !atkPower.length) { el.innerHTML = ''; return; }
 
@@ -4581,8 +4625,8 @@ function renderDetailStats() {
     digs.forEach(r => { if (r.player) g(statName(r.player)).up++; });
     withReact.forEach(r => (r.court.react || []).forEach(n => g(statName(n)).lost++));
     const none = withReact.filter(r => r.court.noReact).length;
-    const hard = withPower.filter(r => r.court.power === 'hard').length;
-    const soft = withPower.filter(r => r.court.power === 'soft').length;
+    const hard = withPower.filter(r => lostPower(r) === 'hard').length;
+    const soft = withPower.filter(r => lostPower(r) === 'soft').length;
     const names = Object.keys(m).sort((a,b) => (m[b].up+m[b].lost) - (m[a].up+m[a].lost));
     const rows = names.map(n => {
       const d = m[n], t = d.up + d.lost;
@@ -4596,7 +4640,7 @@ function renderDetailStats() {
         <th>選手</th><th>上げた</th><th>反応して失点</th><th>上げた率</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
       <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 0;line-height:1.6;">
         誰も動けなかった失点: <b>${none}</b>本 ／ 反応の記録がある失点: ${withReact.length}本<br>
-        失点した球の球質: 強打 <b>${hard}</b> ／ 軟打・フェイント <b>${soft}</b> ／ ブロックに当たって落ちた <b>${rallies.filter(r => r.court && r.court.blockTouch).length}</b>
+        失点した球の球質: 強打 <b>${hard}</b> ／ 軟打・フェイント <b>${soft}</b> ／ ブロックに当たって落ちた <b>${rallies.filter(r => lostBlock(r)).length}</b>
       </p></div>`;
   }
 
@@ -4664,7 +4708,7 @@ function exportRallyCSV() {
       (r.court && r.court.from) ? r.court.from.y : '',
       (r.court && r.court.to) ? r.court.to.x : '',
       (r.court && r.court.to) ? r.court.to.y : '',
-      r.power || ((r.court && r.court.power) ? r.court.power : ''),
+      r.power || ((r.court && r.court.power) ? r.court.power : '') || (lostBlock(r) ? 'block' : ''),
       r.court ? (r.court.noReact ? 'none' : (r.court.react || []).join('|')) : '',
       (r.exchange && r.exchange.length) ? r.exchange.map(e => `${e.in}>${e.out}`).join('|') : '',
       r.scoreUsAfter, r.scoreThemAfter,
@@ -4840,7 +4884,7 @@ function courtBadge(r){
   if (!r) return '';
   const pw = r.power || (r.court && r.court.power);
   let b = pw === 'hard' ? ' 強' : (pw === 'soft' ? ' 軟' : '');
-  if (!r.court) return b;
+  if (!r.court) return b + (r.blockTouch ? ' ブロック当' : '');
   if (r.court.blockTouch) b += ' ブロック当';
   if (r.court.noReact) b += ' 無反応';
   else if (r.court.react && r.court.react.length) {
@@ -4951,14 +4995,15 @@ function autoConfirmActive(){
 function maybeAutoConfirm(){
   if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; }
   if (!autoConfirmActive()) return;
-  const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player));
+  const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!SHOT3_TYPES.has(ct.type) || ct.shot));
   if (!ready) return;
   document.getElementById('ctStep').textContent = '確定します…（間違えたら ↶ 戻す）';
   ctAutoTimer = setTimeout(() => { ctAutoTimer = null; if (ct) ctConfirm(); }, 350);
 }
 function openCourtModal(type){
   const spec = COURT_TYPES[type];
-  ct = { type, from:null, to:null, power: (pendingRecord && pendingRecord.power) || (spec.power === true ? 'hard' : null), blockTouch:false, react:new Set(), noReact:false, o: courtOrient(),
+  const shot3 = SHOT3_TYPES.has(type);   // 三択の記録は既定を入れない（必ず選ぶ）
+  ct = { type, from:null, to:null, power: shot3 ? null : ((pendingRecord && pendingRecord.power) || (spec.power === true ? 'hard' : null)), blockTouch:false, shot:null, react:new Set(), noReact:false, o: courtOrient(),
          player: (pendingRecord && pendingRecord.player) || null, needPlayer: !!POINT_TYPES[type].needPlayer };
   // ディグミス・レシーブミスは選んだ選手を「反応した人」に最初から入れておく
   if (ct.player) ct.react.add(ct.player);
@@ -4977,7 +5022,7 @@ function renderCourtModal(){
   const o = ct.o;
   const auto = autoConfirmActive();
   document.getElementById('ctStep').textContent =
-    !ct.from ? `① ${spec.from} をタップ${auto && spec.power === true ? '（軟打・ブロック当たりなら先に押す）' : ''}`
+    !ct.from ? `① ${spec.from} をタップ${SHOT3_TYPES.has(ct.type) ? '（球質は先でも後でも。必ず選ぶ）' : (auto && spec.power === true ? '（軟打・ブロック当たりなら先に押す）' : '')}`
     : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）'));
   const P = (X,Y) => courtToSvg(o, X, Y);
   const f = v => Math.round(v*100)/100;
@@ -4988,7 +5033,7 @@ function renderCourtModal(){
   }
   if (ct.from && ct.to) {
     const a = P(ct.from.X, ct.from.Y), b = P(ct.to.X, ct.to.Y);
-    inner += `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${spec.side === 'us' ? spec.cls + (ct.power === 'soft' ? ' dashed' : '') : (ct.power || spec.cls)}"/>`;
+    inner += `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${spec.side === 'us' ? spec.cls + (ct.power === 'soft' ? ' dashed' : '') : (ct.power || (ct.shot === 'block' ? 'blockt' : spec.cls))}"/>`;
     inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".42" class="ct-to ${ct.noReact ? 'none' : ''} ${spec.side==='us' ? 'mine' : ''}"/>`;
     inner += `<text x="${f(b.x)}" y="${f(b.y - 0.75)}" class="ct-zlab">Z${zoneForCourtType(ct.type, ct.to)}</text>`;
   }
@@ -5033,7 +5078,8 @@ function renderCourtPanel(){
   const needReact = lvl >= 2 && spec.side === 'them';
   // 「誰も動けず」は被スパイク失点・被エースだけ。ディグミス・レシーブミスは触った人がいる記録なので出さない
   const allowNone = needReact && !ct.needPlayer;
-  const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!needReact || ct.react.size > 0 || ct.noReact));
+  const shot3 = SHOT3_TYPES.has(ct.type);
+  const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!needReact || ct.react.size > 0 || ct.noReact) && (!shot3 || ct.shot));
   let who = '', power = '', react = '';
   if (ct.needPlayer) {
     const cands = playerCandidatesFor(ct.type);
@@ -5043,7 +5089,12 @@ function renderCourtPanel(){
   if (state.detailMode && spec.side === 'us' && ct.type === 'us_kill') {
     who += `<span class="ct-lab">トス</span><button class="ct-tog toss ${pendingSetterOverride === OTHER_SETTER ? 'sel' : ''}" onclick="toggleOtherSetter(); renderCourtModal();">${pendingSetterOverride === OTHER_SETTER ? '他の選手のトス' : 'セッターのトス'}</button>`;
   }
-  if (spec.power) {
+  if (shot3) {
+    power = `<span class="ct-lab">球質（必ず1つ）</span><div class="ct-shot3">
+      <button class="ct-tog ${ct.shot==='hard'?'sel':''}" onclick="ctSetShot('hard')">強打</button>
+      <button class="ct-tog ${ct.shot==='soft'?'sel':''}" onclick="ctSetShot('soft')"><span class="full">軟打・フェイント</span><span class="short">軟打</span></button>
+      <button class="ct-tog ${ct.shot==='block'?'sel':''}" onclick="ctSetShot('block')"><span class="full">ブロックに当たった</span><span class="short">ブロック</span></button></div>`;
+  } else if (spec.power) {
     power = `<span class="ct-lab">球質${spec.power === 'optional' ? '（訂正できます）' : ''}</span><div class="ct-pow">
       <button class="ct-tog ${ct.power==='hard'?'sel':''}" onclick="ctSetPower('hard')">強打</button>
       <button class="ct-tog ${ct.power==='soft'?'sel':''}" onclick="ctSetPower('soft')"><span class="full">軟打・フェイント</span><span class="short">軟打</span></button></div>` +
@@ -5056,7 +5107,7 @@ function renderCourtPanel(){
       (allowNone ? `<button class="ct-chip none ${ct.noReact?'sel':''}" onclick="ctToggleNoReact()">誰も動けず</button>` : '');
   }
   const noteTxt = (ct.from && ct.to && !ready)
-    ? `${ct.needPlayer && !ct.player ? '「誰が」を選ぶ' : (allowNone ? '反応した人を選ぶ（複数可）か「誰も動けず」を押す' : '反応した人を選ぶ（複数可）')}と確定できます。` : '';
+    ? `${shot3 && !ct.shot ? '球質（強打・軟打・ブロックに当たった）を選ぶ' : (ct.needPlayer && !ct.player ? '「誰が」を選ぶ' : (allowNone ? '反応した人を選ぶ（複数可）か「誰も動けず」を押す' : '反応した人を選ぶ（複数可）'))}と確定できます。` : '';
   const note = noteTxt ? `<p class="ct-note">${noteTxt}</p>` : '';
   if (noteTxt) document.getElementById('ctStep').textContent = '③ ' + noteTxt;
   const L = document.getElementById('ctLeft'), R = document.getElementById('ctRight'), P = document.getElementById('ctPanel');
@@ -5081,6 +5132,8 @@ function renderCourtPanel(){
   }
 }
 function ctToggleBlockTouch(){ ct.blockTouch = !ct.blockTouch; renderCourtModal(); }
+// 三択：強打／軟打／ブロックに当たった（どれか1つだけ）
+function ctSetShot(v){ ct.shot = v; ct.power = v === 'block' ? null : v; ct.blockTouch = v === 'block'; renderCourtModal(); }
 function ctSetPower(v){ ct.power = (ct.power === v && COURT_TYPES[ct.type].power === 'optional') ? null : v; renderCourtModal(); }
 // 「誰が」を選ぶ。ディグミス・レシーブミスではその人を「反応した人」にも入れる（前の選択は外す）
 function ctPickPlayer(name){
@@ -5130,7 +5183,7 @@ function ctConfirm(){
 function courtLinesSvg(withC, mine, o){
   const P = (X,Y) => courtToSvg(o, X, Y);
   const f = v => Math.round(v*100)/100;
-  const clsOf = r => { const c = r.court; if (mine) return 'kill' + (c.power === 'soft' ? ' dashed' : ''); return c.power === 'hard' ? 'hard' : (c.power === 'soft' ? 'soft' : 'serve'); };
+  const clsOf = r => { const c = r.court; if (mine) return 'kill' + (c.power === 'soft' ? ' dashed' : ''); return c.power === 'hard' ? 'hard' : (c.power === 'soft' ? 'soft' : (c.blockTouch ? 'blockt' : 'serve')); };
   let inner = '';
   withC.forEach(r => { const c = r.court, a = P(c.from.x, c.from.y), b = P(c.to.x, c.to.y);
     inner += `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${clsOf(r)}" opacity=".8"/>`; });
