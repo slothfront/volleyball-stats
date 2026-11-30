@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#F2F2F4">
+<meta name="theme-color" content="#1F4FC4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12,26 +12,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Saira:wght@500;600;700&family=Barlow+Semi+Condensed:wght@700&family=Barlow+Condensed:wght@500&display=swap');
 
 :root {
-  /* D1 ネイティブ（2026-11-30 本人選択）：薄い灰の地に白い面。細い区切りと余白で整える。
-     得点＝濃い塗り、相手に取られた点＝灰の塗り、自分のミス＝白。赤は使わない（色ではなく濃さで分ける） */
-  --floor: #F2F2F4;        /* 地 */
+  /* X2 ユニフォーム × U4 ロイヤルブルー×レモン（2026-12-01 本人選択）。組み方はD1（面と余白で分ける）。
+     得点＝ロイヤルブルーの塗り、相手に取られた点＝レモンの塗り、自分のミス＝白（下にレモンの線）。
+     青と黄は色弱でも見分けやすい組み合わせ。赤は使っていない（使ってよいが使わない） */
+  --floor: #EDF0F7;        /* 地（メッシュの点をのせる） */
+  --mesh: #D6DDEC;
   --paper: #FFFFFF;        /* 面 */
-  --court: #ECEDF0;        /* 控えめな面・小さいボタン */
-  --black: #16181C;        /* 文字 */
-  --pure-black: #16181C;
-  --sub: #8A8F98;          /* 補助の文字 */
-  --line: #E3E4E8;         /* 区切り線 */
-  --hair: #E3E4E8;
-  --edge: #D4D6DB;         /* 点にならないボタンの縁 */
-  --blue: #16181C;         /* 自チーム・押すボタン（濃い塗り）。旧名のまま使う */
-  --yellow: #D9DBE0;       /* 相手・失点（灰の塗り）。旧名のまま使う */
-  --red: #D9DBE0;          /* 旧名。赤は使わない */
-  --ball: #16181C;
-  --us-tint: #ECEDF0;
-  --them-tint: #F4F5F7;
-  --text-secondary: #8A8F98;
-  --text-tertiary: #9DA1A8;
-  --ink-2: #8A8F98;
+  --court: #E4E9F4;        /* 控えめな面・小さいボタン */
+  --black: #14203F;        /* 文字 */
+  --pure-black: #14203F;
+  --sub: #5E6A86;          /* 補助の文字 */
+  --line: #D6DDEC;         /* 区切り線 */
+  --hair: #D6DDEC;
+  --edge: #B9C6E4;         /* 点にならないボタンの縁 */
+  --blue: #1F4FC4;         /* 自チーム・押すボタン（ロイヤルブルー）。旧名のまま使う */
+  --blue-2: #2F5FD3;
+  --yellow: #F4DE4C;       /* 相手・失点（レモン）。旧名のまま使う */
+  --red: #F4DE4C;          /* 旧名 */
+  --ball: #1F4FC4;
+  --us-tint: #E3EAFB;
+  --them-tint: #FCF6D2;
+  --text-secondary: #5E6A86;
+  --text-tertiary: #8590A8;
+  --ink-2: #5E6A86;
   --r: 10px;
   --f-ui: 'Zen Kaku Gothic New', system-ui, sans-serif;   /* 日本語＝J4（2026-12-01 本人選択） */
   --f-num: 'Saira', 'Zen Kaku Gothic New', sans-serif;      /* 点数・番号＝F4（同） */
@@ -1354,6 +1357,56 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
 .kc-mark { display: inline-flex; align-items: center; gap: 6px; font: 600 15px var(--f-num); letter-spacing: 0.04em; color: var(--black); flex: 0 0 auto; }
 .ls-top .kc-mark { padding-right: 12px; border-right: 1px solid var(--line); font-family: var(--f-num); font-weight: 600; font-size: 15px; letter-spacing: 0.04em; }
 .meta-row .kc-mark { font-size: 14px; gap: 4px; }
+/* ================= 見た目の仕上げ：X2 ユニフォーム × U4（2026-12-01） =================
+   メッシュ生地の点の地・ホームの「たすき」・襟の配色の帯・KCVCの透かし。 */
+body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--mesh) 1px, transparent 1.3px) 0 0 / 7px 7px; }
+/* ホーム：たすき（ロイヤルブルーの帯にレモンと白の細線） */
+#screen-home { position: relative; overflow: hidden; }
+#screen-home::before { content: ''; position: absolute; left: -20%; top: -60px; width: 140%; height: 330px; z-index: 0; transform: rotate(-7deg);
+  background: var(--blue); box-shadow: inset 0 -6px 0 var(--yellow), inset 0 -9px 0 #fff, inset 0 -12px 0 var(--yellow); pointer-events: none; }
+#screen-home > * { position: relative; z-index: 1; }
+#screen-home .kc-lock text { fill: #fff; }
+#screen-home .kc-ball { background: var(--yellow); }
+#screen-home .home-new { background: var(--yellow); color: var(--black); margin-top: 18px; }
+/* 記録画面（横）：上の帯は襟の配色 */
+.ls-top { background: var(--blue); margin: -8px -10px 0; padding: 8px 10px 9px; box-shadow: inset 0 -3px 0 var(--yellow); }
+.ls-top .kc-mark, .ls-meta, .ls-meta b { color: #fff; }
+.ls-top .kc-mark { border-color: #4A6FD6; }
+.ls-top .kc-ball { background: var(--yellow); }
+.ls-score b { color: #fff; }
+.ls-score b:last-of-type { color: var(--yellow); }
+.ls-score i { color: #A9BEF0; }
+.ls-undo, .ls-menu { background: var(--blue-2); color: #fff; }
+.ls-center { position: relative; }
+.ls-center::after { content: 'KCVC'; position: absolute; right: 8px; bottom: 2px; font: 900 64px/1 var(--f-num); letter-spacing: .02em;
+  color: transparent; -webkit-text-stroke: 1.2px rgba(20, 32, 63, .14); pointer-events: none; }
+/* 記録画面（縦）：上の帯も同じ */
+.topbar { background: var(--blue); border-bottom: 0; box-shadow: inset 0 -3px 0 var(--yellow); color: #fff; }
+.score-cell.us { color: #fff; }
+.score-cell.them { color: var(--yellow); }
+.score .vs { color: #A9BEF0; }
+.meta-row { color: #DCE5FB; border-top-color: #4A6FD6; }
+.meta-row .kc-mark { color: #fff; }
+.meta-row .kc-ball { background: var(--yellow); }
+.opponent-name { color: #fff; }
+.live-indicator { background: var(--blue-2); }
+.live-text { color: #fff; }
+.live-dot { background: var(--yellow); }
+.topbar .actions .btn { background: var(--blue-2); color: #fff; }
+/* ボタン：得点はユニフォームの織りのような細い斜線 */
+.record-btn.us, .ls-btn.us { background: var(--blue) repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px); color: #fff; }
+.record-btn.us .sub, .ls-btn.us .s { color: #A9BEF0; }
+.record-btn.them, .ls-btn.them { background: var(--yellow); color: var(--black); }
+.record-btn.them .sub, .ls-btn.them .s { color: #6E6118; }
+.record-btn.us-err, .ls-btn.err { background: var(--paper); box-shadow: inset 0 -4px 0 var(--yellow); }
+.record-btn.attempt, .record-btn.timeout-btn, .ls-btn.ghost { border: 1.5px dashed #7F98DF; background: transparent; }
+.ls-btn[disabled], .record-btn.disabled-context { background: transparent; border: 1.5px dashed var(--edge); color: #A9B2C6; box-shadow: none; }   /* 今は押せない：塗らない */
+.ls-btn[disabled] .s, .record-btn.disabled-context .sub { color: #B9C1D3; }
+#screen-home h2 { margin-top: 40px; }
+.rotation-pos.is-server, .ls-rot div.srv { box-shadow: inset 0 0 0 2px var(--blue); color: var(--blue); }
+.ls-players button.sel, .live-tag, .btn.success, .sm-actions .btn.success { background: var(--blue); color: #fff; }
+.sm-score.win { color: var(--blue); }
+.tab.active { color: var(--blue); }
 </style>
 </head>
 <body>
