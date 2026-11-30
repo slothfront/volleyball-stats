@@ -1550,6 +1550,7 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
       <button class="record-btn them" data-type="them_direct" onclick="recordPoint('them_direct')">被ダイレクト<span class="sub">返球を直接打たれた</span></button>
       <button class="record-btn us-err" data-type="us_serve_err" onclick="recordPoint('us_serve_err')">サーブミス<span class="sub">タップだけ</span></button>
       <button class="record-btn us-err" data-type="us_spike_err" onclick="recordPoint('us_spike_err')">スパイクミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_block_err" onclick="recordPoint('us_block_err')">ブロックミス<span class="sub">ブロックアウト</span></button>
       <button class="record-btn us-err" data-type="us_recv_err" onclick="recordPoint('us_recv_err')">レシーブミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_dig_err" onclick="recordPoint('us_dig_err')">ディグミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_cover_err" onclick="recordPoint('us_cover_err')">カバーミス<span class="sub">選手</span></button>
@@ -2040,6 +2041,7 @@ const POINT_TYPES = {
   'them_direct':  { label: '被ダイレクト', side: 'them', needPlayer: false, needZone: true,  zoneCourt: 'us' },
   'us_serve_err': { label: 'サーブミス', side: 'them', needPlayer: false, needZone: false, autoServer: true, detailKey: 'serve_err' },
   'us_spike_err': { label: 'スパイクミス', side: 'them', needPlayer: true,  needZone: false, detailKey: 'spike_err' },
+  'us_block_err': { label: 'ブロックミス', side: 'them', needPlayer: true,  needZone: false },   // ブロックアウト（当てて外に出た・こちらに落ちた）＝触った選手のミス。2026-11-30
   'us_recv_err':  { label: 'レシーブミス', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true },
   'us_dig_err':   { label: 'ディグミス', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true },
   'us_cover_err': { label: 'カバーミス', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true },
@@ -3155,10 +3157,11 @@ function lsLoseBtns(){
   const zoneLabel = deep ? '点で記録' : 'ゾーン';
   if (mergedLostMode()) {
     // 点＋反応: 被スパイク失点とディグミス、被エースとレシーブミスを統合（反応の選択で自動で振り分け）。
-    // 3列×4行
+    // 3列×5行（ブロックミスを足して1行増えた・2026-11-30）
     return [
       { type:'them_kill',     t:'被スパイク／ディグミス', s:'点＋触った人', cls:'them', hot:true, span:2 },
       { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
+      { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
       { type:'them_ace',      t:'被エース',       s:'レシーブミス含む', cls:'them' },
       { type:'them_direct',   t:'被ダイレクト',   s:'返球を打たれた', cls:'them' },
       { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
@@ -3170,9 +3173,10 @@ function lsLoseBtns(){
       { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost' },
     ];
   }
-  // 3列×5行: ディグミス（最多）／個人ミス上位／被（赤）／個人ミス下位／その他・反則・タイム
+  // 3列×5行: ディグミス（最多・2列）＋ブロックミス／個人ミス上位／被（相手の点）／個人ミス下位／その他・反則・タイム
   return [
-    { type:'us_dig_err',    t:'ディグミス',     s:deep ? '選手＋点' : '選手', cls:'err', hot:true, span:3 },
+    { type:'us_dig_err',    t:'ディグミス',     s:deep ? '選手＋点' : '選手', cls:'err', hot:true, span:2 },
+    { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
     { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
     { type:'us_recv_err',   t:'レシーブミス',   s:deep ? '選手＋点' : '選手', cls:'err' },
     { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
@@ -4228,6 +4232,7 @@ function renderSummary(rallies) {
         <tr class="row-danger"><td>被ダイレクト（返球を直接打たれた）</td><td>${counts.them_direct || 0}</td></tr>
         <tr class="row-warn"><td>サーブミス</td><td>${counts.us_serve_err}</td></tr>
         <tr class="row-warn"><td>スパイクミス</td><td>${counts.us_spike_err}</td></tr>
+        <tr class="row-warn"><td>ブロックミス（ブロックアウト）</td><td>${counts.us_block_err || 0}</td></tr>
         <tr class="row-warn"><td>カバーミス</td><td>${counts.us_cover_err || 0}</td></tr>
         <tr class="row-warn"><td>トスミス</td><td>${counts.us_toss_err || 0}</td></tr>
         <tr class="row-warn"><td>返球ミス</td><td>${counts.us_return_err || 0}</td></tr>
@@ -4389,11 +4394,12 @@ function renderIndividual(rallies) {
     // その他
     const blocks = rallies.filter(r => r.type === 'us_block' && is(r.player)).length;
     const blockTouch = rallies.filter(r => r.type === 'block_touch' && is(r.player)).length;
+    const blockErr = rallies.filter(r => r.type === 'us_block_err' && is(r.player)).length;
     // 個人責任のミス: 新ミスタイプ(レシーブ/ディグ/カバー/トス/返球/その他)を全部足す
     const otherErrTypes = ['us_other_err', 'us_recv_err', 'us_dig_err', 'us_cover_err', 'us_toss_err', 'us_return_err'];
     const otherErr = rallies.filter(r => otherErrTypes.includes(r.type) && is(r.player)).length;
 
-    return { name: u.name, aces, serveErr, serveAttempts, serveEff, kills, spikeErr, spikeAttempts, spikeEff, blocks, blockTouch, otherErr };
+    return { name: u.name, aces, serveErr, serveAttempts, serveEff, kills, spikeErr, spikeAttempts, spikeEff, blocks, blockTouch, blockErr, otherErr };
   });
 
   const fmtEff = v => {
@@ -4421,6 +4427,7 @@ function renderIndividual(rallies) {
             <th>スパイク<br>効果率</th>
             <th>ブロック</th>
             <th>ブロック<br>タッチ</th>
+            <th>ブロック<br>ミス</th>
             <th>その他<br>ミス</th>
           </tr>
         </thead>
@@ -4438,6 +4445,7 @@ function renderIndividual(rallies) {
               <td>${fmtEff(r.spikeEff)}</td>
               <td>${r.blocks}</td>
               <td>${r.blockTouch}</td>
+              <td class="err-cell">${r.blockErr}</td>
               <td class="err-cell">${r.otherErr}</td>
             </tr>
           `).join('')}
@@ -4689,7 +4697,7 @@ function exportSummaryCSV() {
   rows.push(['個人スタッツ']);
   rows.push(['選手', 'サーブ試行', 'エース', 'サーブミス', 'サーブ効果率',
              'スパイク試行', 'キル', 'スパイクミス', 'スパイク効果率',
-             'ブロック', 'その他ミス']);
+             'ブロック', 'ブロックミス', 'その他ミス']);
   for (const p of players) {
     const serveAtt = rallies.filter(r => r.servingSide === 'us' && r.server === p.name).length;
     const aces = rallies.filter(r => r.type === 'us_ace' && r.player === p.name).length;
@@ -4707,6 +4715,7 @@ function exportSummaryCSV() {
       p.name, serveAtt, aces, serveErr, serveEff,
       spikeAtt, kills, spikeErr, spikeEff,
       rallies.filter(r => r.type === 'us_block' && r.player === p.name).length,
+      rallies.filter(r => r.type === 'us_block_err' && r.player === p.name).length,
       rallies.filter(r => otherErrTypes.includes(r.type) && r.player === p.name).length
     ]);
   }
