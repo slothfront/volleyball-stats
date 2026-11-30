@@ -3,30 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#f4f0e8">
+<meta name="theme-color" content="#E6ECF2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>排球 / VOLLEYBALL</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap');
 
 :root {
-  --paper: #f4f0e8;
-  --black: #1a1a1a;
-  --pure-black: #000000;
-  --red: #e63946;
-  --blue: #1d4ed8;
-  --yellow: #fbbf24;
-  --line: #1a1a1a;
+  /* V2 コートライン：体育館の床とテープ。自チーム＝青、相手＝黄（赤は使わない＝色弱への配慮） */
+  --floor: #E6ECF2;        /* 床（画面の地） */
+  --paper: #FFFFFF;        /* テープの白（面・ボタンの地） */
+  --court: #D3DEE9;        /* コート面 */
+  --black: #1E2B38;        /* 文字（インク） */
+  --pure-black: #1E2B38;
+  --sub: #5D6E80;          /* 補助の文字 */
+  --line: #C9D4DF;         /* 区切り線 */
+  --blue: #1F5FD1;         /* 自チーム・押すボタン */
+  --yellow: #F2C200;       /* 相手・失点 */
+  --red: #F2C200;          /* 旧名。赤は使わず黄に寄せる */
+  --us-tint: #E3ECFB;
+  --them-tint: #FFF4C2;
+  --text-secondary: #5D6E80;
+  --text-tertiary: #7B8A9A;
+  --ink-2: #5D6E80;
+  --r: 6px;
+  --f-ui: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --f-num: 'Barlow Condensed', 'Zen Kaku Gothic New', sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
 html { overscroll-behavior-y: none; }   /* ブラウザの引っぱり更新を止め、アプリの「引っぱって更新」を使う */
 
 body {
-  font-family: 'Space Grotesk', 'Noto Sans JP', sans-serif;
-  background: var(--paper);
+  font-family: var(--f-ui);
+  background: var(--floor);
   color: var(--black);
   user-select: none; -webkit-user-select: none;
   min-height: 100vh;
@@ -37,46 +49,7 @@ body {
   overflow-x: hidden;
 }
 
-/* 背景に巨大な幾何学を散らす */
-body::before {
-  content: '';
-  position: fixed;
-  top: 4%; right: -22%;
-  width: 42vw; height: 42vw;
-  max-width: 380px; max-height: 380px;
-  background: var(--red);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.95;
-}
-body::after {
-  content: '';
-  position: fixed;
-  bottom: -12%; left: -14%;
-  width: 32vw; height: 32vw;
-  max-width: 320px; max-height: 320px;
-  background: var(--yellow);
-  pointer-events: none;
-  z-index: 0;
-  transform: rotate(45deg);
-}
 
-/* 大きな三角形 (装飾) */
-.bg-triangle {
-  position: fixed;
-  top: 50%;
-  left: -10%;
-  width: 0;
-  height: 0;
-  border-left: 70px solid transparent;
-  border-right: 70px solid transparent;
-  border-bottom: 140px solid var(--blue);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 1;
-  transform: rotate(20deg);
-}
 
 .app {
   max-width: 1200px;
@@ -92,61 +65,51 @@ body::after {
 
 /* ====== TYPOGRAPHY ====== */
 h1 {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: clamp(36px, 10vw, 56px);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+  font-family: var(--f-num);
+  font-size: clamp(46px, 14vw, 68px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
   line-height: 0.88;
-  margin: 16px 0 28px;
+  margin: 10px 0 22px;
   color: var(--black);
 }
 h1 span.accent {
-  color: var(--red);
   display: block;
-  transform: rotate(-2deg) translateX(8px);
 }
 
 h2 {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 18px;
+  font-family: var(--f-ui);
+  font-size: 15px;
   font-weight: 900;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--black);
-  margin: 0 0 16px;
-  padding: 4px 10px;
-  background: var(--yellow);
-  display: inline-block;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
+h2::before { content: ""; width: 18px; height: 3px; border-radius: 2px; background: var(--black); flex: 0 0 auto; }
+
 h3 {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 17px;
   font-weight: 900;
-  text-transform: uppercase;
   margin: 0 0 14px;
-  padding-bottom: 6px;
-  border-bottom: 4px solid var(--black);
 }
 
 h4 {
-  font-family: 'DM Mono', monospace;
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--black);
+  font-family: var(--f-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
   margin: 14px 0 6px;
 }
 
 label {
-  font-family: 'DM Mono', monospace;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--black);
+  font-family: var(--f-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
   display: block;
   margin-bottom: 6px;
 }
@@ -154,35 +117,31 @@ label {
 /* ====== CARDS = 幾何学パネル ====== */
 .card {
   background: var(--paper);
-  border: 3px solid var(--black);
-  border-radius: 0;
-  padding: 18px;
-  margin-bottom: 28px;
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 14px;
   position: relative;
-  box-shadow: 4px 4px 0 var(--black);
 }
 
 /* ====== BUTTONS ====== */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   gap: 6px;
-  padding: 12px 24px;
-  border: 3px solid var(--black);
-  border-radius: 0;
+  padding: 11px 18px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--paper);
   color: var(--black);
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--f-ui);
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer; touch-action: manipulation;
-  transition: all 0.1s;
+  transition: transform 0.08s, background 0.1s;
   white-space: nowrap;
-  box-shadow: 4px 4px 0 var(--black);
 }
 .btn:active {
-  transform: translate(4px, 4px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 .btn.secondary {
@@ -190,29 +149,32 @@ label {
   color: var(--black);
 }
 .btn.danger {
-  background: var(--red);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--black);
+  border-color: var(--black);
+}
+.btn.pick-them {   /* 「相手」を選んだ印（黄） */
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--black);
 }
 .btn.success {
   background: var(--blue);
-  color: var(--paper);
+  border-color: var(--blue);
+  color: #fff;
 }
 .btn.outline {
   background: var(--paper);
   color: var(--black);
 }
 .btn.large {
-  padding: 16px 28px; font-size: 14px; width: 100%;
-  letter-spacing: 0.12em;
+  padding: 15px 20px; font-size: 16px; font-weight: 900; width: 100%;
 }
 .btn.small {
-  padding: 7px 14px; font-size: 10px;
-  border-width: 2px;
-  box-shadow: 3px 3px 0 var(--black);
-  letter-spacing: 0.08em;
+  padding: 6px 12px; font-size: 13px; min-height: 36px;
 }
 .btn.small:active {
-  transform: translate(3px, 3px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -222,11 +184,11 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  border: 3px solid var(--black);
-  border-radius: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--paper);
   color: var(--black);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--f-ui);
   font-size: 16px;
   font-weight: 500;
   outline: none;
@@ -237,7 +199,7 @@ input[type="text"], input[type="date"], input[type="number"], select, textarea {
   line-height: 1.2;
 }
 input[type="date"] {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--f-ui);
   display: flex;
   align-items: center;
 }
@@ -247,11 +209,13 @@ textarea {
   min-height: 80px;
 }
 input:focus, select:focus, textarea:focus {
-  background: var(--yellow);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(31, 95, 209, 0.18);
 }
+.btn:focus-visible, .record-btn:focus-visible, .ls-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 input[type="number"] {
-  font-family: 'Archivo Black', sans-serif;
-  font-weight: 900;
+  font-family: var(--f-num);
+  font-weight: 800;
   font-size: 28px;
   text-align: center;
 }
@@ -261,15 +225,15 @@ input[type="number"] {
 
 /* ====== TOPBAR ====== */
 .topbar {
-  background: var(--paper);
-  padding: 12px 16px;
-  border-bottom: 4px solid var(--black);
+  background: var(--floor);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "score actions"
     "meta  meta";
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   position: sticky; top: 0; z-index: 100;
 }
@@ -279,36 +243,32 @@ input[type="number"] {
 .score {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-family: 'Archivo Black', sans-serif;
-  font-size: clamp(38px, 10vw, 70px);
-  font-weight: 900;
-  line-height: 0.85;
-  letter-spacing: -0.06em;
+  gap: 6px;
+  font-family: var(--f-num);
+  font-size: clamp(46px, 13vw, 76px);
+  font-weight: 800;
+  line-height: 0.9;
 }
 .score-cell {
-  min-width: 1.6em;
-  padding: 2px 8px;
+  min-width: 1.1em;
+  padding: 0 2px 4px;
   text-align: center;
   position: relative;
   box-sizing: border-box;
 }
 .score-cell.us {
-  color: var(--paper);
-  background: var(--black);
+  color: var(--blue);
 }
 .score-cell.them {
-  color: var(--paper);
-  background: var(--red);
+  color: var(--black);
+  box-shadow: inset 0 -6px 0 var(--yellow);
 }
 .score .vs {
   align-self: center;
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 0.28em;
-  font-weight: 900;
-  color: var(--black);
-  letter-spacing: 0;
-  transform: rotate(-90deg);
+  font-family: var(--f-ui);
+  font-size: 0.22em;
+  font-weight: 700;
+  color: var(--sub);
 }
 
 .meta-row {
@@ -316,44 +276,41 @@ input[type="number"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: 'DM Mono', monospace;
-  font-size: 11px;
-  color: var(--black);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 500;
+  font-family: var(--f-ui);
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-top: 6px;
-  border-top: 2px solid var(--black);
+  border-top: 1px solid var(--line);
 }
 
 .live-indicator {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
-  background: var(--red);
-  color: var(--paper);
-  border-radius: 0;
+  padding: 2px 8px;
+  background: var(--paper);
+  color: var(--black);
+  border-radius: 999px;
   flex-shrink: 0;
-  border: 2px solid var(--black);
 }
 .live-text {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--paper);
+  font-family: var(--f-ui);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--black);
 }
 .live-dot {
-  width: 5px; height: 5px;
-  background: var(--paper);
+  width: 7px; height: 7px;
+  background: var(--blue);
   border-radius: 50%;
   animation: pulse 1.4s infinite;
 }
 .opponent-name {
-  font-family: 'Noto Sans JP', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.02em;
@@ -381,44 +338,46 @@ input[type="number"] {
   padding: 6px 8px;
   letter-spacing: 0.04em;
   min-width: 0;
-  box-shadow: 2px 2px 0 var(--black);
+  box-shadow: none;
   border-width: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .topbar .actions .btn:active {
-  transform: translate(2px, 2px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 
+.topbar .actions { grid-template-columns: auto auto auto; }
+.topbar .actions .btn { font-size: 14px; padding: 8px 12px; min-height: 42px; }
+.topbar .actions .top-undo { font-weight: 900; }
+.topbar .actions .top-menu { font-size: 18px; padding: 6px 14px; }
+.rot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rot-head .rotation-header { margin: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rot-tools { display: flex; gap: 4px; flex: 0 0 auto; }
+.rot-tool { font-family: var(--f-ui); font-size: 12px; font-weight: 700; color: var(--black); background: var(--floor); border: 0; border-radius: 4px; padding: 6px 8px; min-height: 32px; cursor: pointer; }
+.rot-tool:active { background: var(--us-tint); }
+
 /* ====== ROTATION ====== */
 .rotation-display {
-  background: var(--blue);
-  border: 3px solid var(--black);
-  border-radius: 0;
-  padding: 16px 14px 12px;
-  margin-bottom: 16px;
+  background: var(--paper);
+  border-radius: var(--r);
+  padding: 12px;
+  margin-bottom: 14px;
   position: relative;
-  box-shadow: 6px 6px 0 var(--black);
 }
 .rotation-header {
-  font-family: 'DM Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--paper);
-  text-align: center;
-  margin-bottom: 12px;
-  font-weight: 500;
+  font-family: var(--f-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-bottom: 10px;
 }
 .rotation-header .server-name {
-  color: var(--yellow);
-  font-family: 'Archivo Black', sans-serif;
+  color: var(--blue);
   font-weight: 900;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 15px;
 }
 
 .rotation-grid {
@@ -429,32 +388,32 @@ input[type="number"] {
   margin: 0 auto;
 }
 .rotation-pos {
-  background: var(--paper);
-  border: 3px solid var(--black);
-  border-radius: 0;
-  padding: 12px 4px;
+  background: var(--floor);
+  border-radius: 4px;
+  padding: 10px 4px;
   text-align: center;
-  font-family: 'Noto Sans JP', sans-serif;
+  font-family: var(--f-ui);
   font-size: 16px;
   font-weight: 900;
   color: var(--black);
   cursor: pointer;
-  transition: all 0.1s;
+  transition: transform 0.08s;
 }
 .rotation-pos:active {
   transform: scale(0.95);
 }
-.rotation-pos.is-server {
-  background: var(--yellow);
+.rotation-pos.is-server {   /* サーブを打つ位置（自チームの印＝青） */
+  background: var(--us-tint);
+  box-shadow: inset 0 0 0 2px var(--blue);
+  color: var(--blue);
 }
 .rotation-pos .pos-label {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--black);
+  font-family: var(--f-num);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
   display: block;
-  letter-spacing: 0.04em;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .rotation-quick-actions {
@@ -471,40 +430,39 @@ input[type="number"] {
   font-size: 10px;
   padding: 6px 10px;
   border-width: 2px;
-  box-shadow: 2px 2px 0 var(--black);
+  box-shadow: none;
   letter-spacing: 0.04em;
 }
 .rotation-quick-actions .btn:active {
-  transform: translate(2px, 2px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 
 /* ====== SECTION LABELS ====== */
 .section-label {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 14px;
   font-weight: 900;
-  letter-spacing: 0.02em;
-  margin: 22px 0 12px;
+  margin: 20px 0 10px;
   color: var(--black);
-  text-transform: uppercase;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   position: relative;
 }
 .section-label::before {
   content: '';
-  width: 24px;
-  height: 24px;
-  background: var(--red);
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--black);
   display: inline-block;
 }
 .section-label::after {
   content: '';
   flex: 1;
-  height: 4px;
-  background: var(--black);
+  height: 1px;
+  background: var(--line);
 }
 
 /* ====== RECORD BUTTONS = カラーブロック ====== */
@@ -516,66 +474,63 @@ input[type="number"] {
 
 .record-btn {
   position: relative;
-  padding: 18px 12px;
-  border: 3px solid var(--black);
-  border-radius: 0;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: var(--r);
   background: var(--paper);
   color: var(--black);
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 14px;
+  font-family: var(--f-ui);
+  font-size: 15px;
   font-weight: 900;
-  letter-spacing: 0.02em;
   cursor: pointer;
   touch-action: manipulation;
-  min-height: 80px;
+  min-height: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  transition: all 0.1s;
-  box-shadow: 4px 4px 0 var(--black);
-  text-transform: uppercase;
+  gap: 3px;
+  transition: transform 0.08s;
 }
 .record-btn:active {
-  transform: translate(4px, 4px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 .record-btn .sub {
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
+  font-family: var(--f-ui);
+  font-size: 11px;
   font-weight: 500;
-  opacity: 0.7;
-  letter-spacing: 0.12em;
+  opacity: 0.72;
 }
 
 .record-btn.us {
   background: var(--blue);
-  color: var(--paper);
+  color: #fff;
 }
 .record-btn.them {
-  background: var(--red);
-  color: var(--paper);
-}
-.record-btn.us-err {
   background: var(--yellow);
   color: var(--black);
 }
-.record-btn.attempt {
+.record-btn.us-err {
   background: var(--paper);
   color: var(--black);
+  box-shadow: inset 0 -5px 0 var(--yellow);
+}
+.record-btn.attempt {
+  background: transparent;
+  color: var(--black);
+  border: 1.5px dashed var(--line);
 }
 .record-btn.timeout-btn {
-  background: var(--paper);
+  background: transparent;
   color: var(--black);
-  border-style: dashed;
+  border: 1.5px dashed var(--line);
 }
 .record-btn.disabled-context {
   opacity: 0.3;
   cursor: not-allowed;
-  box-shadow: 4px 4px 0 var(--black);
 }
-.record-btn.disabled-context:active { transform: none; box-shadow: 4px 4px 0 var(--black); }
+.record-btn.disabled-context:active { transform: none; box-shadow: none; }
 
 .btn-undo {
   background: var(--black);
@@ -586,7 +541,7 @@ input[type="number"] {
 .modal-overlay {
   display: none;
   position: fixed; inset: 0;
-  background: rgba(26, 26, 26, 0.4);
+  background: rgba(30, 43, 56, 0.45);
   z-index: 200;
   align-items: flex-start; justify-content: center;
   padding: 16px;
@@ -598,16 +553,15 @@ input[type="number"] {
 
 .modal {
   background: var(--paper);
-  border: 4px solid var(--black);
-  border-radius: 0;
-  padding: 24px;
+  border-radius: 10px;
+  padding: 22px;
   width: 100%;
   max-width: 520px;
   max-height: 90vh;
   max-height: 90dvh;   /* iOS Safari: ツールバーを除いた実際の高さ。vhだと下が切れる */
   margin: auto;        /* 収まるときは中央、収まらないときは上から（切れずにスクロールできる） */
   overflow-y: auto;
-  box-shadow: 12px 12px 0 var(--red);
+  box-shadow: 0 12px 32px rgba(30, 43, 56, 0.28);
 }
 
 .player-grid {
@@ -617,32 +571,31 @@ input[type="number"] {
 }
 .player-btn {
   padding: 18px 8px;
-  border: 3px solid var(--black);
+  border: 1px solid var(--line);
   background: var(--paper);
   color: var(--black);
-  border-radius: 0;
-  font-family: 'Noto Sans JP', sans-serif;
+  border-radius: var(--r);
+  font-family: var(--f-ui);
   font-size: 17px;
   font-weight: 900;
   cursor: pointer;
   min-height: 64px;
   transition: all 0.1s;
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: none;
 }
 .player-btn:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--black);
+  transform: scale(.98);
   background: var(--blue);
-  color: var(--paper);
+  color: #fff;
 }
 .player-btn .num {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--f-ui);
   font-size: 9px;
   opacity: 0.6;
   display: block;
   margin-top: 3px;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
 }
 
 /* ====== ZONES ====== */
@@ -653,34 +606,33 @@ input[type="number"] {
   aspect-ratio: 1.5;
   max-width: 380px;
   margin: 0 auto;
-  background: var(--black);
-  padding: 4px;
-  border: 3px solid var(--black);
-  border-radius: 0;
+  background: var(--line);
+  padding: 3px;
+  border-radius: var(--r);
+  overflow: hidden;
 }
 .zone-cell {
   background: var(--paper);
   border: none;
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 32px;
-  font-weight: 900;
+  font-family: var(--f-num);
+  font-size: 34px;
+  font-weight: 800;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   color: var(--black);
   transition: all 0.1s;
 }
 .zone-cell:active {
-  background: var(--red);
-  color: var(--paper);
+  background: var(--blue);
+  color: #fff;
 }
 .zone-label {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 11px;
   color: var(--black);
   text-align: center;
   margin: 8px 0;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* ====== NET ====== */
@@ -688,8 +640,8 @@ input[type="number"] {
   height: 14px;
   max-width: 380px;
   margin: 8px auto;
-  border-top: 3px solid var(--black);
-  border-bottom: 3px solid var(--black);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   background-image:
     linear-gradient(90deg, var(--black) 1px, transparent 1px),
     linear-gradient(0deg, var(--black) 1px, transparent 1px);
@@ -702,29 +654,29 @@ input[type="number"] {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 11px;
   background: var(--yellow);
   padding: 2px 8px;
   color: var(--black);
   font-weight: 900;
-  letter-spacing: 0.16em;
-  border: 2px solid var(--black);
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line);
 }
 
 /* ====== LOG LIST ====== */
 .log-list { max-height: 220px; overflow-y: auto; }
 .log-item {
   padding: 10px 14px;
-  border-bottom: 2px solid var(--black);
+  border-bottom: 1px solid var(--line);
   display: flex; align-items: center; gap: 12px;
   font-size: 14px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 500;
 }
 .log-item:last-child { border-bottom: none; }
 .log-item .pt {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 900;
   min-width: 64px;
   font-size: 14px;
@@ -735,50 +687,48 @@ input[type="number"] {
 /* ====== STATS TABLES ====== */
 .stat-table {
   width: 100%; border-collapse: collapse;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--f-ui);
   font-size: 14px;
   font-weight: 500;
 }
 .stat-table th, .stat-table td {
   padding: 11px 8px;
   text-align: center;
-  border-bottom: 2px solid var(--black);
+  border-bottom: 1px solid var(--line);
 }
 .stat-table th {
-  background: var(--black);
-  color: var(--paper);
-  font-family: 'Archivo Black', sans-serif;
-  font-weight: 900;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  background: var(--court);
+  color: var(--black);
+  font-family: var(--f-ui);
+  font-weight: 700;
+  font-size: 12px;
 }
 .stat-table td b {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 900;
   color: var(--blue);
   font-size: 18px;
 }
 .stat-table td:first-child, .stat-table th:first-child { text-align: left; font-weight: 900; }
-.stat-table tr:last-child td { border-bottom: 3px solid var(--black); }
-.stat-table tr.row-highlight { background: var(--yellow); }
-.stat-table tr.row-highlight td b { color: var(--black); }
-.stat-table tr.row-danger { background: var(--red); color: var(--paper); }
-.stat-table tr.row-danger td b { color: var(--paper); }
-.stat-table tr.row-danger td:first-child { color: var(--paper); }
-.stat-table tr.row-warn { background: rgba(251, 191, 36, 0.4); }
+.stat-table tr:last-child td { border-bottom: 1px solid var(--line); }
+.stat-table tr.row-highlight { background: var(--us-tint); }
+.stat-table tr.row-highlight td b { color: var(--blue); }
+.stat-table tr.row-danger { background: var(--them-tint); color: var(--black); }
+.stat-table tr.row-danger td b { color: var(--black); }
+.stat-table tr.row-danger td:first-child { color: var(--black); }
+.stat-table tr.row-warn { background: var(--them-tint); }
 
 .table-scroll {
   overflow-x: auto;
   background: var(--paper);
-  border: 3px solid var(--black);
+  border: 1px solid var(--line);
 }
 .table-scroll .stat-table { min-width: 720px; }
 .table-scroll .stat-table .name-cell {
   position: sticky;
   left: 0;
   background: var(--paper);
-  font-family: 'Noto Sans JP', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 900;
   text-align: left;
   padding-left: 14px;
@@ -789,44 +739,42 @@ input[type="number"] {
 .table-scroll .stat-table thead th:first-child {
   position: sticky;
   left: 0;
-  background: var(--black);
-  color: var(--paper);
+  background: var(--court);
+  color: var(--black);
   z-index: 2;
 }
-.err-cell { color: rgba(0,0,0,0.5); }
+.err-cell { color: var(--sub); }
 .eff-good { color: var(--blue); font-weight: 900; }
-.eff-bad  { color: var(--red); font-weight: 900; }
+.eff-bad  { color: var(--black); font-weight: 900; text-decoration: underline 2px var(--yellow); text-underline-offset: 3px; }
 .eff-zero { font-weight: 700; }
-.eff-null { color: rgba(0,0,0,0.3); }
+.eff-null { color: var(--text-tertiary); }
 
 /* ====== TABS ====== */
 .tabs {
   display: flex;
   gap: 0;
-  background: transparent;
-  padding: 0;
-  border: 3px solid var(--black);
+  background: var(--paper);
+  padding: 3px;
+  border-radius: var(--r);
   margin-bottom: 14px;
 }
 .tab {
   flex: 1;
-  padding: 12px 6px;
+  padding: 10px 6px;
   border: none;
-  border-right: 3px solid var(--black);
-  background: var(--paper);
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--f-ui);
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  color: var(--black);
-  text-transform: uppercase;
-  transition: all 0.1s;
+  color: var(--sub);
+  transition: background 0.1s;
 }
 .tab:last-child { border-right: none; }
 .tab.active {
   background: var(--blue);
-  color: var(--paper);
+  color: #fff;
 }
 
 /* ====== SET SELECTOR ====== */
@@ -838,15 +786,14 @@ input[type="number"] {
 }
 .set-selector button {
   padding: 6px 12px;
-  border: 2px solid var(--black);
+  border: 1px solid var(--line);
   background: var(--paper);
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   cursor: pointer;
   color: var(--black);
-  text-transform: uppercase;
 }
 .set-selector button.active {
   background: var(--yellow);
@@ -861,34 +808,35 @@ input[type="number"] {
 }
 .heatmap-controls button {
   padding: 7px 14px;
-  border: 2px solid var(--black);
+  border: 1px solid var(--line);
   background: var(--paper);
   color: var(--black);
-  border-radius: 0;
-  font-family: 'Archivo Black', sans-serif;
+  border-radius: var(--r);
+  font-family: var(--f-ui);
   font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   cursor: pointer;
   transition: all 0.1s;
-  text-transform: uppercase;
-  box-shadow: 2px 2px 0 var(--black);
+  box-shadow: none;
 }
 .heatmap-controls button:active {
-  transform: translate(2px, 2px);
+  transform: scale(.98);
   box-shadow: 0 0 0 var(--black);
 }
 .heatmap-controls button.active {
-  background: var(--red);
-  color: var(--paper);
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
 }
 
 .heatmap-grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
   aspect-ratio: 1.5; max-width: 380px; margin: 0 auto;
-  background: var(--black);
-  padding: 4px;
-  border: 3px solid var(--black);
+  background: var(--line);
+  padding: 3px;
+  border-radius: var(--r);
+  overflow: hidden;
 }
 .heat-cell {
   position: relative;
@@ -896,36 +844,56 @@ input[type="number"] {
   font-weight: 900;
 }
 .heat-cell .count {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-num);
   font-size: 22px;
   font-weight: 900;
 }
 
 /* ====== HOME: SAVED MATCHES ====== */
+.setup-note { font-size: 12px; color: var(--sub); margin: 0 0 10px; line-height: 1.6; }
+.setup-sub { margin-top: 14px; }
+.setup-h { font-size: 14px; font-weight: 900; color: var(--black); margin: 20px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.setup-btns { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.setup-two { gap: 8px; margin-bottom: 8px; }
+.setup-go { gap: 8px; margin-top: 4px; }
+.setup-go .btn.secondary { flex: 0 0 34%; }
+.row.setup-two > *, .row.setup-go > * { min-width: 0; }
 .preset-bar { display: flex; gap: 8px; margin-bottom: 14px; align-items: stretch; }
 .preset-bar select { flex: 1; }
 .preset-bar .btn { flex-shrink: 0; }
 
 .saved-match-item {
-  padding: 14px 16px;
-  border: 3px solid var(--black);
+  padding: 12px 14px;
   background: var(--paper);
-  border-radius: 0;
+  border-radius: var(--r);
   margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  box-shadow: 4px 4px 0 var(--black);
+  border: 1px solid var(--line);
 }
+.saved-match-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+.sm-main { min-width: 0; }
+.sm-score { font-family: var(--f-num); font-weight: 800; font-size: 30px; line-height: 1; align-self: center; color: var(--black); }
+.sm-score.win { color: var(--blue); }
+.sm-score.lose { box-shadow: inset 0 -5px 0 var(--yellow); }
+.sm-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
+.sm-actions .sm-del { margin-left: auto; border-color: transparent; background: transparent; color: var(--sub); }
+.sm-empty { font-size: 14px; color: var(--sub); background: var(--paper); border-radius: var(--r); padding: 16px; }
+.home-new { margin: 0 0 28px; min-height: 60px; }
+.home-backup { margin-top: 26px; }
+.home-backup-btns { display: flex; gap: 8px; }
+.home-backup-btns .btn { flex: 1; background: transparent; }
+.home-backup p { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; line-height: 1.6; }
 .saved-match-item.is-live {
-  background: var(--red);
-  color: var(--paper);
+  border-color: var(--blue);
+  box-shadow: inset 4px 0 0 var(--blue);
 }
 .saved-match-item.is-live .match-name,
-.saved-match-item.is-live .match-meta { color: var(--paper); }
+.saved-match-item.is-live .match-meta { color: var(--sub); }
 .saved-match-item .match-name {
-  font-family: 'Archivo Black', sans-serif;
+  font-family: var(--f-ui);
   font-size: 16px;
   font-weight: 900;
   color: var(--black);
@@ -933,39 +901,36 @@ input[type="number"] {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 .saved-match-item .match-meta {
-  font-family: 'DM Mono', monospace;
-  font-size: 11px;
-  color: var(--black);
-  margin-top: 4px;
-  letter-spacing: 0.06em;
+  font-family: var(--f-ui);
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 2px;
 }
 .live-tag {
   display: inline-flex;
   align-items: center;
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 10px;
+  font-family: var(--f-ui);
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.16em;
-  background: var(--paper);
-  color: var(--red);
-  padding: 3px 8px;
-  border: 2px solid var(--paper);
+  background: var(--blue);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 /* ====== SETUP: PLAYER ROWS ====== */
 .player-row {
   display: grid;
-  grid-template-columns: 56px 1fr 80px 56px 36px;
+  grid-template-columns: 52px minmax(0, 1fr) auto auto auto 36px;   /* 背番号・名前・出場・L・助・× を1行に */
   gap: 8px;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 2px solid var(--black);
+  border-bottom: 1px solid var(--line);
 }
 .player-row:last-child { border-bottom: none; }
+.player-row .row-del { min-height: 36px; padding: 0; border-color: transparent; background: transparent; color: var(--sub); font-size: 18px; }
 .player-row input { height: 40px; padding: 0 10px; font-size: 14px; border-width: 2px; }
 .player-row input[type="checkbox"] {
   width: 22px; height: 22px;
@@ -981,26 +946,19 @@ input[type="number"] {
   text-align: center;
 }
 .team-footer .team-name {
-  font-family: 'Archivo Black', sans-serif;
-  font-weight: 900;
-  font-size: clamp(18px, 5.5vw, 36px);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--black);
+  font-family: var(--f-num);
+  font-weight: 800;
+  font-size: clamp(20px, 6vw, 34px);
+  letter-spacing: 0.02em;
+  color: var(--sub);
   display: inline-block;
   white-space: nowrap;
-  background: var(--yellow);
-  padding: 6px 16px;
-  border: 4px solid var(--black);
-  box-shadow: 6px 6px 0 var(--red);
 }
 .team-footer .team-sub {
-  font-family: 'DM Mono', monospace;
-  font-size: clamp(9px, 2.2vw, 11px);
-  letter-spacing: 0.32em;
-  color: var(--black);
-  text-transform: uppercase;
-  margin-top: 16px;
+  font-family: var(--f-ui);
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
   font-weight: 500;
 }
 
@@ -1012,42 +970,31 @@ input[type="number"] {
 }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--paper); }
-::-webkit-scrollbar-thumb { background: var(--black); }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 
 .score-cell.flash {
   animation: bauhausFlash 0.5s ease-out;
 }
-@keyframes bauhausFlash {
-  0% { transform: rotate(0) scale(1); }
-  30% { transform: rotate(-3deg) scale(1.2); }
-  100% { transform: rotate(0) scale(1); }
+@keyframes bauhausFlash {   /* 点が入った数字だけ一瞬ふくらむ */
+  0% { transform: scale(1); }
+  30% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
-.screen.active > * {
-  animation: blockIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-.screen.active > *:nth-child(1) { animation-delay: 0.05s; }
-.screen.active > *:nth-child(2) { animation-delay: 0.12s; }
-.screen.active > *:nth-child(3) { animation-delay: 0.19s; }
-.screen.active > *:nth-child(4) { animation-delay: 0.26s; }
-@keyframes blockIn {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
 
 /* ---- 詳細記録バー ---- */
-.detail-bar{border:2px solid var(--black);background:var(--paper);padding:10px 12px;margin-bottom:14px;}
-.detail-bar-head{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--text-secondary);margin-bottom:8px;}
-.detail-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--border,#ddd);}
+.detail-bar{background:var(--paper);border-radius:var(--r);padding:10px 12px;margin-bottom:14px;}
+.detail-bar-head{font-size:11px;font-weight:700;letter-spacing: 0.02em;color:var(--text-secondary);margin-bottom:8px;}
+.detail-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line);}
 .detail-row:first-of-type{border-top:0;}
 .detail-key{font-size:13px;font-weight:700;min-width:96px;}
 .detail-val{font-size:14px;font-weight:700;flex:1;min-width:110px;}
-.detail-val.empty{color:var(--red,#c0392b);}
+.detail-val.empty{color:var(--blue);}
 .detail-btns{display:flex;gap:6px;flex-wrap:wrap;}
 .rate-btn{font-family:inherit;font-size:19px;font-weight:800;min-width:44px;padding:6px 10px;
-  border:2px solid var(--black);background:var(--paper);cursor:pointer;line-height:1.2;}
-.rate-btn:hover{background:var(--yellow);}
+  border: 1px solid var(--line);background:var(--paper);cursor:pointer;line-height:1.2;}
+.rate-btn:hover{background:var(--us-tint);}
 .rating-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .rating-grid .rate-btn{font-size:26px;padding:16px 6px;width:100%;}
 
@@ -1059,7 +1006,7 @@ input[type="number"] {
   #screen-record.active > .topbar,
   #screen-record.active > div:not(#recordLandscape){display:none!important;}
   #recordLandscape{display:grid;grid-template-rows:auto minmax(0,1fr) auto;
-    position:fixed;inset:0;z-index:5;background:var(--paper);
+    position:fixed;inset:0;z-index:5;background:var(--floor);
     padding:4px 5px 5px;gap:4px;box-sizing:border-box;overflow:hidden;}
   .modal{max-height:94vh;max-height:94dvh;overflow-y:auto;}
   .modal-wide{max-width:min(96vw,860px);width:96vw;}
@@ -1070,18 +1017,16 @@ input[type="number"] {
   user-select:none;-webkit-user-select:none;}
 
 .ls-top{display:flex;align-items:center;gap:10px;flex:0 0 auto;}
-.ls-score{display:flex;align-items:baseline;gap:6px;font-family:var(--font-mono,inherit);}
-.ls-score b{font-size:26px;font-weight:800;line-height:1;min-width:34px;text-align:center;
-  background:var(--black);color:var(--paper);padding:2px 7px;}
-.ls-score b:last-of-type{background:var(--red);}
-.ls-score i{font-style:normal;font-size:15px;opacity:.5;}
+.ls-score{display:flex;align-items:center;gap:8px;font-family:var(--f-num);}
+.ls-score b{font-size:40px;font-weight:800;line-height:1;text-align:center;color:var(--blue);padding:0 1px 2px;}
+.ls-score b:last-of-type{color:var(--black);box-shadow:inset 0 -5px 0 var(--yellow);}
+.ls-score i{font-style:normal;font-size:18px;color:var(--sub);}
 .ls-meta{flex:1;font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1.35;
   color:var(--text-secondary);overflow:hidden;}
 .ls-meta b{color:var(--black);}
 .ls-top-btns{display:flex;gap:5px;flex:0 0 auto;}
-.ls-undo,.ls-menu{font-family:inherit;font-weight:800;border:2px solid var(--black);
-  background:var(--paper);cursor:pointer;padding:6px 12px;font-size:13px;}
-.ls-undo{background:var(--yellow);}
+.ls-undo,.ls-menu{font-family:inherit;font-weight:900;border:0;border-radius:var(--r);background:var(--paper);color:var(--black);padding:6px 14px;font-size:15px;cursor:pointer;}
+.ls-undo{background:var(--paper);}
 .ls-menu{padding:6px 13px;font-size:16px;}
 
 .ls-main{display:grid;grid-template-columns:1fr 0.9fr 1fr;gap:5px;min-height:0;overflow:hidden;}
@@ -1105,30 +1050,30 @@ input[type="number"] {
 }
 .ls-col{display:grid;gap:4px;min-height:0;overflow:hidden;}
 .ls-center{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;overflow:hidden;}
-.ls-btn{font-family:inherit;font-weight:800;border:2px solid var(--black);cursor:pointer;
+.ls-btn{font-family:inherit;font-weight:900;border:0;border-radius:var(--r);cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   padding:2px;line-height:1.15;min-height:0;text-align:center;}
 .ls-btn .t{font-size:clamp(12px,2.4vh,17px);}
-.ls-btn .s{font-size:9px;font-weight:600;opacity:.62;}
+.ls-btn .s{font-size:9px;font-weight:500;opacity:.72;}
 .ls-btn:active{transform:translateY(1px);}
 .ls-btn.us{background:var(--blue);color:#fff;}
-.ls-btn.them{background:var(--red);color:#fff;}
-.ls-btn.err{background:var(--yellow);color:var(--black);}
-.ls-btn.ghost{background:var(--paper);color:var(--black);border-style:dashed;}
+.ls-btn.them{background:var(--yellow);color:var(--black);}
+.ls-btn.err{background:var(--paper);color:var(--black);box-shadow:inset 0 -5px 0 var(--yellow);}
+.ls-btn.ghost{background:transparent;color:var(--sub);border:2px dashed var(--line);}
 .ls-btn.hot .t{font-size:clamp(15px,3.4vh,24px);}
-.ls-btn[disabled]{opacity:.35;pointer-events:none;}
+.ls-btn[disabled]{opacity:.32;pointer-events:none;}
 
 .ls-rot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;}
-.ls-rot div{border:1px solid var(--black);background:var(--paper);text-align:center;
+.ls-rot div{border:0;border-radius:4px;background:var(--paper);text-align:center;
   padding:2px 1px;font-size:10px;font-weight:700;line-height:1.25;overflow:hidden;}
 .ls-rot div b{display:block;font-size:8px;opacity:.55;font-weight:700;}
-.ls-rot div.srv{background:var(--yellow);}
-.ls-detail{min-height:0;overflow-y:auto;border:2px solid var(--black);
+.ls-rot div.srv{background:var(--us-tint);box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue);}
+.ls-detail{min-height:0;overflow-y:auto;border:0;border-radius:var(--r);
   background:var(--paper);padding:4px 5px;font-size:11px;line-height:1.5;}
 .ls-detail .r{display:flex;align-items:center;gap:4px;justify-content:space-between;padding:1px 0;}
 .ls-detail .k{font-weight:700;font-size:10px;color:var(--text-secondary);}
 .ls-detail .v{font-weight:800;}
-.ls-detail .v.empty{color:var(--red);}
+.ls-detail .v.empty{color:var(--blue);}
 .ls-detail button{font-family:inherit;font-weight:800;border:1.5px solid var(--black);
   background:var(--paper);cursor:pointer;padding:2px 6px;font-size:11px;}
 .ls-detail .rt{font-size:14px;padding:1px 7px;}
@@ -1136,16 +1081,16 @@ input[type="number"] {
 .ls-rate{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:100%;}
 .ls-strip.rate .lab{line-height:1.15;text-align:center;min-width:52px;}
 .ls-strip.rate button{flex:1 1 0;min-width:0;padding:0;font-size:clamp(16px,3.2vh,26px);height:100%;}
-.ls-rate button{font-family:inherit;font-weight:800;border:2px solid var(--black);
+.ls-rate button{font-family:inherit;font-weight:800;border: 1px solid var(--line);
   background:var(--paper);cursor:pointer;font-size:clamp(17px,3.6vh,30px);line-height:1;padding:0;}
 .ls-rate button:active{background:var(--yellow);}
-.ls-strip{display:flex;align-items:center;gap:4px;height:100%;border:2px solid var(--black);
+.ls-strip{display:flex;align-items:center;gap:4px;height:100%;border:0;border-radius:var(--r);
   background:var(--paper);padding:0 6px;overflow:hidden;}
 .ls-strip .lab{font-size:10px;font-weight:800;color:var(--text-secondary);flex:0 0 auto;}
 .ls-strip .cur{font-size:clamp(11px,2vh,15px);font-weight:800;flex:1;overflow:hidden;
   white-space:nowrap;text-overflow:ellipsis;}
-.ls-strip .cur.empty{color:var(--red);}
-.ls-strip button{font-family:inherit;font-weight:800;border:2px solid var(--black);
+.ls-strip .cur.empty{color:var(--blue);}
+.ls-strip button{font-family:inherit;font-weight:800;border:0;border-radius:4px;
   background:var(--yellow);cursor:pointer;padding:5px 12px;font-size:clamp(12px,2.2vh,16px);
   flex:0 0 auto;align-self:stretch;margin:4px 0;min-width:56px;}
 @media (orientation:landscape) and (min-height:561px) and (pointer:coarse){
@@ -1154,59 +1099,59 @@ input[type="number"] {
 }
 .ls-players{display:flex;gap:4px;align-items:stretch;min-height:38px;flex:0 0 auto;}
 .ls-players .lab{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--text-secondary);display:flex;align-items:center;padding:0 6px;
-  border:2px dashed var(--black);line-height:1.15;text-align:center;}
-.ls-players button{flex:1 1 0;min-width:0;font-family:inherit;font-weight:800;border:2px solid var(--black);background:var(--paper);color:var(--black);
+  border: 1.5px dashed var(--line);line-height:1.15;text-align:center;}
+.ls-players button{flex:1 1 0;min-width:0;font-family:inherit;font-weight:800;border:0;border-radius:var(--r);background:var(--paper);color:var(--black);
   font-size:clamp(12px,2.6vh,17px);padding:2px 2px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ls-players button .n{font-size:9px;opacity:.6;display:block;line-height:1;}
 .ls-players button.sel{background:var(--blue);color:#fff;}
-.ls-players button.cancel{flex:0 0 auto;background:var(--paper);border-style:dashed;padding:2px 10px;}
-.ls-players button.toss{flex:0 0 auto;font-size:10px;line-height:1.15;padding:2px 8px;border-style:dashed;}
+.ls-players button.cancel{flex:0 0 auto;background:transparent;border:1.5px dashed var(--line);padding:2px 10px;}
+.ls-players button.toss{flex:0 0 auto;font-size:10px;line-height:1.15;padding:2px 8px;background:transparent;border:1.5px dashed var(--line);}
 .ls-players button.toss.sel{background:var(--yellow);color:var(--black);border-style:solid;}
-.ls-players.ask{background:var(--yellow);padding:3px;}
+.ls-players.ask{background:var(--them-tint);padding:3px;border-radius:var(--r);}
 .ls-players.ask .lab{border-style:solid;background:var(--paper);color:var(--black);}
 @media (orientation:landscape) and (min-height:561px) and (pointer:coarse){ .ls-players{min-height:56px;} .ls-players .lab{font-size:13px;} }
 .ls-strip.ex button{flex:1 1 0;min-width:0;padding:2px 2px;font-size:clamp(10px,2vh,14px);line-height:1.1;}
-.ls-strip.ex button b{color:var(--red);}
+.ls-strip.ex button b{color:var(--blue);}
 .ls-strip.ex .clr{flex:0 0 auto;padding:2px 8px;}
 .ls-strip.ex .lab small{font-size:8px;font-weight:700;}
 .ls-toast{position:fixed;left:50%;bottom:8px;transform:translateX(-50%) translateY(20px);
-  background:var(--black);color:var(--paper);padding:7px 16px;font-size:13px;font-weight:700;
+  background:var(--black);color:#fff;border-radius:var(--r);padding:7px 16px;font-size:13px;font-weight:700;
   opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:900;white-space:nowrap;}
 .ls-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
 /* 選手＋ゾーン 同時選択 */
 .hz-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 @media (max-width:560px){.hz-wrap{grid-template-columns:1fr;}}
-.hz-lab{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--text-secondary);margin-bottom:5px;}
+.hz-lab{font-size:11px;font-weight:800;letter-spacing: 0.02em;color:var(--text-secondary);margin-bottom:5px;}
 .hz-lab span{color:var(--blue);font-size:13px;}
 .hz-players{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;}
-.hz-players button{font-family:inherit;font-weight:800;font-size:14px;border:2px solid var(--black);
+.hz-players button{font-family:inherit;font-weight:800;font-size:14px;border:1px solid var(--line);border-radius:var(--r);
   background:var(--paper);cursor:pointer;padding:10px 2px;}
 .hz-players button.sel{background:var(--blue);color:#fff;}
-.hz-net{text-align:center;font-size:9px;font-weight:800;letter-spacing:.3em;
+.hz-net{text-align:center;font-size:9px;font-weight:800;letter-spacing: 0.02em;
   background:var(--black);color:var(--paper);padding:3px 0;margin-top:4px;}
 .hz-zones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;}
-.hz-zones button{font-family:inherit;font-weight:800;font-size:15px;border:2px solid var(--black);
+.hz-zones button{font-family:inherit;font-weight:800;font-size:15px;border:1px solid var(--line);border-radius:var(--r);
   background:var(--paper);cursor:pointer;padding:11px 2px;}
-.hz-zones button:active{background:var(--yellow);}
+.hz-zones button:active{background:var(--blue);color:#fff;}
 
 /* ================= コート図（打点→落下点を点で記録） ================= */
 .modal-court{max-width:560px;display:flex;flex-direction:column;gap:8px;padding:14px;}
 .ct-head{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;}
 .ct-head h3{margin:0;flex:0 1 auto;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ct-step{font-size:12px;font-weight:800;color:var(--red);flex:1 1 100%;line-height:1.3;}  /* 縦持ちは2行目に */
+.ct-step{font-size:12px;font-weight:800;color:var(--blue);flex:1 1 100%;line-height:1.3;}  /* 縦持ちは2行目に */
 .ct-body{flex:0 0 auto;}  /* 図の箱は縮めない（縮むと下のパネルが図に重なる） */
-.ct-flip{display:none;font-family:inherit;font-weight:800;border:2px solid var(--black);background:var(--paper);padding:4px 10px;cursor:pointer;font-size:13px;}
+.ct-flip{display:none;font-family:inherit;font-weight:800;border: 1px solid var(--line);background:var(--paper);padding:4px 10px;cursor:pointer;font-size:13px;}
 .ct-body{display:flex;flex-direction:column;min-height:0;}
 .ct-side{display:none;}
 .ct-head-actions{display:none;}
-.ct-svgwrap{background:var(--paper);border:3px solid var(--black);min-height:0;flex:0 0 auto;display:flex;justify-content:center;}
+.ct-svgwrap{background:var(--paper);border: 1px solid var(--line);min-height:0;flex:0 0 auto;display:flex;justify-content:center;}
 .ct-svgwrap svg{display:block;width:100%;height:min(46vh,520px);height:min(46dvh,520px);touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;}
 .ct-panel{display:flex;flex-direction:column;gap:6px;}
 .ct-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
 .ct-lab{font-size:11px;font-weight:800;color:var(--text-secondary);flex:0 0 auto;min-width:64px;}
-.ct-tog,.ct-chip{font-family:inherit;font-weight:800;font-size:13px;border:2px solid var(--black);background:var(--paper);color:var(--black);padding:7px 10px;cursor:pointer;min-height:38px;}
-.ct-tog.sel{background:var(--red);color:#fff;}
+.ct-tog,.ct-chip{font-family:inherit;font-weight:800;font-size:13px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--black);padding:7px 10px;cursor:pointer;min-height:38px;}
+.ct-tog.sel{background:var(--blue);border-color:var(--blue);color:#fff;}
 .ct-tog.bt.sel{background:var(--black);color:#fff;}
 .ct-tog.toss.sel{background:var(--yellow);color:var(--black);}
 .ct-pow{display:contents;}
@@ -1216,42 +1161,42 @@ input[type="number"] {
 .ct-actions{display:flex;gap:6px;margin-top:2px;}
 .ct-actions .btn{flex:1;}
 .ct-note{font-size:11px;color:var(--text-tertiary);margin:0;line-height:1.5;}
-.ct-us{fill:#e6eeff;} .ct-them{fill:#fbe7e7;}
+.ct-us{fill:var(--us-tint);} .ct-them{fill:var(--them-tint);}
 .ct-line{fill:none;stroke:var(--black);stroke-width:.12;}
 .ct-zone{stroke:var(--black);stroke-width:.03;opacity:.35;}
 .ct-attack{stroke:var(--black);stroke-width:.08;stroke-dasharray:.3 .2;}
 .ct-net{stroke:var(--black);stroke-width:.28;}
-.ct-lab-svg{font-family:'Archivo Black',sans-serif;font-size:1.2px;fill:var(--black);opacity:.16;text-anchor:middle;dominant-baseline:central;}
+.ct-lab-svg{font-family:var(--f-num);font-weight:800;font-size:1.2px;fill:var(--black);opacity:.16;text-anchor:middle;dominant-baseline:central;}
 .ct-zn{font-size:.65px;fill:var(--black);opacity:.32;text-anchor:middle;dominant-baseline:central;font-weight:800;}
 .ct-bench{font-size:.62px;font-weight:800;fill:var(--black);opacity:.65;text-anchor:middle;letter-spacing:.1px;}
 .ct-shot{stroke-width:.14;fill:none;stroke-linecap:round;}
-.ct-shot.hard{stroke:var(--red);}
-.ct-shot.soft{stroke:#d97706;stroke-dasharray:.35 .25;}
-.ct-shot.serve{stroke:var(--blue);}
-.ct-shot.kill{stroke:#15803d;}
+.ct-shot.hard{stroke:var(--black);}
+.ct-shot.soft{stroke:var(--black);stroke-dasharray:.35 .25;}
+.ct-shot.serve{stroke:var(--sub);}
+.ct-shot.kill{stroke:var(--blue);}
 .ct-shot.dashed{stroke-dasharray:.35 .25;}
-.ct-to.mine{fill:#15803d;}
-.ct-chip.who.sel{background:#15803d;color:#fff;}
+.ct-to.mine{fill:var(--blue);}
+.ct-chip.who.sel{background:var(--blue);color:#fff;}
 .ct-from{fill:var(--paper);stroke:var(--black);stroke-width:.1;}
-.ct-to{fill:var(--red);stroke:var(--black);stroke-width:.08;}
-.ct-to.none{fill:var(--paper);stroke:var(--red);stroke-width:.14;}
+.ct-to{fill:var(--yellow);stroke:var(--black);stroke-width:.08;}
+.ct-to.none{fill:var(--paper);stroke:var(--black);stroke-width:.14;stroke-dasharray:.2 .12;}
 .ct-to.bt{stroke:var(--black);stroke-width:.2;}
 .ct-zlab{font-size:.7px;font-weight:800;fill:var(--black);text-anchor:middle;}
-.ct-chart{max-width:340px;margin:0 auto;border:3px solid var(--black);background:var(--paper);}
+.ct-chart{max-width:340px;margin:0 auto;border: 1px solid var(--line);background:var(--paper);}
 /* TO図 */
 .modal-to{max-width:720px;display:flex;flex-direction:column;gap:8px;padding:12px;}
 .to-filters{display:flex;gap:4px;flex:1 1 auto;justify-content:center;}
-.to-filters button{font-family:inherit;font-weight:800;font-size:12px;border:2px solid var(--black);background:var(--paper);padding:4px 10px;cursor:pointer;}
-.to-filters button.active{background:var(--red);color:#fff;}
+.to-filters button{font-family:inherit;font-weight:800;font-size:12px;border: 1px solid var(--line);background:var(--paper);padding:4px 10px;cursor:pointer;}
+.to-filters button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
 .to-close{display:inline-block!important;}
 .to-body{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0;}
-.to-court{border:3px solid var(--black);background:var(--paper);min-height:0;display:flex;flex-direction:column;}
-.to-court .ttl{font-size:11px;font-weight:800;text-align:center;padding:3px;border-bottom:2px solid var(--black);}
-.to-court .ttl.us{background:#dcefe0;} .to-court .ttl.them{background:#f8dede;}
+.to-court{border: 1px solid var(--line);background:var(--paper);min-height:0;display:flex;flex-direction:column;}
+.to-court .ttl{font-size:11px;font-weight:800;text-align:center;padding:3px;border-bottom: 1px solid var(--line);}
+.to-court .ttl.us{background:var(--us-tint);} .to-court .ttl.them{background:var(--them-tint);}
 .to-court svg{display:block;width:100%;height:auto;flex:1 1 auto;min-height:0;}
 .to-table{grid-column:1/-1;font-size:12px;}
 .to-table table{width:100%;border-collapse:collapse;}
-.to-table th,.to-table td{border-bottom:1px solid #ccc;padding:3px 4px;text-align:right;white-space:nowrap;}
+.to-table th,.to-table td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap;}
 .to-table th:first-child,.to-table td:first-child{text-align:left;}
 .to-note{font-size:10px;color:var(--text-tertiary);text-align:center;padding:2px;}
 @media (orientation:landscape) and (min-width:640px) and (pointer:coarse){
@@ -1263,12 +1208,12 @@ input[type="number"] {
 }
 .ct-chart svg{display:block;width:100%;height:auto;}
 .level-grid{display:grid;grid-template-columns:1fr;gap:6px;}
-.level-btn{font-family:inherit;text-align:left;border:3px solid var(--black);background:var(--paper);color:var(--black);padding:10px 12px;cursor:pointer;font-weight:800;font-size:14px;box-shadow:3px 3px 0 var(--black);}
+.level-btn{font-family:inherit;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--black);padding:10px 12px;cursor:pointer;font-weight:800;font-size:14px;box-shadow: none;}
 .level-btn small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px;}
-.level-btn.sel{background:var(--blue);color:#fff;}
+.level-btn.sel{background:var(--blue);border-color:var(--blue);color:#fff;}
 .chk-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;font-weight:500;cursor:pointer;margin:10px 0 0;text-transform:none;letter-spacing:0;color:var(--black);line-height:1.5;}
 .chk-row input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto;margin-top:1px;}
-.server-ask{color:var(--red);text-decoration:underline;cursor:pointer;}
+.server-ask{color:var(--blue);text-decoration:underline;cursor:pointer;}
 @media (orientation:landscape) and (min-width:640px) and (pointer:coarse){
   .modal-overlay:has(.modal-court){padding:5px;}
   .modal-court{max-width:none;width:100%;height:calc(100vh - 10px);height:calc(100dvh - 10px);max-height:none;padding:6px 8px;gap:4px;overflow:hidden;}
@@ -1302,39 +1247,31 @@ input[type="number"] {
 </style>
 </head>
 <body>
-<div class="bg-triangle"></div><div class="app">
+<div class="app">
 
 <!-- ============ 起動画面 ============ -->
 <div class="screen active" id="screen-home">
-  <h1>TRACK<br>EVERY<br><span class="accent">POINT.</span></h1>
-  <div class="card">
-    <h2>NEW MATCH</h2>
-    <p style="font-size:13px;color:var(--text-secondary);margin:4px 0 12px;">
-      試合情報と出場メンバーを設定して開始します。
-    </p>
-    <button class="btn large" onclick="goSetup()">新しい試合をはじめる</button>
-  </div>
-  <div class="card">
-    <h2>SAVED MATCHES</h2>
-    <div id="savedMatches" style="font-size:13px;"></div>
-  </div>
-  <div class="card">
-    <h2>DATA MANAGEMENT</h2>
-    <div class="row">
-      <button class="btn outline" onclick="exportBackup()">JSONバックアップ</button>
-      <button class="btn outline" onclick="document.getElementById('importFile').click()">JSONインポート</button>
+  <h1>TRACK<br>EVERY<br>POINT.</h1>
+  <button class="btn success large home-new" onclick="goSetup()">新しい試合をはじめる</button>
+  <h2>保存した試合</h2>
+  <div id="savedMatches"></div>
+  <div class="home-backup">
+    <div class="home-backup-btns">
+      <button class="btn small outline" onclick="exportBackup()">バックアップを保存</button>
+      <button class="btn small outline" onclick="document.getElementById('importFile').click()">バックアップから戻す</button>
     </div>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-    <p style="font-size:12px;color:var(--text-tertiary);margin-top:8px;">
-      ※ デバイスのキャッシュが消えるとデータも消えます。試合ごとにCSVを書き出すのを推奨します。
-    </p>
+    <p>端末のデータが消えると記録も消えます。試合が終わったら書き出しておくと安全です。</p>
   </div>
 </div>
 
 <!-- ============ セットアップ画面 ============ -->
+<!-- 3つのまとまり：試合／メンバー／記録のしかた -->
 <div class="screen" id="screen-setup">
-  <h1>LET'S<br><span class="accent">PLAY.</span></h1>
+  <h1>LET'S<br>PLAY.</h1>
+
   <div class="card">
+    <h2>試合</h2>
     <div class="row">
       <div>
         <label>試合日</label>
@@ -1345,100 +1282,76 @@ input[type="number"] {
         <input type="text" id="opponentName" placeholder="例: ○○高校">
       </div>
     </div>
-  </div>
-
-  <div class="card">
-    <h2>ROSTER</h2>
-    <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 8px;">出場予定の選手にチェック。背番号は任意。L=リベロ。助=助っ人（見分けがつかない日は集計で「助っ人」1行に合算される）。</p>
-    <div id="playerList"></div>
-    <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
-      <button class="btn outline small" onclick="addPlayerRow()">+ 選手を追加</button>
-      <button class="btn outline small" onclick="saveRoster()">このロスターを保存</button>
-      <button class="btn outline small" onclick="loadSavedRoster()">保存済みを読み込み</button>
+    <label class="setup-sub">最初のサーブ</label>
+    <div class="row setup-two">
+      <button class="btn outline" id="firstServeUs" onclick="setFirstServe('us')">自チームから</button>
+      <button class="btn outline" id="firstServeThem" onclick="setFirstServe('them')">相手から</button>
     </div>
   </div>
 
   <div class="card">
-    <h2>STARTING LINEUP (P1→P6)</h2>
+    <h2>メンバー</h2>
+    <p class="setup-note">出場する選手にチェック。背番号は空でもよい。L＝リベロ、助＝助っ人（集計では「助っ人」1行にまとめる）。</p>
+    <div id="playerList"></div>
+    <div class="setup-btns">
+      <button class="btn outline small" onclick="addPlayerRow()">＋ 選手を追加</button>
+      <button class="btn outline small" onclick="saveRoster()">この顔ぶれを保存</button>
+      <button class="btn outline small" onclick="loadSavedRoster()">保存した顔ぶれを読み込む</button>
+    </div>
 
+    <h4 class="setup-h">スタメン（P1→P6）</h4>
     <div class="preset-bar">
       <select id="presetSelect" onchange="loadPresetByValue(this.value)">
-        <option value="">-- 保存済みプリセットを読み込み --</option>
+        <option value="">保存したスタメンを読み込む</option>
       </select>
       <button class="btn small outline" onclick="savePresetPrompt()">保存</button>
       <button class="btn small danger" onclick="deleteCurrentPreset()">削除</button>
     </div>
-
-    <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 8px;">
-      ローテ計算用です。サーブ順は P1 → P6 → P5 → ... の順に回ります。
-    </p>
+    <p class="setup-note">P1＝サーブ（右後）・P2＝右前・P3＝中央前・P4＝左前・P5＝左後・P6＝中央後。サーブは P1→P6→P5… の順に回ります。</p>
     <div id="startingLineup"></div>
-    <p style="font-size:12px;color:var(--text-tertiary);margin-top:8px;">
-      ※ ローテ位置の慣例: P1=サーブ位置(右後)、P2=右前、P3=中央前、P4=左前、P5=左後、P6=中央後
-    </p>
     <label class="chk-row">
       <input type="checkbox" id="lineupLater" onchange="state.lineupLater=this.checked">
-      <span><b>サーブ順は試合中に記入する</b>（スタメンの入力を省略できます。自チームのサーブになるたびに「次のサーバーは？」と聞き、6人そろえば2周目からは自動で回ります）</span>
+      <span><b>サーブ順は試合中に記入する</b>（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）</span>
     </label>
   </div>
 
   <div class="card">
-    <h2>POINTS ON COURT — HOW DEEP</h2>
-    <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 8px;">
-      失点した球（被スパイク・ディグミス・被エース・レシーブミス）と、自チームのスパイク決定・サービスエースをどこまで記録するか。試合中も ⋯メニュー／調整から変えられます。上の「詳細を記録する」（1本目の評価・セッター）とは独立した設定です。
-    </p>
-    <div class="level-grid" id="courtLevelBtns"></div>
-    <label class="chk-row" id="autoConfirmWrap" style="display:none;">
-      <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked">
-      <span><b>コート図は最後のタップで自動確定</b>（確定ボタンを押さない。間違えたら ↶ 戻す。点＋反応の失点だけは反応を選んでから確定）</span>
-    </label>
-    <div id="courtSideWrap" style="margin-top:12px; display:none;">
-      <label>ベンチから見て自コートは</label>
-      <div class="row">
-        <button class="btn outline" id="courtSideLeft" onclick="setCourtSide('left')">左</button>
-        <button class="btn outline" id="courtSideRight" onclick="setCourtSide('right')">右</button>
-      </div>
-      <p style="font-size:12px; color:var(--ink-2,#4a3f35); margin:6px 0 0; line-height:1.5;">
-        横持ちのコート図の向きに使います（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。
-      </p>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>FIRST SERVE</h2>
-    <div class="row">
-      <button class="btn outline large" id="firstServeUs" onclick="setFirstServe('us')">自チームから</button>
-      <button class="btn outline large" id="firstServeThem" onclick="setFirstServe('them')">相手から</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>RECORD MODE</h2>
-    <div class="row" style="margin-bottom:8px;">
+    <h2>記録のしかた</h2>
+    <div class="row setup-two">
       <button class="btn outline" onclick="applyModePreset('live')">ライブ用（マネージャー）</button>
       <button class="btn outline" onclick="applyModePreset('video')">映像分析用</button>
     </div>
-    <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 12px;line-height:1.5;">
-      ライブ用＝点（打点→落下点）・自動確定・詳細OFF／映像分析用＝点＋反応・確定ボタン・詳細ON。押したあと個別に変えられます。
-    </p>
-    <label style="display:flex; align-items:center; gap:10px; font-size:15px; font-weight:500; cursor:pointer; margin:0; text-transform:none; letter-spacing:0; color:var(--black);">
-      <input type="checkbox" id="detailMode" onchange="renderDefaultSetterSelect()" style="width:22px; height:22px; accent-color:var(--blue);">
-      詳細を記録する（ミス内訳・反則種別・1本目の評価・セッター）
+    <p class="setup-note">ライブ用＝点（打点→落下点）・自動確定・詳細なし。映像分析用＝点＋反応・確定ボタン・詳細あり。押したあと下で1つずつ変えられます。</p>
+
+    <h4 class="setup-h">コート図にどこまで残すか</h4>
+    <p class="setup-note">失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も ⋯ の「調整」から変えられます。</p>
+    <div class="level-grid" id="courtLevelBtns"></div>
+    <label class="chk-row" id="autoConfirmWrap" style="display:none;">
+      <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked">
+      <span><b>最後のタップで自動確定</b>（確定ボタンを押さない。間違えたら ↶ 戻す。点＋反応の失点は反応を選んでから確定）</span>
+    </label>
+    <div id="courtSideWrap" style="margin-top:12px; display:none;">
+      <label>ベンチから見て自コートは</label>
+      <div class="row setup-two">
+        <button class="btn outline" id="courtSideLeft" onclick="setCourtSide('left')">左</button>
+        <button class="btn outline" id="courtSideRight" onclick="setCourtSide('right')">右</button>
+      </div>
+      <p class="setup-note">横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。</p>
+    </div>
+
+    <h4 class="setup-h">詳細</h4>
+    <label class="chk-row">
+      <input type="checkbox" id="detailMode" onchange="renderDefaultSetterSelect()">
+      <span><b>詳細を記録する</b>（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）</span>
     </label>
     <div id="defaultSetterWrap" style="margin-top:12px; display:none;">
-      <label style="display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--text-secondary);margin-bottom:6px;">既定のセッター</label>
-      <select id="defaultSetterSelect" onchange="setDefaultSetter(this.value)" style="width:100%;padding:10px;border:2px solid var(--black);background:var(--paper);font-family:inherit;font-size:15px;font-weight:700;"></select>
-      <p style="font-size:12px; color:var(--ink-2,#4a3f35); margin:6px 0 0; line-height:1.5;">
-        スパイクの記録に自動で入ります。ツーアタックや崩れて別の人が上げたラリーは、記録画面で「別の人」から変えられます。
-      </p>
+      <label>いつものセッター</label>
+      <select id="defaultSetterSelect" onchange="setDefaultSetter(this.value)"></select>
+      <p class="setup-note">スパイクの記録に自動で入ります。ツーアタックや別の人が上げたときは、記録画面の「別の人」で変えます。</p>
     </div>
-    <p style="font-size:12px; color:var(--ink-2,#4a3f35); margin:8px 0 0; line-height:1.5;">
-      ON にすると、ミス・反則の種別に加えて、<b>1本目（サーブ／レセプション）の評価 ◎○△×</b>、<b>チャンスボール処理</b>、<b>トスを上げたセッター</b>を記録できます。<br>
-      映像を止めながら記録する用です。ライブで素早く記録するときは OFF にしてください。
-    </p>
   </div>
 
-  <div class="row">
+  <div class="row setup-go">
     <button class="btn secondary large" onclick="goHome()">戻る</button>
     <button class="btn success large" onclick="startMatch()">試合開始</button>
   </div>
@@ -1450,40 +1363,38 @@ input[type="number"] {
     <div>
       <div class="score">
         <span class="score-cell us" id="topScoreUs">0</span>
-        <span class="vs">VS</span>
+        <span class="vs">対</span>
         <span class="score-cell them" id="topScoreThem">0</span>
       </div>
     </div>
     <div class="actions">
-      <button class="btn small outline" onclick="pauseMatch()" title="中断してホームに戻る">一時停止</button>
-      <button class="btn small outline" onclick="undoLast()" title="直前のラリーを取り消し">↶ 戻す</button>
-      <button class="btn small outline" onclick="openLiberoModal()">リベロ</button>
-      <button class="btn small outline" onclick="openAdjustModal()">調整</button>
-      <button class="btn small outline" onclick="showStats()">集計</button>
-      <button class="btn small secondary" onclick="endSetConfirm()">セット終了</button>
+      <button class="btn small top-undo" onclick="undoLast()" title="直前の記録を取り消す">↶ 戻す</button>
+      <button class="btn small outline" onclick="openToView()" title="決めた位置・決められた位置・スパイク効果率">TO図</button>
+      <button class="btn small outline top-menu" onclick="openPtMenu()" aria-label="メニュー" title="集計・セット終了・リベロ・調整・一時停止">⋯</button>
     </div>
     <div class="meta-row">
       <span class="live-indicator">
         <span class="live-dot"></span>
-        <span class="live-text">REC</span>
+        <span class="live-text">記録中</span>
       </span>
       <span id="topOpponent" class="opponent-name"></span>
-      <span id="topMeta">SET 1 · SERVE: US</span>
+      <span id="topMeta">第1セット</span>
     </div>
   </div>
 
   <div style="padding:12px;">
     <div class="rotation-display">
-      <div class="rotation-header" onclick="openServerModal()" title="タップでサーバーを記入・修正">
-        ROTATION R<span id="rotationNum">1</span> · SERVER: <span class="server-name" id="serverName">-</span>
+      <div class="rot-head">
+        <div class="rotation-header" onclick="openServerModal()" title="タップでサーバーを記入・修正">
+          R<span id="rotationNum">1</span>　サーバー <span class="server-name" id="serverName">-</span>
+        </div>
+        <div class="rot-tools">
+          <button class="rot-tool" onclick="quickToggleServe()" title="サーブ権だけ切り替え">⇄ 権</button>
+          <button class="rot-tool" onclick="quickRotate(-1)" title="ローテを1つ戻す">R−1</button>
+          <button class="rot-tool" onclick="quickRotate(1)" title="ローテを1つ進める">R＋1</button>
+        </div>
       </div>
       <div class="rotation-grid" id="rotationGrid"></div>
-      <div class="rotation-quick-actions">
-        <button class="btn small outline" onclick="quickToggleServe()" title="サーブ権だけ切り替え">⇄ サーブ権切替</button>
-        <button class="btn small outline" onclick="quickRotate(-1)" title="ローテを1つ戻す">↶ ローテ-1</button>
-        <button class="btn small outline" onclick="quickRotate(1)" title="ローテを1つ進める">↷ ローテ+1</button>
-        <button class="btn small" onclick="openToView()" title="決めた位置・決められた位置・スパイク効果率">TO図</button>
-      </div>
     </div>
 
     <div id="detailBar" class="detail-bar" style="display:none;">
@@ -1509,7 +1420,7 @@ input[type="number"] {
       </div>
     </div>
 
-    <div class="section-label">OUR POINTS</div>
+    <div class="section-label">得点</div>
     <div class="record-grid">
       <button class="record-btn us" data-type="us_ace" onclick="recordPoint('us_ace')">サービスエース<span class="sub">(ゾーンのみ)</span></button>
       <button class="record-btn us" data-type="us_kill" onclick="recordPoint('us_kill','hard')">スパイク決定<span class="sub">強打 (ゾーン+選手)</span></button>
@@ -1518,7 +1429,7 @@ input[type="number"] {
       <button class="record-btn us" data-type="them_err" onclick="recordPoint('them_err')" style="grid-column:1/-1;">相手ミス<span class="sub">(タップのみ)</span></button>
     </div>
 
-    <div class="section-label">OPPONENT POINTS</div>
+    <div class="section-label">失点</div>
     <div class="record-grid">
       <button class="record-btn them" data-type="them_ace" onclick="recordPoint('them_ace')">被サービスエース<span class="sub">(ゾーン)</span></button>
       <button class="record-btn them" data-type="them_kill" onclick="recordPoint('them_kill')">被スパイク失点<span class="sub">(ゾーン)</span></button>
@@ -1533,13 +1444,13 @@ input[type="number"] {
       <button class="record-btn us-err" data-type="us_other_err" onclick="recordPoint('us_other_err')">その他ミス<span class="sub">(選手)</span></button>
     </div>
 
-    <div class="section-label">OTHER</div>
+    <div class="section-label">その他</div>
     <div class="record-grid" style="grid-template-columns: 1fr 1fr;">
       <button class="record-btn us-err" data-type="us_violation" onclick="recordPoint('us_violation')">自反則<span class="sub">(選手)</span></button>
       <button class="record-btn timeout-btn" onclick="recordTimeout()">タイム<span class="sub">(タイミング記録)</span></button>
     </div>
 
-    <div class="section-label">RALLY CONTINUED (NO POINT)</div>
+    <div class="section-label">点にならなかったプレー</div>
     <div class="record-grid" id="continuedGrid" style="grid-template-columns: 1fr 1fr;">
       <button class="record-btn attempt" data-type="spike_attempt" onclick="recordPoint('spike_attempt','hard')">強打 拾われた<span class="sub">点なし</span></button>
       <button class="record-btn attempt" data-type="spike_attempt" onclick="recordPoint('spike_attempt','soft')">軟打 拾われた<span class="sub">点なし</span></button>
@@ -1547,7 +1458,7 @@ input[type="number"] {
       <button class="record-btn attempt" id="btnDigAttempt" data-type="dig_attempt" onclick="recordPoint('dig_attempt')" style="display:none;">ディグ↑ 上げた<span class="sub">選手のみ・点なし</span></button>
     </div>
 
-    <div class="section-label">RECENT RALLIES</div>
+    <div class="section-label">直近のラリー</div>
     <div class="card" style="padding:0;">
       <div class="log-list" id="logList"></div>
     </div>
@@ -1709,6 +1620,22 @@ input[type="number"] {
   </div>
 </div>
 
+<!-- ============ 縦持ちのメニュー（記録画面の ⋯） ============ -->
+<div class="modal-overlay" id="modal-ptmenu">
+  <div class="modal">
+    <h3>メニュー</h3>
+    <div class="player-grid" style="grid-template-columns:1fr 1fr;">
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');showStats()">集計</button>
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');endSetConfirm()">セット終了</button>
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');openLiberoModal()">リベロ</button>
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');openAdjustModal()">調整</button>
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');openServerModal()">サーバー記入</button>
+      <button class="player-btn" onclick="closeModal('modal-ptmenu');pauseMatch()">一時停止（ホームへ）</button>
+    </div>
+    <button class="btn secondary large" style="margin-top:12px;" onclick="closeModal('modal-ptmenu')">閉じる</button>
+  </div>
+</div>
+
 <!-- ============ 試合状態調整モーダル ============ -->
 <div class="modal-overlay" id="modal-adjust">
   <div class="modal">
@@ -1772,7 +1699,7 @@ input[type="number"] {
     </p>
     <div class="row">
       <button class="btn large" onclick="confirmTimeout('us')">自チーム</button>
-      <button class="btn large" style="background:var(--red);color:var(--paper);" onclick="confirmTimeout('them')">相手チーム</button>
+      <button class="btn large" style="background:var(--yellow);border-color:var(--yellow);color:var(--black);" onclick="confirmTimeout('them')">相手チーム</button>
     </div>
     <div style="margin-top:10px;">
       <button class="btn secondary large" onclick="closeModal('modal-timeout')">キャンセル</button>
@@ -1819,15 +1746,15 @@ input[type="number"] {
   <div style="padding:12px;">
     <div id="statsSetSelector" class="set-selector"></div>
     <div class="tabs">
-      <button class="tab active" onclick="switchStatsTab('summary')">SUMMARY</button>
-      <button class="tab" onclick="switchStatsTab('heatmap')">HEATMAP</button>
-      <button class="tab" onclick="switchStatsTab('individual')">PLAYERS</button>
-      <button class="tab" onclick="switchStatsTab('rotation')">ROTATION</button>
+      <button class="tab active" onclick="switchStatsTab('summary')">まとめ</button>
+      <button class="tab" onclick="switchStatsTab('heatmap')">ゾーン</button>
+      <button class="tab" onclick="switchStatsTab('individual')">選手</button>
+      <button class="tab" onclick="switchStatsTab('rotation')">ローテ</button>
     </div>
     <div id="statsTabContent"></div>
     <div id="statsDetail"></div>
     <div class="card" style="margin-top:18px;">
-      <h2>EXPORT — この試合</h2>
+      <h2>この試合を書き出す</h2>
       <div class="row">
         <button class="btn" onclick="exportRallyCSV()">ラリーログCSV</button>
         <button class="btn" onclick="exportSummaryCSV()">集計CSV</button>
@@ -1866,18 +1793,18 @@ input[type="number"] {
     <div id="finalSetScores"></div>
   </div>
   <div class="card">
-    <h2>STATS - 試合全体</h2>
+    <h2>試合全体</h2>
     <button class="btn large" onclick="showStats('screen-finish', null)">試合全体の集計を見る</button>
   </div>
   <div class="card">
-    <h2>BY SET</h2>
+    <h2>セットごと</h2>
     <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">
       各セットの集計を見たり、記録画面に戻って編集できます。
     </p>
     <div id="finalSetActions"></div>
   </div>
   <div class="card">
-    <h2>EXPORT DATA</h2>
+    <h2>書き出す</h2>
     <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">
       ※ デバイスのキャッシュが消えてもデータが残るよう、必ず書き出してください。
     </p>
@@ -1891,7 +1818,7 @@ input[type="number"] {
     </div>
   </div>
   <div class="card">
-    <h2>CONTINUE</h2>
+    <h2>続ける</h2>
     <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">
       「終了」は区切りではありません。いつでも続きから記録でき、いつでも集計を見られます。
     </p>
@@ -2108,7 +2035,7 @@ function updateAdjustServeButtons() {
   us.classList.toggle('outline', pendingAdjustServe !== 'us');
   us.classList.toggle('success', pendingAdjustServe === 'us');
   them.classList.toggle('outline', pendingAdjustServe !== 'them');
-  them.classList.toggle('danger', pendingAdjustServe === 'them');
+  them.classList.toggle('pick-them', pendingAdjustServe === 'them');
 }
 
 function applyAdjustment() {
@@ -2273,7 +2200,7 @@ function renderPresetSelect() {
   const sel = document.getElementById('presetSelect');
   if (!sel) return;
   const presets = getPresets();
-  sel.innerHTML = '<option value="">-- 保存済みプリセットを読み込み --</option>' +
+  sel.innerHTML = '<option value="">保存したスタメンを読み込む</option>' +
     presets.map((p, i) => `<option value="${i}">${escapeHtml(p.name)}</option>`).join('');
 }
 
@@ -2506,7 +2433,7 @@ function renderHome() {
   list.sort((a, b) => (b.matchId || '').localeCompare(a.matchId || ''));
   const div = document.getElementById('savedMatches');
   if (list.length === 0) {
-    div.innerHTML = '<p style="color:var(--text-tertiary);">保存済みの試合はありません</p>';
+    div.innerHTML = '<p class="sm-empty">まだ試合がありません。「新しい試合をはじめる」から記録を始めます。</p>';
     return;
   }
   div.innerHTML = list.map(m => {
@@ -2535,24 +2462,27 @@ function renderHome() {
     const wins = m.sets ? m.sets.filter(s => s.winner === 'us').length : 0;
     const losses = setCount - wins;
 
+    const md = (m.date || '').replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2');
+    const won = wins > losses;
     return `
       <div class="saved-match-item ${isLive ? 'is-live' : ''}">
-        <div>
+        <div class="sm-main">
           <div class="match-name">
-            ${isLive ? '<span class="live-tag">LIVE</span>' : ''}
+            ${isLive ? '<span class="live-tag">記録中</span>' : ''}
             ${escapeHtml(m.opponent || '対戦相手未設定')}
           </div>
           <div class="match-meta">
-            ${m.date || ''}
+            ${md}
             ${isLive
-              ? ` · SET ${m.currentSet} · ${m.scoreUs}-${m.scoreThem}`
-              : ` · ${wins}-${losses} (${setCount} SETS)`}
+              ? `　第${m.currentSet}セット（セット ${wins}–${losses}）`
+              : `　${setCount}セット`}
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+        <div class="sm-score ${isLive ? 'live' : (won ? 'win' : 'lose')}">${isLive ? `${m.scoreUs}–${m.scoreThem}` : `${wins}–${losses}`}</div>
+        <div class="sm-actions">
           <button class="btn small success" onclick="resumeMatch('${m.matchId}')">続きから</button>
           <button class="btn small outline" onclick="openStatsFromHome('${m.matchId}')">集計</button>
-          <button class="btn small danger" onclick="deleteMatch('${m.matchId}')">削除</button>
+          <button class="btn small sm-del" onclick="deleteMatch('${m.matchId}')">削除</button>
         </div>
       </div>
     `;
@@ -2838,7 +2768,7 @@ function renderPlayerList() {
   const div = document.getElementById('playerList');
   div.innerHTML = state.players.map((p, i) => `
     <div class="player-row">
-      <input type="text" placeholder="背番号" value="${p.number}" onchange="updatePlayer(${i}, 'number', this.value)">
+      <input type="text" placeholder="番号" value="${p.number}" onchange="updatePlayer(${i}, 'number', this.value)">
       <input type="text" placeholder="名前" value="${escapeHtml(p.name)}" onchange="updatePlayer(${i}, 'name', this.value)">
       <label style="display:flex;align-items:center;gap:4px;font-size:13px;margin:0;">
         <input type="checkbox" ${p.active ? 'checked' : ''} onchange="updatePlayer(${i}, 'active', this.checked)">
@@ -2852,7 +2782,7 @@ function renderPlayerList() {
         <input type="checkbox" ${p.guest ? 'checked' : ''} onchange="updatePlayer(${i}, 'guest', this.checked)">
         助
       </label>
-      <button class="btn small danger" onclick="removePlayer(${i})">×</button>
+      <button class="btn small row-del" onclick="removePlayer(${i})" aria-label="この行を消す">×</button>
     </div>
   `).join('');
 }
@@ -2959,7 +2889,7 @@ function updateFirstServeButtons() {
   us.classList.toggle('outline', state.firstServe !== 'us');
   us.classList.toggle('success', state.firstServe === 'us');
   them.classList.toggle('outline', state.firstServe !== 'them');
-  them.classList.toggle('danger', state.firstServe === 'them');
+  them.classList.toggle('pick-them', state.firstServe === 'them');
 }
 
 function startMatch() {
@@ -3164,8 +3094,8 @@ function renderLandscape(){
   const srvIdx = state.startingLineup[(0 + state.rotationIndex) % 6];
   const srvName = srvIdx != null ? state.players[srvIdx].name : (state.lineupLater ? '？ タップで記入' : '-');
   document.getElementById('lsMeta').innerHTML =
-    `${state.opponent ? 'vs ' + escapeHtml(state.opponent) + ' · ' : ''}SET ${state.currentSet} · R${state.rotationIndex + 1}<br>` +
-    `SERVE <b>${state.serving === 'us' ? escapeHtml(srvName) : '相手'}</b>`;
+    `${state.opponent ? 'vs ' + escapeHtml(state.opponent) + '　' : ''}第${state.currentSet}セット　R${state.rotationIndex + 1}<br>` +
+    `サーブ <b>${state.serving === 'us' ? escapeHtml(srvName) : '相手'}</b>`;
 
   // 左右の割り当て（設定で入れ替え可）
   const LS_LOSE_BTNS = lsLoseBtns(), LS_SCORE_BTNS = lsScoreBtns();
@@ -3277,7 +3207,7 @@ function renderLsDetail(){
   const sname = currentSetterName();
   const fb = pendingFirstBall
     ? `${escapeHtml(pendingFirstBall.player || '-')} ${ratingMark(pendingFirstBall.rating)}`
-    : '<span style="color:var(--red);">未入力</span>';
+    : '<span style="color:var(--blue);">未入力</span>';
   el.innerHTML =
     `<div class="r"><span class="k">1本目</span><span class="v">${fb}</span></div>
      <div class="r"><span class="k">返球</span><span class="v" style="font-size:11px;">${escapeHtml(exchangeText(pendingExchange))}</span></div>
@@ -3299,6 +3229,7 @@ function openOtherModal(){
 }
 
 function openLsMenu(){ document.getElementById('modal-lsmenu').classList.add('active'); }
+function openPtMenu(){ document.getElementById('modal-ptmenu').classList.add('active'); }
 
 function toggleSwapSides(){
   state.swapSides = !state.swapSides;
@@ -3787,7 +3718,7 @@ function renderRecord() {
     themEl.classList.add('flash');
   }
   document.getElementById('topMeta').textContent =
-    `SET ${state.currentSet} · ROT R${state.rotationIndex + 1} · SERVE: ${state.serving === 'us' ? 'US' : 'OPP'}`;
+    `第${state.currentSet}セット　R${state.rotationIndex + 1}　サーブ ${state.serving === 'us' ? '自チーム' : '相手'}`;
   // 対戦相手名
   const oppEl = document.getElementById('topOpponent');
   if (oppEl) {
@@ -4160,7 +4091,7 @@ function renderSummary(rallies) {
 
   return `
     <div class="card">
-      <h2>KEY METRICS</h2>
+      <h2>主な数字</h2>
       <table class="stat-table">
         <tr><td>総ラリー数</td><td><b>${total}</b></td></tr>
         <tr><td>自チーム得点</td><td><b>${usPoints}</b></td></tr>
@@ -4170,7 +4101,7 @@ function renderSummary(rallies) {
       </table>
     </div>
     <div class="card">
-      <h2>POINT TYPES</h2>
+      <h2>点の内訳</h2>
       <table class="stat-table">
         <tr><th>項目</th><th>回数</th></tr>
         <tr><td>サービスエース</td><td>${counts.us_ace}</td></tr>
@@ -4209,7 +4140,7 @@ function renderDetailBreakdown(rallies) {
     groups[r.type][detail] = (groups[r.type][detail] || 0) + 1;
   });
 
-  let html = '<div class="card"><h2>ERROR BREAKDOWN</h2>';
+  let html = '<div class="card"><h2>ミスの内訳</h2>';
   for (const type in groups) {
     const pt = POINT_TYPES[type];
     if (!pt) continue;
@@ -4264,7 +4195,7 @@ function renderHeatmap(rallies) {
 
   return `
     <div class="card">
-      <h2>HEATMAP</h2>
+      <h2>ゾーン</h2>
       <div class="heatmap-controls">
         ${types.map(t => `<button class="${heatmapType===t.key?'active':''}" onclick="setHeatmapType('${t.key}')">${t.label}</button>`).join('')}
       </div>
@@ -4289,16 +4220,15 @@ function renderHeatmap(rallies) {
           let bg;
           if (c === 0) {
             // 0件: 薄いグレー
-            bg = '#e8e4dc';
+            bg = '#EEF2F6';
           } else {
             // 1件以上: 件数が多いほど暗く濃く(HSLの明度を下げる)
             const ratio = max > 0 ? c / max : 0;
             // 明度: 1件=75%(明るい) → 最大件数=30%(暗い)
             const lightness = 75 - 45 * ratio;
-            // 失点系=赤(hue=0)、得点系=緑(hue=140)
-            const hue = ptInfo.side === 'them' ? 0 : 140;
-            // 彩度はやや高めで色味を維持
-            bg = `hsl(${hue}, 70%, ${lightness}%)`;
+            // 失点系=黄(hue=46)、得点系=青(hue=218)。赤と緑は使わない（色弱でも見分けられる組み合わせ）
+            const hue = ptInfo.side === 'them' ? 46 : 218;
+            bg = ptInfo.side === 'them' ? `hsl(${hue}, 95%, ${lightness + 10}%)` : `hsl(${hue}, 70%, ${lightness}%)`;
           }
           return `<div class="heat-cell" style="background:${bg}; color:#000;">
             <div style="text-align:center;">
@@ -4361,7 +4291,7 @@ function renderIndividual(rallies) {
 
   return `
     <div class="card">
-      <h2>PLAYER STATS</h2>
+      <h2>選手ごと</h2>
       <div class="table-scroll">
       <table class="stat-table">
         <thead>
@@ -4425,7 +4355,7 @@ function renderRotation(rallies) {
   }
   return `
     <div class="card">
-      <h2>BY ROTATION</h2>
+      <h2>ローテごと</h2>
       <table class="stat-table">
         <tr><th>ROT</th><th>RALLIES</th><th>SO%</th><th>PS%</th><th>ACE LOST</th></tr>
         ${rows.map(r => `
@@ -5114,7 +5044,7 @@ function renderToView(){
     court('決めた位置', 'us', kc, kills, true) + court('決められた位置', 'them', lc, lost, false) +
     `<div class="to-table"><table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
-      <div class="to-note">効果率＝（決定−ミス）÷本数。緑＝決定（破線＝軟打）／赤＝強打・橙＝軟打・青＝サーブ・白抜き＝誰も動けず</div></div>`;
+      <div class="to-note">効果率＝（決定−ミス）÷本数。青＝決定（破線＝軟打）／黒の実線＝強打・黒の破線＝軟打・灰＝サーブ・白抜き＝誰も動けず</div></div>`;
 }
 
 // 集計: 点図（打点→落下点の線）。縦向き固定（相手が上・自分が下）
@@ -5133,7 +5063,7 @@ function renderCourtChart(list){
     withC.forEach(r => { const n = r.player || (r.server || '(不明)'); pc[n] = (pc[n] || 0) + 1; });
     const pcTxt = Object.keys(pc).sort((a,b) => pc[b]-pc[a]).map(n => `${escapeHtml(n)} ${pc[n]}`).join('、');
     const nSoftK = withC.filter(r => r.court.power === 'soft').length, nHardK = withC.filter(r => r.court.power === 'hard').length;
-    legend = `小さな白丸＝打った位置 → 緑の線 → 塗った丸＝決まった位置（${withC.length}本）` +
+    legend = `小さな白丸＝打った位置 → 青の線 → 青い丸＝決まった位置（${withC.length}本）` +
       ((nSoftK || nHardK) ? `<br>実線＝強打 ${nHardK} ／ 破線＝軟打・フェイント ${nSoftK}${withC.length - nSoftK - nHardK ? ' ／ 球質なし ' + (withC.length - nSoftK - nHardK) : ''}` : '') +
       (pcTxt ? '<br>' + pcTxt : '');
   } else {
@@ -5144,8 +5074,8 @@ function renderCourtChart(list){
     const rc = {};
     withC.forEach(r => (r.court.react || []).forEach(n => { rc[n] = (rc[n] || 0) + 1; }));
     const rcTxt = Object.keys(rc).sort((a,b) => rc[b]-rc[a]).map(n => `${escapeHtml(n)} ${rc[n]}`).join('、');
-    legend = `小さな白丸＝打点 → 線 → 丸＝落下点。赤の実線＝強打 ${nHard} ／ 橙の破線＝軟打・フェイント ${nSoft} ／ 青＝サーブ ${nServe}<br>` +
-      `白抜きの落下点＝誰も動けなかった失点 ${nNone} ／ 黒い縁＝ブロックに当たって落ちた ${withC.filter(r => r.court.blockTouch).length}${rcTxt ? '<br>反応した人: ' + rcTxt : ''}`;
+    legend = `小さな白丸＝打点 → 線 → 丸＝落下点。黒の実線＝強打 ${nHard} ／ 黒の破線＝軟打・フェイント ${nSoft} ／ 灰＝サーブ ${nServe}<br>黄の丸＝落下点<br>` +
+      `白抜き（点線の縁）＝誰も動けなかった失点 ${nNone} ／ 黒い縁＝ブロックに当たって落ちた ${withC.filter(r => r.court.blockTouch).length}${rcTxt ? '<br>反応した人: ' + rcTxt : ''}`;
   }
   return `<div class="ct-chart">${courtSvgFrame(o, inner, 'chartSvg')}</div>
     <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin:8px 0 0;line-height:1.6;">
