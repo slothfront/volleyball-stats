@@ -3,40 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#F4F6F4">
+<meta name="theme-color" content="#F2F2F4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>排球 / VOLLEYBALL</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=Barlow+Semi+Condensed:wght@700&family=Barlow+Condensed:wght@500&family=Noto+Sans+JP:wght@500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600;700&family=Barlow+Semi+Condensed:wght@700&family=Barlow+Condensed:wght@500&display=swap');
 
 :root {
-  /* V6 ネット × T4 スレート×セージ（2026-11-30 本人選択）
-     自チーム＝濃いスレートの塗り、相手＝淡いセージの塗り。赤は使わない。
-     色覚の型（1型・2型）でも明るさの比 5.5 以上で見分けられる */
-  --floor: #F4F6F4;        /* 地（この上に網目） */
-  --mesh: #DFE4DE;         /* 網目の線 */
-  --paper: #FFFFFF;        /* 面・ボタンの地 */
-  --court: #E8EDE8;        /* 表の見出し・控えめな面 */
-  --black: #26343D;        /* 文字と線（インク） */
-  --pure-black: #26343D;
-  --sub: #66727A;          /* 補助の文字 */
-  --line: #26343D;         /* 枠の線（ネットの線） */
-  --hair: #CDD5CC;         /* 表・一覧の区切り（細い） */
-  --blue: #2F4858;         /* 自チーム・押すボタン（スレート）。旧名のまま使う */
-  --yellow: #BFCCAE;       /* 相手・失点（セージ）。旧名のまま使う */
-  --red: #BFCCAE;          /* 旧名。赤は使わない */
-  --accent: #7E9A72;       /* 飾りだけ（見出しの印・上端の線） */
-  --ball: #2F4858;         /* ロゴのボール */
-  --us-tint: #E2E7EA;
-  --them-tint: #ECF0E7;
-  --text-secondary: #66727A;
-  --text-tertiary: #7E8A90;
-  --ink-2: #66727A;
-  --r: 2px;
-  --f-ui: 'Noto Sans JP', system-ui, sans-serif;
-  --f-num: 'Antonio', 'Noto Sans JP', sans-serif;
+  /* D1 ネイティブ（2026-11-30 本人選択）：薄い灰の地に白い面。細い区切りと余白で整える。
+     得点＝濃い塗り、相手に取られた点＝灰の塗り、自分のミス＝白。赤は使わない（色ではなく濃さで分ける） */
+  --floor: #F2F2F4;        /* 地 */
+  --paper: #FFFFFF;        /* 面 */
+  --court: #ECEDF0;        /* 控えめな面・小さいボタン */
+  --black: #16181C;        /* 文字 */
+  --pure-black: #16181C;
+  --sub: #8A8F98;          /* 補助の文字 */
+  --line: #E3E4E8;         /* 区切り線 */
+  --hair: #E3E4E8;
+  --edge: #D4D6DB;         /* 点にならないボタンの縁 */
+  --blue: #16181C;         /* 自チーム・押すボタン（濃い塗り）。旧名のまま使う */
+  --yellow: #D9DBE0;       /* 相手・失点（灰の塗り）。旧名のまま使う */
+  --red: #D9DBE0;          /* 旧名。赤は使わない */
+  --ball: #16181C;
+  --us-tint: #ECEDF0;
+  --them-tint: #F4F5F7;
+  --text-secondary: #8A8F98;
+  --text-tertiary: #9DA1A8;
+  --ink-2: #8A8F98;
+  --r: 10px;
+  --f-ui: 'IBM Plex Sans JP', system-ui, sans-serif;
+  --f-num: 'IBM Plex Sans', 'IBM Plex Sans JP', sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
@@ -1250,48 +1248,88 @@ input[type="number"] {
   .ct-tog,.ct-chip{padding:5px 10px;min-height:34px;font-size:12px;}
   .ct-actions .btn{padding:8px 10px;}
 }
-/* ================= 見た目の仕上げ：V6 ネット（2026-11-30） =================
-   白地に細かな網目、ネットの白帯のような上端、細いインクの線で囲む。 */
-body, #recordLandscape {
-  background-color: var(--floor);
-  background-image:
-    linear-gradient(45deg, transparent 48%, var(--mesh) 49%, var(--mesh) 51%, transparent 52%),
-    linear-gradient(-45deg, transparent 48%, var(--mesh) 49%, var(--mesh) 51%, transparent 52%);
-  background-size: 16px 16px;
-}
-#recordLandscape { border-top: 7px solid var(--black); box-shadow: inset 0 2px 0 var(--accent); }
-.topbar { background: var(--paper); border-top: 5px solid var(--black); border-bottom: 1.5px solid var(--black); }
-h1 { font-weight: 700; letter-spacing: 0.01em; }
-h2 { background: var(--floor); display: inline-flex; padding-right: 8px; }
-h2::before { height: 3px; width: 22px; background: var(--accent); }
-.card h2 { background: transparent; }
-.btn, .record-btn, .saved-match-item, .card, .rotation-display, .detail-bar, .modal,
-.ls-btn, .ls-rot div, .ls-detail, .ls-strip, .ls-players button, .ls-undo, .ls-menu,
-.player-btn, .level-btn, .ct-tog, .ct-chip, .hz-players button, .hz-zones button, .tabs, .to-filters button,
-.heatmap-controls button, .set-selector button, .table-scroll, .ct-svgwrap, .to-court, .ct-chart, .sm-empty {
-  border: 1.5px solid var(--black);
-}
-.record-btn.us, .ls-btn.us, .btn.success { border-color: var(--blue); }
-.record-btn.attempt, .record-btn.timeout-btn, .ls-btn.ghost { border: 1.5px dashed var(--sub); background: var(--paper); }
-.record-btn.us-err, .ls-btn.err { box-shadow: inset 0 -6px 0 var(--yellow); }
-.tab { border-radius: 0; }
-.rotation-pos { border: 1px solid var(--hair); }
-.saved-match-item.is-live { box-shadow: inset 5px 0 0 var(--accent); }
-.sm-actions .sm-del { border-color: transparent; }
-.player-row .row-del { border-color: transparent; }
+/* ================= 見た目の仕上げ：D1 ネイティブ（2026-11-30） =================
+   枠線で囲まず、面の色と余白で分ける。見出しは小さな灰色の字。 */
+body { background: var(--floor); -webkit-font-smoothing: antialiased; }
+#recordLandscape { background: var(--floor); }
+.topbar { background: var(--floor); border-bottom: 1px solid var(--line); }
+h1 { font-family: var(--f-num); font-weight: 700; letter-spacing: -0.01em; font-size: clamp(40px, 12vw, 56px); line-height: 0.95; }
+h1 span.accent { color: var(--sub); }
+h2 { font-size: 13px; font-weight: 600; color: var(--sub); margin: 0 0 8px; padding: 0 4px; }
+h2::before { content: none; }
+h3 { font-weight: 600; }
+.section-label { font-size: 12px; font-weight: 600; color: var(--sub); margin: 18px 0 8px; }
+.section-label::before, .section-label::after { content: none; }
+.card { border-radius: 14px; padding: 16px; }
+.btn { border: 0; background: var(--court); border-radius: var(--r); font-weight: 600; }
+.btn.outline, .btn.secondary { background: var(--court); }
+.card .btn.outline, .card .btn.secondary { background: var(--court); }
+.btn.success { background: var(--black); color: #fff; }
+.btn.danger { background: transparent; color: var(--sub); }
+.btn.large { border-radius: 14px; min-height: 54px; }
+input[type="text"], input[type="date"], input[type="number"], select, textarea { border: 1px solid var(--edge); border-radius: var(--r); }
+.record-btn, .ls-btn { border: 0; border-radius: var(--r); box-shadow: none; }
+.record-btn .sub, .ls-btn .s { color: var(--sub); opacity: 1; font-weight: 400; }
+.record-btn.us, .ls-btn.us { background: var(--black); color: #fff; }
+.record-btn.us .sub, .ls-btn.us .s { color: #A9AEB6; }
+.record-btn.them, .ls-btn.them { background: var(--yellow); color: var(--black); }
+.record-btn.us-err, .ls-btn.err { background: var(--paper); color: var(--black); box-shadow: none; }
+.record-btn.attempt, .record-btn.timeout-btn, .ls-btn.ghost { background: transparent; border: 1px solid var(--edge); color: #4B5058; }
+.ls-btn[disabled], .record-btn.disabled-context { opacity: 1; background: transparent; border: 1px dashed var(--edge); color: #B5B9C0; }   /* 今は押せない：塗らない（灰の塗り＝相手の点と紛れない） */
+.ls-btn[disabled] .s, .record-btn.disabled-context .sub { color: #C4C7CD; }
+.saved-match-item.is-live .match-name { color: var(--black); }
+.saved-match-item.is-live .match-meta { color: var(--sub); }
+.rotation-display { border-radius: 14px; }
+.rotation-pos { background: var(--court); border-radius: 8px; border: 0; }
+.rotation-pos.is-server, .ls-rot div.srv { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--black); color: var(--black); }
+.ls-rot div { background: var(--paper); border-radius: 8px; border: 0; }
+.ls-detail, .ls-strip { background: var(--paper); border: 0; border-radius: var(--r); }
+.ls-undo, .ls-menu { background: var(--paper); border: 0; border-radius: var(--r); font-weight: 600; }
+.ls-players button { background: var(--paper); border: 0; border-radius: 9px; }
+.ls-players button.sel { background: var(--black); color: #fff; }
+.ls-players .lab { border: 0; }
+.ls-score b { color: var(--black); box-shadow: none; font-weight: 600; letter-spacing: -0.02em; }
+.ls-score b:last-of-type { color: var(--sub); box-shadow: none; }
+.score-cell.us { color: var(--black); }
+.score-cell.them { color: var(--sub); box-shadow: none; }
+.score { font-weight: 600; letter-spacing: -0.02em; }
+.topbar .actions .btn { background: var(--paper); }
+.rot-tool { background: var(--court); }
+.live-indicator { background: var(--paper); }
+.live-dot { background: var(--black); }
+.live-tag { background: var(--black); border-radius: 5px; }
+/* ホーム：保存した試合は1枚の面にまとめ、細い線で区切る */
+#savedMatches { background: var(--paper); border-radius: 14px; overflow: hidden; }
+#savedMatches:has(.sm-empty) { background: transparent; }
+.saved-match-item { border: 0; border-radius: 0; margin: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; }
+.saved-match-item:last-child { border-bottom: 0; }
+.saved-match-item.is-live { box-shadow: none; border-color: var(--line); }
+.sm-score { font-weight: 600; letter-spacing: -0.01em; }
+.sm-score.win { color: var(--black); }
+.sm-score.lose { box-shadow: none; color: var(--sub); }
+.sm-score.live { color: var(--black); }
+.sm-actions .btn.success { background: var(--black); }
+.sm-actions .sm-del { background: transparent; color: var(--sub); }
+.sm-empty { background: var(--paper); border: 0; border-radius: 14px; }
 .home-backup-btns .btn { background: var(--paper); }
-.home-backup p, .sm-empty { background: var(--floor); }
-.ls-score b:last-of-type { box-shadow: inset 0 -6px 0 var(--yellow); }
-/* 細い区切り（表・一覧・行） */
-.stat-table th, .stat-table td, .log-item, .player-row, .detail-row, .to-table th, .to-table td, .rot-head + .rotation-grid { border-color: var(--hair); }
-.stat-table tr:last-child td { border-bottom-color: var(--hair); }
-.table-scroll .stat-table .name-cell { box-shadow: 1px 0 0 var(--hair); }
-.meta-row { border-top-color: var(--hair); }
-.section-label::after { background: var(--hair); }
-.zone-grid, .heatmap-grid { background: var(--black); }
+.home-backup p { background: transparent; }
+/* 表・一覧 */
+.stat-table th { background: var(--court); }
+.tabs { border: 0; background: var(--court); border-radius: var(--r); padding: 3px; }
+.tab { border-radius: 8px; }
+.tab.active { background: var(--paper); color: var(--black); box-shadow: 0 1px 2px rgba(22, 24, 28, 0.12); }
+.player-btn, .level-btn, .ct-tog, .ct-chip, .hz-players button, .hz-zones button, .to-filters button, .heatmap-controls button, .set-selector button { border: 0; background: var(--court); border-radius: var(--r); }
+.player-btn:active, .level-btn.sel, .ct-tog.sel, .ct-chip.sel, .hz-players button.sel, .to-filters button.active, .heatmap-controls button.active { background: var(--black); color: #fff; }
+.set-selector button.active { background: var(--black); color: #fff; }
+.modal { border-radius: 16px; box-shadow: 0 20px 50px rgba(22, 24, 28, 0.25); }
+.table-scroll, .ct-svgwrap, .to-court, .ct-chart { border: 0; border-radius: 12px; }
+.zone-grid, .heatmap-grid { background: var(--line); }
+.zone-cell:active { background: var(--black); color: #fff; }
+.ct-to { fill: var(--yellow); stroke: var(--black); }
+.ct-shot.kill { stroke: var(--black); }
 
 /* 部のロゴ：ホームの文字組み（中央）とボール＋KCVC */
-.kc-lock { display: block; margin: 26px auto 36px; padding: 0; max-width: 360px; background: var(--floor); box-shadow: 0 0 0 10px var(--floor); }
+.kc-lock { display: block; margin: 22px auto 30px; padding: 0; max-width: 330px; }
 .kc-lock svg { display: block; width: 100%; height: auto; overflow: visible; }
 .kc-lock text { fill: var(--black); }
 .kc-lock .l1, .kc-lock .l2 { font-family: 'Barlow Semi Condensed', var(--f-num); font-weight: 700; }
@@ -1305,8 +1343,8 @@ h2::before { height: 3px; width: 22px; background: var(--accent); }
 .kc-lock { position: relative; }
 .kc-lock .kc-ball-o { position: absolute; left: 9.3%; top: 37.6%; width: 10.4%; height: auto; aspect-ratio: 1; }   /* V●LLEYBALL の● */
 .meta-row .kc-ball { width: 16px; height: 16px; }
-.kc-mark { display: inline-flex; align-items: center; gap: 5px; font: 700 18px var(--f-num); color: var(--black); flex: 0 0 auto; }
-.ls-top .kc-mark { padding-right: 9px; border-right: 1.5px solid var(--black); }
+.kc-mark { display: inline-flex; align-items: center; gap: 6px; font: 600 15px var(--f-num); letter-spacing: 0.04em; color: var(--black); flex: 0 0 auto; }
+.ls-top .kc-mark { padding-right: 12px; border-right: 1px solid var(--line); font-family: var(--f-num); font-weight: 600; font-size: 15px; letter-spacing: 0.04em; }
 .meta-row .kc-mark { font-size: 14px; gap: 4px; }
 </style>
 </head>
@@ -1498,32 +1536,32 @@ h2::before { height: 3px; width: 22px; background: var(--accent); }
 
     <div class="section-label">得点</div>
     <div class="record-grid">
-      <button class="record-btn us" data-type="us_ace" onclick="recordPoint('us_ace')">サービスエース<span class="sub">(ゾーンのみ)</span></button>
-      <button class="record-btn us" data-type="us_kill" onclick="recordPoint('us_kill','hard')">スパイク決定<span class="sub">強打 (ゾーン+選手)</span></button>
+      <button class="record-btn us" data-type="us_ace" onclick="recordPoint('us_ace')">サービスエース<span class="sub">ゾーン</span></button>
+      <button class="record-btn us" data-type="us_kill" onclick="recordPoint('us_kill','hard')">スパイク決定<span class="sub">強打</span></button>
       <button class="record-btn us" data-type="us_kill" onclick="recordPoint('us_kill','soft')">軟打決定<span class="sub">フェイント・プッシュ・ロール</span></button>
-      <button class="record-btn us" data-type="us_block" onclick="recordPoint('us_block')">ブロック決定<span class="sub">(選手)</span></button>
-      <button class="record-btn us" data-type="them_err" onclick="recordPoint('them_err')" style="grid-column:1/-1;">相手ミス<span class="sub">(タップのみ)</span></button>
+      <button class="record-btn us" data-type="us_block" onclick="recordPoint('us_block')">ブロック決定<span class="sub">選手</span></button>
+      <button class="record-btn us" data-type="them_err" onclick="recordPoint('them_err')" style="grid-column:1/-1;">相手ミス<span class="sub">タップだけ</span></button>
     </div>
 
     <div class="section-label">失点</div>
     <div class="record-grid">
-      <button class="record-btn them" data-type="them_ace" onclick="recordPoint('them_ace')">被サービスエース<span class="sub">(ゾーン)</span></button>
-      <button class="record-btn them" data-type="them_kill" onclick="recordPoint('them_kill')">被スパイク失点<span class="sub">(ゾーン)</span></button>
+      <button class="record-btn them" data-type="them_ace" onclick="recordPoint('them_ace')">被サービスエース<span class="sub">ゾーン</span></button>
+      <button class="record-btn them" data-type="them_kill" onclick="recordPoint('them_kill')">被スパイク失点<span class="sub">ゾーン</span></button>
       <button class="record-btn them" data-type="them_direct" onclick="recordPoint('them_direct')">被ダイレクト<span class="sub">返球を直接打たれた</span></button>
-      <button class="record-btn us-err" data-type="us_serve_err" onclick="recordPoint('us_serve_err')">サーブミス<span class="sub">(タップのみ)</span></button>
-      <button class="record-btn us-err" data-type="us_spike_err" onclick="recordPoint('us_spike_err')">スパイクミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_recv_err" onclick="recordPoint('us_recv_err')">レシーブミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_dig_err" onclick="recordPoint('us_dig_err')">ディグミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_cover_err" onclick="recordPoint('us_cover_err')">カバーミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_toss_err" onclick="recordPoint('us_toss_err')">トスミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_return_err" onclick="recordPoint('us_return_err')">返球ミス<span class="sub">(選手)</span></button>
-      <button class="record-btn us-err" data-type="us_other_err" onclick="recordPoint('us_other_err')">その他ミス<span class="sub">(選手)</span></button>
+      <button class="record-btn us-err" data-type="us_serve_err" onclick="recordPoint('us_serve_err')">サーブミス<span class="sub">タップだけ</span></button>
+      <button class="record-btn us-err" data-type="us_spike_err" onclick="recordPoint('us_spike_err')">スパイクミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_recv_err" onclick="recordPoint('us_recv_err')">レシーブミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_dig_err" onclick="recordPoint('us_dig_err')">ディグミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_cover_err" onclick="recordPoint('us_cover_err')">カバーミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_toss_err" onclick="recordPoint('us_toss_err')">トスミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_return_err" onclick="recordPoint('us_return_err')">返球ミス<span class="sub">選手</span></button>
+      <button class="record-btn us-err" data-type="us_other_err" onclick="recordPoint('us_other_err')">その他ミス<span class="sub">選手</span></button>
     </div>
 
     <div class="section-label">その他</div>
     <div class="record-grid" style="grid-template-columns: 1fr 1fr;">
-      <button class="record-btn us-err" data-type="us_violation" onclick="recordPoint('us_violation')">自反則<span class="sub">(選手)</span></button>
-      <button class="record-btn timeout-btn" onclick="recordTimeout()">タイム<span class="sub">(タイミング記録)</span></button>
+      <button class="record-btn us-err" data-type="us_violation" onclick="recordPoint('us_violation')">自反則<span class="sub">選手</span></button>
+      <button class="record-btn timeout-btn" onclick="recordTimeout()">タイム<span class="sub">自／相手</span></button>
     </div>
 
     <div class="section-label">点にならなかったプレー</div>
@@ -3099,7 +3137,7 @@ function isLandscapeMode(){
 function lsScoreBtns(){
   const deep = (state.courtLevel|0) >= 1;
   return [
-    { type:'them_err',      t:'相手ミス',       s:'タップのみ', cls:'us',    hot:true, span:2, rspan:2 },
+    { type:'them_err',      t:'相手ミス',       s:'タップだけ', cls:'us',    hot:true, span:2, rspan:2 },
     { type:'us_kill',       t:'スパイク決定',   s:'強打・選手+ゾーン', cls:'us', deepS:'強打・選手＋点', power:'hard' },
     { type:'us_kill',       t:'軟打決定',       s:'フェイント・プッシュ・ロール', cls:'us', power:'soft' },
     { type:'us_ace',        t:'エース',         s:'ゾーン',     cls:'us', deepS:'点で記録' },
@@ -3858,8 +3896,8 @@ function renderRecord() {
   const bAce = document.querySelector('.record-btn[data-type="them_ace"]');
   if (bDig) bDig.style.display = merged ? 'none' : '';
   if (bRecv) bRecv.style.display = merged ? 'none' : '';
-  if (bKill) bKill.innerHTML = merged ? '被スパイク／ディグミス<span class="sub">(点＋触った人)</span>' : '被スパイク失点<span class="sub">(ゾーン)</span>';
-  if (bAce) bAce.innerHTML = merged ? '被エース／レシーブミス<span class="sub">(点＋触った人)</span>' : '被サービスエース<span class="sub">(ゾーン)</span>';
+  if (bKill) bKill.innerHTML = merged ? '被スパイク／ディグミス<span class="sub">点＋触った人</span>' : '被スパイク失点<span class="sub">ゾーン</span>';
+  if (bAce) bAce.innerHTML = merged ? '被エース／レシーブミス<span class="sub">点＋触った人</span>' : '被サービスエース<span class="sub">ゾーン</span>';
 
   // サーブ状況に応じてボタンを無効化
   // 自サーブ時: 相手のサーブミスは起こらない (= 我々の us_ace/us_serve_err は可能、them_ace は不可)
@@ -4297,15 +4335,14 @@ function renderHeatmap(rallies) {
           let bg;
           if (c === 0) {
             // 0件: 薄いグレー
-            bg = '#EEF1EE';
+            bg = '#F4F5F7';
           } else {
             // 1件以上: 件数が多いほど暗く濃く(HSLの明度を下げる)
             const ratio = max > 0 ? c / max : 0;
             // 明度: 1件=75%(明るい) → 最大件数=30%(暗い)
             const lightness = 75 - 45 * ratio;
-            // 失点系=セージ(hue=95)、得点系=スレート(hue=203)。違いは主に濃さで見せる（色弱でも読める）
-            const hue = ptInfo.side === 'them' ? 95 : 203;
-            bg = `hsl(${hue}, ${ptInfo.side === 'them' ? 22 : 28}%, ${lightness}%)`;
+            // 件数は灰色の濃さで見せる（色に頼らない＝色弱でも読める）
+            bg = `hsl(220, 8%, ${lightness}%)`;
           }
           return `<div class="heat-cell" style="background:${bg}; color:#000;">
             <div style="text-align:center;">
@@ -5121,7 +5158,7 @@ function renderToView(){
     court('決めた位置', 'us', kc, kills, true) + court('決められた位置', 'them', lc, lost, false) +
     `<div class="to-table"><table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
-      <div class="to-note">効果率＝（決定−ミス）÷本数。青＝決定（破線＝軟打）／黒の実線＝強打・黒の破線＝軟打・灰＝サーブ・白抜き＝誰も動けず</div></div>`;
+      <div class="to-note">効果率＝（決定−ミス）÷本数。左＝決めた位置（破線＝軟打）／右＝決められた位置（実線＝強打・破線＝軟打・灰＝サーブ・白抜き＝誰も動けず）</div></div>`;
 }
 
 // 集計: 点図（打点→落下点の線）。縦向き固定（相手が上・自分が下）
@@ -5140,7 +5177,7 @@ function renderCourtChart(list){
     withC.forEach(r => { const n = r.player || (r.server || '(不明)'); pc[n] = (pc[n] || 0) + 1; });
     const pcTxt = Object.keys(pc).sort((a,b) => pc[b]-pc[a]).map(n => `${escapeHtml(n)} ${pc[n]}`).join('、');
     const nSoftK = withC.filter(r => r.court.power === 'soft').length, nHardK = withC.filter(r => r.court.power === 'hard').length;
-    legend = `小さな白丸＝打った位置 → 青の線 → 青い丸＝決まった位置（${withC.length}本）` +
+    legend = `小さな白丸＝打った位置 → 線 → 黒い丸＝決まった位置（${withC.length}本）` +
       ((nSoftK || nHardK) ? `<br>実線＝強打 ${nHardK} ／ 破線＝軟打・フェイント ${nSoftK}${withC.length - nSoftK - nHardK ? ' ／ 球質なし ' + (withC.length - nSoftK - nHardK) : ''}` : '') +
       (pcTxt ? '<br>' + pcTxt : '');
   } else {
@@ -5151,7 +5188,7 @@ function renderCourtChart(list){
     const rc = {};
     withC.forEach(r => (r.court.react || []).forEach(n => { rc[n] = (rc[n] || 0) + 1; }));
     const rcTxt = Object.keys(rc).sort((a,b) => rc[b]-rc[a]).map(n => `${escapeHtml(n)} ${rc[n]}`).join('、');
-    legend = `小さな白丸＝打点 → 線 → 丸＝落下点。黒の実線＝強打 ${nHard} ／ 黒の破線＝軟打・フェイント ${nSoft} ／ 灰＝サーブ ${nServe}<br>黄の丸＝落下点<br>` +
+    legend = `小さな白丸＝打点 → 線 → 丸＝落下点。黒の実線＝強打 ${nHard} ／ 黒の破線＝軟打・フェイント ${nSoft} ／ 灰＝サーブ ${nServe}<br>灰の丸＝落下点<br>` +
       `白抜き（点線の縁）＝誰も動けなかった失点 ${nNone} ／ 黒い縁＝ブロックに当たって落ちた ${withC.filter(r => r.court.blockTouch).length}${rcTxt ? '<br>反応した人: ' + rcTxt : ''}`;
   }
   return `<div class="ct-chart">${courtSvgFrame(o, inner, 'chartSvg')}</div>
