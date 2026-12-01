@@ -1211,17 +1211,28 @@ input[type="number"] {
 .ct-zlab{font-size:.7px;font-weight:800;fill:var(--black);text-anchor:middle;}
 .ct-chart{max-width:340px;margin:0 auto;border: 1px solid var(--line);background:var(--paper);}
 /* TO図 */
-.modal-to{max-width:720px;display:flex;flex-direction:column;gap:8px;padding:12px;}
+.modal-to{max-width:720px;display:flex;flex-direction:column;gap:8px;padding:12px;max-height:94vh;overflow-y:auto;}
+.to-court{flex:none;}
 .to-filters{display:flex;gap:4px;flex:1 1 auto;justify-content:center;}
 .to-filters button{font-family:inherit;font-weight:800;font-size:12px;border: 1px solid var(--line);background:var(--paper);padding:4px 10px;cursor:pointer;}
 .to-filters button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
 .to-close{display:inline-block!important;}
-.to-body{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0;}
+.to-body{display:grid;grid-template-columns:1fr;gap:8px;flex:none;}
+.to-tabs{display:flex;gap:4px;padding:4px;}
+.to-tabs button{flex:1 1 0;font-family:inherit;font-weight:900;font-size:13px;border:1px solid var(--line);background:var(--paper);padding:6px 8px;border-radius:8px;cursor:pointer;}
+.to-tabs button.active.them{background:var(--yellow);border-color:var(--yellow);}
+.to-tabs button.active.us{background:var(--blue);border-color:var(--blue);color:#fff;}
+.to-kinds{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 4px;}
+.to-kinds button{font-family:inherit;font-weight:800;font-size:11px;border:1px solid var(--line);background:var(--paper);padding:3px 8px;border-radius:999px;cursor:pointer;}
+.to-kinds button.active{background:var(--black);color:#fff;border-color:var(--black);}
+.to-kinds button:disabled{opacity:.35;}
+.to-svg{flex:none;display:flex;justify-content:center;}
+.to-svg svg{width:100%;height:auto;max-height:62vh;}
 .to-court{border: 1px solid var(--line);background:var(--paper);min-height:0;display:flex;flex-direction:column;}
 .to-court .ttl{font-size:11px;font-weight:800;text-align:center;padding:3px;border-bottom: 1px solid var(--line);}
 .to-court .ttl.us{background:var(--us-tint);} .to-court .ttl.them{background:var(--them-tint);}
-.to-court svg{display:block;width:100%;height:auto;flex:1 1 auto;min-height:0;}
-.to-table{grid-column:1/-1;font-size:12px;}
+.to-court svg{display:block;width:100%;height:auto;min-height:0;}
+.to-table{font-size:12px;}
 .to-table table{width:100%;border-collapse:collapse;}
 .to-table th,.to-table td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap;}
 .to-table th:first-child,.to-table td:first-child{text-align:left;}
@@ -1229,8 +1240,12 @@ input[type="number"] {
 @media (orientation:landscape) and (min-width:640px) and (pointer:coarse){
   .modal-overlay:has(.modal-to){padding:5px;}
   .modal-to{max-width:none;width:100%;height:calc(100vh - 10px);height:calc(100dvh - 10px);max-height:none;padding:6px 8px;gap:4px;overflow:hidden;}
-  .to-body{flex:1 1 auto;grid-template-columns:1fr 1fr minmax(200px,auto);}
-  .to-court svg{height:100%;}
+  .to-body{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr) minmax(190px,32%);grid-template-rows:minmax(0,1fr);}
+  .to-court{min-height:0;overflow:hidden;}
+  .to-svg{flex:1 1 auto;min-height:0;align-items:center;}
+  .to-court svg,.to-svg svg{height:100%;max-height:none;}
+  .to-table th,.to-table td{padding:3px 3px;}
+  .to-table{font-size:11px;}
   .to-table{grid-column:auto;overflow-y:auto;min-height:0;}
 }
 .ct-chart svg{display:block;width:100%;height:auto;}
@@ -5615,6 +5630,13 @@ function courtLinesSvg(withC, mine, o){
 let toScope = 'set';   // 'set'=今のセット / 'all'=試合全体
 function openToView(){ renderToView(); document.getElementById('modal-toview').classList.add('active'); }
 function setToScope(v){ toScope = v; renderToView(); }
+// 見やすさ（2026-12-01 本人「見づらい」）: 図は1枚ずつ大きく（横持ちは横向き＝記録と同じ向き）・球質で絞れる・落ちたゾーンの本数を大きく
+let toTab = 'lost', toKind = 'all', toLines = null;   // toLines: null＝本数で自動（15本までは線を出す）
+function setToTab(v){ toTab = v; toKind = 'all'; toLines = null; renderToView(); }
+function setToKind(v){ toKind = v; renderToView(); }
+function toggleToLines(){ toLines = !toLinesOn(); renderToView(); }
+let toLinesCount = 0;
+function toLinesOn(){ return toLines == null ? toLinesCount <= 15 : toLines; }
 function renderToView(){
   const rallies = toScope === 'set' ? (state.currentRallies || []) : getAllRallies();
   document.getElementById('toFilters').innerHTML =
@@ -5623,22 +5645,48 @@ function renderToView(){
   const kills = rallies.filter(r => r.type === 'us_kill');
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lost = rallies.filter(lostT);
-  const kc = kills.filter(r => r.court && r.court.from && r.court.to), lc = lost.filter(r => r.court && r.court.from && r.court.to);
-  const court = (title, cls, list, all, mine) =>
-    `<div class="to-court"><div class="ttl ${cls}">${title} ${all.length}本${list.length < all.length ? `（点あり ${list.length}）` : ''}</div>` +
-    courtSvgFrame('v', courtLinesSvg(list, mine, 'v'), '') + `</div>`;
+  const mine = toTab === 'kill';
+  const all = mine ? kills : lost;
+  const kindOf = r => { const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
+  const KINDS = mine ? [['all','全部'],['hard','強打'],['soft','軟打']] : [['all','全部'],['hard','強打'],['soft','軟打'],['block','ブロック当'],['serve','サーブ']];
+  const shown = all.filter(r => toKind === 'all' || kindOf(r) === toKind);
+  const withC = shown.filter(r => r.court && r.court.from && r.court.to);
+  toLinesCount = withC.length;
+  const o = isLandscapeMode() ? courtOrient() : 'v';
+  const P = (X, Y) => courtToSvg(o, X, Y), f = v => Math.round(v * 100) / 100;
+  // 落ちたゾーンの本数（点の記録が無いものはゾーンで数える）
+  const zc = {}; shown.forEach(r => { const z = r.court && r.court.to ? (mine ? zoneFromCourtThem(r.court.to.x, r.court.to.y) : zoneFromCourt(r.court.to.x, r.court.to.y)) : r.zone; if (z) zc[z] = (zc[z] || 0) + 1; });
+  const max = Math.max(0, ...Object.values(zc));
+  let inner = '', nums = '';
+  for (const X of [1.5, 4.5, 7.5]) for (const Y of [1.5, 4.5, 7.5]) {
+    const z = zoneFromCourt(X, Y), n = zc[z] || 0; if (!n) continue;
+    const cx = mine ? 18 - X : X, cy = mine ? 9 - Y : Y; const a = P(cx, cy);
+    inner += `<rect x="${f(a.x - 1.5)}" y="${f(a.y - 1.5)}" width="3" height="3" fill="${mine ? 'var(--blue)' : 'var(--yellow)'}" opacity="${(0.12 + 0.38 * n / max).toFixed(2)}"/>`;
+    nums += `<text x="${f(a.x)}" y="${f(a.y + 0.45)}" text-anchor="middle" style="font:900 1.3px var(--f-num,sans-serif);fill:var(--black);stroke:#fff;stroke-width:.14px;paint-order:stroke;opacity:${n === max ? 1 : 0.75};">${n}</text>`;
+  }
+  const lines = toLinesOn();
+  withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y);
+    if (lines) { const a2 = P(c.from.x, c.from.y); inner += `<line x1="${f(a2.x)}" y1="${f(a2.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${mine ? 'kill' + (c.power === 'soft' ? ' dashed' : '') : (kindOf(r) === 'soft' ? 'soft' : kindOf(r) === 'serve' ? 'serve' : kindOf(r) === 'block' ? 'blockt' : 'hard')}" opacity="${withC.length > 15 ? .4 : .75}"/>`;
+      inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from"/>`; }
+  });
+  withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".3" class="ct-to ${c.noReact ? 'none' : ''} ${mine ? 'mine' : ''}" opacity=".85"/>`; });
+  inner += nums;   // 本数は点の上に
+  const tabs = `<div class="to-tabs"><button class="${!mine ? 'active them' : ''}" onclick="setToTab('lost')">決められた位置 ${lost.length}</button><button class="${mine ? 'active us' : ''}" onclick="setToTab('kill')">決めた位置 ${kills.length}</button></div>`;
+  const kinds = `<div class="to-kinds">${KINDS.map(([k, l]) => { const n = k === 'all' ? all.length : all.filter(r => kindOf(r) === k).length; return `<button class="${toKind === k ? 'active' : ''}" ${n || k === 'all' ? '' : 'disabled'} onclick="setToKind('${k}')">${l} ${n}</button>`; }).join('')}
+    <button class="${lines ? 'active' : ''}" onclick="toggleToLines()">打った線 ${lines ? 'ON' : 'OFF'}</button></div>`;
   // スパイク効果率（セッターに見せる用）
   const att = {};
-  rallies.forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player) {
+  rallies.forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player && r.player !== UNKNOWN_PLAYER) {
     const nm = statName(r.player);
     const a = att[nm] || (att[nm] = { n:0, k:0, e:0 }); a.n++; if (r.type === 'us_kill') a.k++; if (r.type === 'us_spike_err') a.e++; } });
   const rows = Object.keys(att).sort((a,b) => att[b].n - att[a].n).map(n => { const a = att[n]; const eff = Math.round((a.k - a.e) / a.n * 100);
     return `<tr><td>${escapeHtml(n)}</td><td>${a.n}</td><td>${a.k}</td><td>${a.e}</td><td><b>${eff > 0 ? '+' : ''}${eff}%</b></td></tr>`; }).join('');
   document.getElementById('toBody').innerHTML =
-    court('決めた位置', 'us', kc, kills, true) + court('決められた位置', 'them', lc, lost, false) +
+    `<div class="to-court">${tabs}${kinds}<div class="to-svg">${courtSvgFrame(o, inner, '')}</div>
+      <div class="to-note">数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
     `<div class="to-table"><table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
-      <div class="to-note">効果率＝（決定−ミス）÷本数。左＝決めた位置（破線＝軟打）／右＝決められた位置（実線＝強打・破線＝軟打・灰＝サーブ・白抜き＝誰も動けず）</div></div>`;
+      <div class="to-note">効果率＝（決定−ミス）÷本数</div></div>`;
 }
 
 // 集計: 点図（打点→落下点の線）。縦向き固定（相手が上・自分が下）
