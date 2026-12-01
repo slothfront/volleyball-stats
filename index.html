@@ -1504,6 +1504,10 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked">
       <span><b>最後のタップで自動確定</b>（確定ボタンを押さない。間違えたら ↶ 戻す。点＋反応の失点は反応を選んでから確定）</span>
     </label>
+    <label class="chk-row">
+      <input type="checkbox" id="serveCourse" checked onchange="state.serveCourse=this.checked">
+      <span><b>サーブのコースを記録</b>（点が決まると次のサーブ用のコート図が開く。打つ位置→落ちた所→相手サーブなら捕った選手。「飛ばす」で閉じる）</span>
+    </label>
     <div id="courtSideWrap" style="margin-top:12px; display:none;">
       <label>ベンチから見て自コートは</label>
       <div class="row setup-two">
@@ -1612,8 +1616,6 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="record-btn us-err" data-type="us_serve_err" onclick="recordPoint('us_serve_err')">サーブミス<span class="sub">タップだけ</span></button>
       <button class="record-btn us-err" data-type="us_spike_err" onclick="recordPoint('us_spike_err')">スパイクミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_block_err" onclick="recordPoint('us_block_err')">ブロックミス<span class="sub">ブロックアウト</span></button>
-      <button class="record-btn us-err" data-type="us_recv_err" onclick="recordPoint('us_recv_err')">レシーブミス<span class="sub">選手</span></button>
-      <button class="record-btn us-err" data-type="us_dig_err" onclick="recordPoint('us_dig_err')">ディグミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_cover_err" onclick="recordPoint('us_cover_err')">カバーミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_toss_err" onclick="recordPoint('us_toss_err')">トスミス<span class="sub">選手</span></button>
       <button class="record-btn us-err" data-type="us_return_err" onclick="recordPoint('us_return_err')">返球ミス<span class="sub">選手</span></button>
@@ -1765,6 +1767,24 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
   </div>
 </div>
 
+<!-- ============ サーブのコース（打ったときに記録） ============ -->
+<div class="modal-overlay" id="modal-serve">
+  <div class="modal modal-court">
+    <div class="ct-head">
+      <h3 id="svTitle">サーブ</h3>
+      <span class="ct-step" id="svStep"></span>
+      <div class="ct-head-actions" id="svActions"></div>
+      <button class="ct-flip" onclick="flipCourtSide()" title="自コートの左右を入れ替え">⇄ 左右</button>
+    </div>
+    <div class="ct-body">
+      <div class="ct-side" id="svLeft"></div>
+      <div class="ct-svgwrap" id="svSvgWrap"></div>
+      <div class="ct-side" id="svRight"></div>
+    </div>
+    <div class="ct-panel" id="svPanel"></div>
+  </div>
+</div>
+
 <!-- ============ TO図（決めた位置／決められた位置＋スパイク効果率） ============ -->
 <div class="modal-overlay" id="modal-toview">
   <div class="modal modal-to">
@@ -1798,6 +1818,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleSwapSides()">左右入れ替え</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');cycleCourtLevel()">記録の深さ</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定 ON/OFF</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース ON/OFF</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openToView()">TO図</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');flipCourtSide()">コート左右</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openServerModal()">サーバー記入</button>
@@ -2062,6 +2084,8 @@ let state = {
   courtSide: 'left',    // ベンチから見て自コートが左か右か(横持ちのコート図の向き。セットごとに入れ替わる)
   lineupLater: false,   // サーブ順を試合中に記入する(スタメン入力を省略)
   autoConfirm: true,    // コート図は最後のタップで自動確定（反応の複数選択が要る深さ2の失点だけ手で確定）
+  serveCourse: true,    // サーブのコース（打つ位置→落ちた所・相手サーブは捕った選手）を打ったときに記録する（点のあと自動でコート図が開く）
+  serveRec: null,       // いまのラリーのサーブ: { key, side, from:{x,y}, to:{x,y}, recv, server } ／ 飛ばした: { key, skip:true }
 };
 
 // ---- 詳細モード: このラリー分の一時保持（点が入ったときにレコードへ合流） ----
@@ -2539,7 +2563,7 @@ function goSetup() {
     alert('セットアップ画面の描画でエラーが発生しました: ' + e.message);
   }
 }
-function goRecord() { renderRecord(); showScreen('screen-record'); }
+function goRecord() { renderRecord(); showScreen('screen-record'); setTimeout(() => maybeOpenServe(), 300); }
 
 // 集計画面を呼び出す。呼び出し元と表示対象セットを記憶
 let statsReturnScreen = 'screen-record';
@@ -2575,7 +2599,7 @@ function statsGoBack() {
     goRecord();
   }
 }
-function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); if (id !== 'modal-serve') setTimeout(() => { if (typeof maybeOpenServe === 'function') maybeOpenServe(); }, 250); }
 
 // ============ 戻る（端末の「戻る」・2026-11-29） ============
 // 戻る（2026-11-29 本人「スマホの『戻る』と『更新』の操作を設定して」）：画面が変わるたびに履歴を1つ積み、「戻る」で1つ前の画面へ。
@@ -3097,6 +3121,8 @@ function startMatch() {
   state.lineupLater = !!(llCb && llCb.checked);
   const acCb = document.getElementById('autoConfirm');
   if (acCb) state.autoConfirm = acCb.checked;
+  const scCb = document.getElementById('serveCourse');
+  if (scCb) state.serveCourse = scCb.checked;
   // 同じ名前の選手が複数いると集計が混ざる（保存ロスターの重複行など）
   const actNames = state.players.filter(p => p.active && p.name).map(p => p.name);
   const dups = [...new Set(actNames.filter((n, i) => actNames.indexOf(n) !== i))];
@@ -3133,6 +3159,15 @@ function recordPoint(type, power) {
   const pt = POINT_TYPES[type];
   pendingRecord = { type, player: null, zone: null, detail: null, power: power || null };
   buzz();
+  // サーブを打ったときにコースを記録してあれば、エース・被エースはそれを使う（もう一度タップしない）
+  const sr = currentServeRec();
+  if ((type === 'us_ace' || type === 'them_ace') && sr && sr.to) {
+    if (usesCourt(type) && !sr.from) { openCourtModal(type, sr); return; }
+    pendingRecord.zone = zoneForCourtType(type, { X: sr.to.x, Y: sr.to.y });
+    if (usesCourt(type)) pendingRecord.court = { from: { ...sr.from }, to: { ...sr.to }, power: null };
+    if (type === 'them_ace' && sr.recv) { pendingRecord.type = 'us_recv_err'; pendingRecord.player = sr.recv; if (pendingRecord.court) pendingRecord.court.react = [sr.recv]; }
+    proceedToDetailOrFinalize(); return;
+  }
   // 点で記録するモード: コート図へ直行（選手が要るタイプは図の中で選ぶ＝1画面で済ませる）
   if (usesCourt(type)) {
     if (pt.needPlayer && isLandscapeMode() && lsPreselect) pendingRecord.player = lsPreselect;  // 先に選んだ選手を図に持ち込む
@@ -3249,42 +3284,21 @@ function lsScoreBtns(){
 // 失点側は「その他」に隠さず全部を表に出す。高さを削らないよう3列で並べる（本人「3列にしたい」2026-11-23〜）
 const LS_LOSE_COLS = 3;
 function lsLoseBtns(){
-  const deep = (state.courtLevel|0) >= 1;
-  const zoneLabel = deep ? '点で記録' : 'ゾーン';
-  if (mergedLostMode()) {
-    // 点＋反応: 被スパイク失点とディグミス、被エースとレシーブミスを統合（反応の選択で自動で振り分け）。
-    // 3列×5行（ブロックミスを足して1行増えた・2026-11-30）
-    return [
-      { type:'them_kill',     t:'被スパイク／ディグミス', s:'球質＋点＋触った人', cls:'them', hot:true, span:2 },
-      { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
-      { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
-      { type:'them_ace',      t:'被エース',       s:'レシーブミス含む', cls:'them' },
-      { type:'them_direct',   t:'被ダイレクト',   s:'返球を打たれた', cls:'them' },
-      { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
-      { type:'us_cover_err',  t:'カバーミス',     s:'選手',       cls:'err' },
-      { type:'us_toss_err',   t:'トスミス',       s:'選手',       cls:'err' },
-      { type:'us_return_err', t:'返球ミス',       s:'選手',       cls:'err' },
-      { type:'us_other_err',  t:'その他ミス',     s:'選手',       cls:'err' },
-      { type:'us_violation',  t:'自反則',         s:'選手',       cls:'err' },
-      { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost' },
-    ];
-  }
-  // 3列×5行: ディグミス（最多・2列）＋ブロックミス／個人ミス上位／被（相手の点）／個人ミス下位／その他・反則・タイム
+  // ディグミス・レシーブミスは無くした（2026-12-01 本人）。被スパイク／被エースで「触った人」を選ぶ＝1人ならその子のミス
+  // 3列×5行: 被スパイク（最多・2列）＋被エース／被ダイレクト・個人ミス／…／タイム
   return [
-    { type:'us_dig_err',    t:'ディグミス',     s:deep ? '選手＋点' : '選手', cls:'err', hot:true, span:2 },
-    { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
-    { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
-    { type:'us_recv_err',   t:'レシーブミス',   s:deep ? '選手＋点' : '選手', cls:'err' },
-    { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
-    { type:'them_kill',     t:'被スパイク',     s:'球質＋' + (deep ? '点' : 'ゾーン'), cls:'them' },
-    { type:'them_ace',      t:'被エース',       s:zoneLabel,    cls:'them' },
+    { type:'them_kill',     t:'被スパイク',     s:'球質＋点＋触った人', cls:'them', hot:true, span:2 },
+    { type:'them_ace',      t:'被エース',       s:'点＋捕った人', cls:'them' },
     { type:'them_direct',   t:'被ダイレクト',   s:'返球を打たれた', cls:'them' },
+    { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
+    { type:'us_serve_err',  t:'サーブミス',     s:'サーバー自動', cls:'err' },
+    { type:'us_block_err',  t:'ブロックミス',   s:'ブロックアウト', cls:'err' },
     { type:'us_cover_err',  t:'カバーミス',     s:'選手',       cls:'err' },
     { type:'us_toss_err',   t:'トスミス',       s:'選手',       cls:'err' },
     { type:'us_return_err', t:'返球ミス',       s:'選手',       cls:'err' },
     { type:'us_other_err',  t:'その他ミス',     s:'選手',       cls:'err' },
     { type:'us_violation',  t:'自反則',         s:'選手',       cls:'err' },
-    { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost' },
+    { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost', span:3 },
   ];
 }
 // 縦持ち側などから開く「その他」モーダルの中身（横持ちの失点列では全部を表に出した）
@@ -3775,6 +3789,17 @@ function finalizePoint() {
   rally.scoreUsAfter = state.scoreUs;
   rally.scoreThemAfter = state.scoreThem;
 
+  // サーブ（打ったときに記録したコース・捕った人）を、点が決まったラリーに付ける
+  if (pt.side !== 'none') {
+    const sr = currentServeRec();
+    if (sr && (sr.from || sr.to)) rally.serve = { side: sr.side, from: sr.from || null, to: sr.to || null, recv: sr.recv || '' };
+    else if (rally.court && (type === 'us_ace' || type === 'them_ace' || type === 'us_recv_err')) {
+      // サーブを記録していなかったエース・被エースは、コート図の点をサーブとしても残す
+      rally.serve = { side: state.serving, from: rally.court.from, to: rally.court.to, recv: type === 'us_recv_err' ? (rally.player || '') : ((rally.court.react || []).length === 1 ? rally.court.react[0] : '') };
+    }
+    state.serveRec = null;
+  }
+
   // 'none'はラリー継続中の記録なのでスコア・サーブ権を変えない
   if (pt.side !== 'none') {
     // 得点反映
@@ -3833,6 +3858,11 @@ function undoLast() {
   state.scoreThem = last.scoreThemBefore;
   // ローテとサーブ権を巻き戻す: 簡易には全ラリーを再計算するのが安全
   recomputeRotationFromRallies();
+  // そのラリーのサーブの記録も入力中に戻す（打ち直しで入れ直さなくてよい）
+  if (POINT_TYPES[last.type] && POINT_TYPES[last.type].side !== 'none') {
+    state.serveRec = last.serve ? { ...JSON.parse(JSON.stringify(last.serve)), key: serveKey() } : null;
+    serveAskedFor = serveKey();
+  }
   saveMatch();
   renderRecord();
 }
@@ -3989,16 +4019,11 @@ function renderRecord() {
     dg.style.display = deep ? '' : 'none';
     cg.style.gridTemplateColumns = '1fr 1fr';
   }
-  // 点＋反応では ディグミス・レシーブミスのボタンを隠し、被スパイク／被エースに統合する
-  const merged = mergedLostMode();
-  const bDig = document.querySelector('.record-btn[data-type="us_dig_err"]');
-  const bRecv = document.querySelector('.record-btn[data-type="us_recv_err"]');
+  // ディグミス・レシーブミスのボタンは無い（2026-12-01 本人）。被スパイク／被エースで「触った人」を選ぶ（選ばなくてもよい）
   const bKill = document.querySelector('.record-btn[data-type="them_kill"]');
   const bAce = document.querySelector('.record-btn[data-type="them_ace"]');
-  if (bDig) bDig.style.display = merged ? 'none' : '';
-  if (bRecv) bRecv.style.display = merged ? 'none' : '';
-  if (bKill) bKill.innerHTML = merged ? '被スパイク／ディグミス<span class="sub">球質＋点＋触った人</span>' : `被スパイク失点<span class="sub">球質＋${(state.courtLevel|0) >= 1 ? '点' : 'ゾーン'}</span>`;
-  if (bAce) bAce.innerHTML = merged ? '被エース／レシーブミス<span class="sub">点＋触った人</span>' : '被サービスエース<span class="sub">ゾーン</span>';
+  if (bKill) bKill.innerHTML = '被スパイク<span class="sub">球質＋点＋触った人</span>';
+  if (bAce) bAce.innerHTML = '被エース<span class="sub">点＋捕った人</span>';
 
   // サーブ状況に応じてボタンを無効化
   // 自サーブ時: 相手のサーブミスは起こらない (= 我々の us_ace/us_serve_err は可能、them_ace は不可)
@@ -4047,6 +4072,7 @@ function renderRecord() {
     }).join('');
   }
   maybePromptServer();
+  maybeOpenServe();
 }
 
 // ============ セット終了/試合終了 ============
@@ -4378,9 +4404,12 @@ function renderHeatmap(rallies) {
     { key: 'them_kill', label: '被スパイク失点' },
     { key: 'them_direct', label: '被ダイレクト' },
     { key: 'us_ace',    label: '自エース' },
-    { key: 'us_kill',   label: '自スパイク決定' }
+    { key: 'us_kill',   label: '自スパイク決定' },
+    { key: '__serve_us',   label: '自サーブ' },
+    { key: '__serve_them', label: '相手サーブ' }
   ];
   const rotations = ['all', 1, 2, 3, 4, 5, 6];
+  if (heatmapType === '__serve_us' || heatmapType === '__serve_them') return renderServeCourse(rallies, types, rotations);
 
   // 現在のローテフィルタ条件
   // ディグミス→被スパイク失点、レシーブミス→被エース として同じ図に載せる（effectiveType）
@@ -4460,6 +4489,48 @@ function renderHeatmap(rallies) {
       </p>
     </div>
   `;
+}
+
+// サーブのコース（打ったときに記録したもの）: 打つ位置→落ちた所。相手サーブは捕った選手の表も
+function renderServeCourse(rallies, types, rotations){
+  const side = heatmapType === '__serve_us' ? 'us' : 'them';
+  const list = rallies.filter(r => r.serve && r.serve.side === side && r.serve.to && (heatmapRotFilter === 'all' || r.rotation === heatmapRotFilter));
+  const withC = list.filter(r => r.serve.from).map(r => ({ court: { from: r.serve.from, to: r.serve.to, power: null } }));
+  const o = 'v';
+  const P = (X,Y) => courtToSvg(o, X, Y);
+  const f = v => Math.round(v*100)/100;
+  let inner = courtLinesSvg(withC, side === 'us', o);
+  // 打つ位置が無い（落ちた所だけ）のものは丸だけ
+  list.filter(r => !r.serve.from).forEach(r => { const b = P(r.serve.to.x, r.serve.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".34" class="ct-to ${side === 'us' ? 'mine' : ''}"/>`; });
+  const won = r => POINT_TYPES[r.type] && POINT_TYPES[r.type].side === 'us';
+  let table = '';
+  if (side === 'them') {
+    const by = {};
+    list.forEach(r => { const n = r.serve.recv || '（選ばず）'; const b = by[n] || (by[n] = { n: 0, lost: 0, won: 0 }); b.n++; if (r.type === 'us_recv_err' || effectiveType(r) === 'them_ace') b.lost++; if (won(r)) b.won++; });
+    const names = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
+    table = names.length ? `<table class="stat-table" style="margin-top:10px;"><tr><th>捕った選手</th><th>本数</th><th>被エース・レシーブミス</th><th>そのラリーを取った</th></tr>` +
+      names.map(n => `<tr><td>${escapeHtml(n)}</td><td>${by[n].n}</td><td>${by[n].lost}</td><td>${by[n].won}</td></tr>`).join('') + '</table>' : '';
+  } else {
+    const by = {};
+    list.forEach(r => { const n = r.server || r.player || '（不明）'; const b = by[n] || (by[n] = { n: 0, ace: 0, won: 0 }); b.n++; if (r.type === 'us_ace') b.ace++; if (won(r)) b.won++; });
+    const names = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
+    table = names.length ? `<table class="stat-table" style="margin-top:10px;"><tr><th>サーバー</th><th>本数</th><th>エース</th><th>そのラリーを取った</th></tr>` +
+      names.map(n => `<tr><td>${escapeHtml(n)}</td><td>${by[n].n}</td><td>${by[n].ace}</td><td>${by[n].won}</td></tr>`).join('') + '</table>' : '';
+  }
+  return `
+    <div class="card">
+      <h2>ゾーン</h2>
+      <div class="heatmap-controls">
+        ${types.map(t => `<button class="${heatmapType===t.key?'active':''}" onclick="setHeatmapType('${t.key}')">${t.label}</button>`).join('')}
+      </div>
+      <div class="heatmap-controls">
+        <span style="font-size:12px;align-self:center;color:var(--text-secondary);">ローテ:</span>
+        ${rotations.map(r => `<button class="${heatmapRotFilter==r?'active':''}" onclick="setHeatmapRot('${r}')">${r === 'all' ? 'ALL' : 'R'+r}</button>`).join('')}
+      </div>
+      ${list.length ? `<div class="ct-chart">${courtSvgFrame(o, inner, 'chartSvg')}</div>
+      <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin:8px 0 0;line-height:1.6;">小さな白丸＝打った位置 → 線 → 丸＝落ちた所（${list.length}本${list.length - withC.length ? '・打った位置なし ' + (list.length - withC.length) : ''}）</p>${table}`
+      : '<p style="font-size:13px;color:var(--text-secondary);text-align:center;margin:18px 0;">まだサーブのコースの記録がありません（記録画面で点が決まると、次のサーブ用のコート図が開きます）</p>'}
+    </div>`;
 }
 
 function setHeatmapType(t) { heatmapType = t; heatmapPlayer = 'all'; switchStatsTab('heatmap'); }
@@ -4871,9 +4942,9 @@ function downloadCSV(rows, filename) {
 
 // ============ 失点の記録の深さ（ゾーン／点／点＋反応） ============
 const COURT_LEVELS = [
-  { n:0, t:'ゾーン',   s:'9面から選ぶ（従来どおり）' },
+  { n:0, t:'ゾーン',   s:'9面から選ぶ（従来どおり）。被スパイク・被エースはどの段階でもコート図（触った人も選べる）' },
   { n:1, t:'点',       s:'コート図で 打点→落下点 をタップ（失点は強打／軟打も）。自チームの決定球も「どこから打ってどこに決まったか」。ゾーンは自動で決まる' },
-  { n:2, t:'点＋反応', s:'失点にはさらに「触った・反応した人」（複数可）／「誰も動けず」を記録。被スパイクとディグミス、被エースとレシーブミスは1つのボタンになり、反応が1人ならその人のミスとして自動で振り分ける' },
+  { n:2, t:'点＋反応', s:'さらに被スパイク・被エースで「誰も動けず」、被ダイレクトで「反応した人」も記録' },
 ];
 function renderCourtLevelBtns(){
   const el = document.getElementById('courtLevelBtns');
@@ -4886,6 +4957,7 @@ function renderCourtLevelBtns(){
   const acw = document.getElementById('autoConfirmWrap'), ac = document.getElementById('autoConfirm');
   if (acw) acw.style.display = cur >= 1 ? 'flex' : 'none';
   if (ac) ac.checked = state.autoConfirm !== false;
+  const sc = document.getElementById('serveCourse'); if (sc) sc.checked = state.serveCourse !== false;
   updateCourtSideButtons();
 }
 // ライブ用／映像分析用の一括設定
@@ -4930,6 +5002,7 @@ function flipCourtSide(){
   if (state.matchId) saveMatch();
   updateCourtSideButtons();
   if (ct) { ct.o = courtOrient(); renderCourtModal(); }
+  if (sv) { sv.o = courtOrient(); renderServeModal(); }
   showToast(`自コートを${state.courtSide === 'right' ? '右' : '左'}にしました（横持ちのコート図）`);
 }
 // ログ・トースト用の短い印（強打／軟打・反応）
@@ -4967,7 +5040,9 @@ const COURT_TYPES = {
 // 相手コートの落下点 → 相手から見たゾーン番号（相手の左＝自分の右なので鏡映し）
 function zoneFromCourtThem(X, Y){ return zoneFromCourt(18 - X, 9 - Y); }
 function zoneForCourtType(type, to){ return COURT_TYPES[type].side === 'us' ? zoneFromCourtThem(to.X, to.Y) : zoneFromCourt(to.X, to.Y); }
-function usesCourt(type){ return (state.courtLevel|0) >= 1 && !!COURT_TYPES[type]; }
+// 被スパイク・被エースは、どの深さでもコート図で記録し「触った人」を選べる（選ばなくてもよい）。1人ならその子のディグミス／レシーブミス
+const TOUCH_TYPES = new Set(['them_kill', 'them_ace']);
+function usesCourt(type){ return !!COURT_TYPES[type] && ((state.courtLevel|0) >= 1 || TOUCH_TYPES.has(type)); }
 // 点＋反応（レベル2）では「被スパイク失点」と「ディグミス」、「被エース」と「レシーブミス」を1つのボタンにまとめる。
 // 反応した人が1人ならその人のディグミス／レシーブミス、2人以上か「誰も動けず」なら被スパイク失点／被エースとして記録する
 function mergedLostMode(){ return (state.courtLevel|0) >= 2; }
@@ -4975,8 +5050,8 @@ const MERGED_ERR_OF = { them_kill: 'us_dig_err', them_ace: 'us_recv_err' };
 function courtModalTitle(type){
   if (type === 'us_kill' && pendingRecord && pendingRecord.power === 'soft') return '軟打決定（フェイント・プッシュ・ロール）';
   if (type === 'us_kill' && pendingRecord && pendingRecord.power === 'hard') return 'スパイク決定（強打）';
-  if (mergedLostMode() && type === 'them_kill') return '被スパイク失点／ディグミス';
-  if (mergedLostMode() && type === 'them_ace') return '被サービスエース／レシーブミス';
+  if (type === 'them_kill') return '被スパイク';
+  if (type === 'them_ace') return '被サービスエース';
   return POINT_TYPES[type].label;
 }
 function courtOrient(){
@@ -5042,6 +5117,7 @@ let ctAutoTimer = null;
 function autoConfirmActive(){
   if (!ct || state.autoConfirm === false) return false;
   const spec = COURT_TYPES[ct.type];
+  if (TOUCH_TYPES.has(ct.type)) return false;   // 触った人を押すか「選ばずに確定」で確定（どちらも1タップ）
   const needReact = (state.courtLevel|0) >= 2 && spec.side === 'them';
   return !needReact;
 }
@@ -5053,13 +5129,17 @@ function maybeAutoConfirm(){
   document.getElementById('ctStep').textContent = '確定します…（間違えたら ↶ 戻す）';
   ctAutoTimer = setTimeout(() => { ctAutoTimer = null; if (ct) ctConfirm(); }, 350);
 }
-function openCourtModal(type){
+function openCourtModal(type, pre){
   const spec = COURT_TYPES[type];
   const shot3 = SHOT3_TYPES.has(type);   // 三択の記録は既定を入れない（必ず選ぶ）
   ct = { type, from:null, to:null, power: shot3 ? null : ((pendingRecord && pendingRecord.power) || (spec.power === true ? 'hard' : null)), blockTouch:false, shot:null, react:new Set(), noReact:false, o: courtOrient(),
          player: (pendingRecord && pendingRecord.player) || null, needPlayer: !!POINT_TYPES[type].needPlayer };
   // ディグミス・レシーブミスは選んだ選手を「反応した人」に最初から入れておく
   if (ct.player) ct.react.add(ct.player);
+  // サーブで記録した位置・捕った人を持ち込む（被エース・エース）
+  if (pre) { if (pre.from) ct.from = { X: pre.from.x, Y: pre.from.y }; if (pre.to) ct.to = { X: pre.to.x, Y: pre.to.y }; if (pre.recv && TOUCH_TYPES.has(type)) ct.react.add(pre.recv); }
+  // 先に選手帯で選んだ人は「触った人」に
+  if (TOUCH_TYPES.has(type) && isLandscapeMode() && lsPreselect) ct.react.add(lsPreselect);
   document.getElementById('ctTitle').textContent = courtModalTitle(type);
   renderCourtModal();
   document.getElementById('modal-court').classList.add('active');
@@ -5076,7 +5156,7 @@ function renderCourtModal(){
   const auto = autoConfirmActive();
   document.getElementById('ctStep').textContent =
     !ct.from ? `① ${spec.from} をタップ${SHOT3_TYPES.has(ct.type) ? '（球質は先でも後でも。必ず選ぶ）' : (auto && spec.power === true ? '（軟打・ブロック当たりなら先に押す）' : '')}`
-    : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）'));
+    : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (TOUCH_TYPES.has(ct.type) ? (state.autoConfirm !== false ? `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を押すと確定（いなければ「選ばずに確定」）` : `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を選んで確定（選ばなくてもよい）`) : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）')));
   const P = (X,Y) => courtToSvg(o, X, Y);
   const f = v => Math.round(v*100)/100;
   let inner = '';
@@ -5128,10 +5208,12 @@ function defenseCandidates(){
 function renderCourtPanel(){
   const spec = COURT_TYPES[ct.type];
   const lvl = state.courtLevel|0;
-  const needReact = lvl >= 2 && spec.side === 'them';
-  // 「誰も動けず」は被スパイク失点・被エースだけ。ディグミス・レシーブミスは触った人がいる記録なので出さない
-  const allowNone = needReact && !ct.needPlayer;
+  const touch = TOUCH_TYPES.has(ct.type);   // 被スパイク・被エース: 触った人は選んでも選ばなくてもよい
+  const needReact = lvl >= 2 && spec.side === 'them' && !touch;
+  // 「誰も動けず」は失点だけ。ディグミス・レシーブミスは触った人がいる記録なので出さない
+  const allowNone = (needReact && !ct.needPlayer) || (touch && lvl >= 2);
   const shot3 = SHOT3_TYPES.has(ct.type);
+  const autoTouch = touch && state.autoConfirm !== false;
   const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!needReact || ct.react.size > 0 || ct.noReact) && (!shot3 || ct.shot));
   let who = '', power = '', react = '';
   if (ct.needPlayer) {
@@ -5153,7 +5235,13 @@ function renderCourtPanel(){
       <button class="ct-tog ${ct.power==='soft'?'sel':''}" onclick="ctSetPower('soft')"><span class="full">軟打・フェイント</span><span class="short">軟打</span></button></div>` +
       (spec.side === 'them' ? `<button class="ct-tog bt ${ct.blockTouch?'sel':''}" onclick="ctToggleBlockTouch()">ブロックに当たった</button>` : '');
   }
-  if (needReact) {
+  if (touch) {
+    const cands = defenseCandidates();
+    react = `<span class="ct-lab">${ct.type === 'them_ace' ? '捕った・触った人' : '触った人'}<small>（選ばなくてもOK${autoTouch ? '・押すと確定' : '・複数可'}）</small></span>` +
+      cands.map(p => `<button class="ct-chip ${ct.react.has(p.name)?'sel':''}" onclick="ctTouch('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
+      (allowNone ? `<button class="ct-chip none ${ct.noReact?'sel':''}" onclick="ctToggleNoReact()">誰も動けず</button>` : '') +
+      (autoTouch ? `<button class="ct-chip none skipc" ${ready ? '' : 'disabled'} onclick="ctConfirm()">選ばずに確定</button>` : '');
+  } else if (needReact) {
     const cands = defenseCandidates();
     react = `<span class="ct-lab">${mergedLostMode() && !ct.needPlayer ? '触った・反応した人' : '反応した人'}</span>` +
       cands.map(p => `<button class="ct-chip ${ct.react.has(p.name)?'sel':''}" onclick="ctToggleReact('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
@@ -5210,6 +5298,14 @@ function ctToggleReact(name){
   renderCourtModal();
 }
 function ctToggleNoReact(){ ct.noReact = !ct.noReact; if (ct.noReact) ct.react.clear(); renderCourtModal(); }
+// 被スパイク・被エースの「触った人」: 自動確定なら押した人で確定、そうでなければ選ぶだけ（複数可）
+function ctTouch(name){
+  if (state.autoConfirm !== false) {
+    if (!(ct.from && ct.to) || (SHOT3_TYPES.has(ct.type) && !ct.shot)) { courtNotice(!ct.from || !ct.to ? '先に打点と落下点をタップしてください' : '先に球質を選んでください'); ct.react = new Set([name]); ct.noReact = false; renderCourtModal(); return; }
+    ct.react = new Set([name]); ct.noReact = false; ctConfirm(); return;
+  }
+  ctToggleReact(name);
+}
 function ctReset(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } ct.from = null; ct.to = null; renderCourtModal(); }
 function ctCancel(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } ct = null; closeModal('modal-court'); pendingRecord = null; lsAwaiting = false; renderLsPlayers(); }
 function ctConfirm(){
@@ -5217,8 +5313,8 @@ function ctConfirm(){
   if (!ct || !ct.from || !ct.to) return;
   const lvl = state.courtLevel|0;
   if (ct.needPlayer) pendingRecord.player = ct.player || null;
-  // 統合ボタン: 反応が1人ならその人のミスとして記録（個人スタッツに載る）。2人以上・誰も動けずは被スパイク失点／被エースのまま
-  if (mergedLostMode() && MERGED_ERR_OF[ct.type] && ct.react.size === 1 && !ct.noReact) {
+  // 触った人が1人ならその人のミスとして記録（個人スタッツに載る）。2人以上・選ばない・誰も動けずは被スパイク失点／被エースのまま
+  if (MERGED_ERR_OF[ct.type] && ct.react.size === 1 && !ct.noReact) {
     pendingRecord.type = MERGED_ERR_OF[ct.type];
     pendingRecord.player = [...ct.react][0];
   }
@@ -5226,10 +5322,99 @@ function ctConfirm(){
   pendingRecord.court = { from:{ x:ct.from.X, y:ct.from.Y }, to:{ x:ct.to.X, y:ct.to.Y }, power: ct.power || null };
   if (ct.blockTouch) pendingRecord.court.blockTouch = true;   // ブロックに当たって落ちた（球質は打った球のまま）
   if (COURT_TYPES[ct.type].side === 'us') pendingRecord.power = ct.power || null;   // 自チームの攻撃は rally.power にも
-  if (lvl >= 2 && COURT_TYPES[ct.type].side === 'them') { pendingRecord.court.react = [...ct.react]; pendingRecord.court.noReact = !!ct.noReact; }
+  if ((lvl >= 2 || TOUCH_TYPES.has(ct.type)) && COURT_TYPES[ct.type].side === 'them' && (lvl >= 2 || ct.react.size || ct.noReact)) { pendingRecord.court.react = [...ct.react]; pendingRecord.court.noReact = !!ct.noReact; }
   ct = null;
   closeModal('modal-court');
   proceedToDetailOrFinalize();
+}
+
+// ============ サーブのコース（打ったときに記録。2026-12-01 本人） ============
+// 点が決まるとサーブ用のコート図が自動で開く。①打つ位置（打つ前に押せる）②落ちた所 ③相手サーブなら捕った選手 → 自動で閉じる
+// 押す順は自由（サーブ側を押せば打つ位置、受ける側を押せば落ちた所）。「飛ばす」で閉じる
+let sv = null;            // { side, from:{X,Y}, to:{X,Y}, recv, o }
+let serveAskedFor = null; // 同じラリーで何度も開かない
+let svCloseTimer = null;
+function serveKey(){ return `${state.currentSet}-${state.scoreUs}-${state.scoreThem}-${state.serving}`; }
+function serveCourseOn(){ return state.serveCourse !== false; }
+function currentServeRec(){ const r = state.serveRec; return (r && !r.skip && r.key === serveKey()) ? r : null; }
+function currentServerName(){ const i = state.startingLineup[(0 + state.rotationIndex) % 6]; return (i != null && state.players[i]) ? state.players[i].name : ''; }
+function maybeOpenServe(){
+  if (!serveCourseOn() || !state.matchId || !state.serving) return;
+  const scr = document.getElementById('screen-record'); if (!scr || !scr.classList.contains('active')) return;
+  if (document.querySelector('.modal-overlay.active') || pendingRecord || lsAwaiting) return;
+  if (state.lineupLater && serverUnknown()) return;   // 先に「次のサーバーは？」
+  const k = serveKey();
+  if (serveAskedFor === k || (state.serveRec && state.serveRec.key === k)) return;
+  serveAskedFor = k;
+  openServeModal();
+}
+function openServeModal(){
+  const r = currentServeRec();
+  sv = { side: state.serving, from: r && r.from ? { X: r.from.x, Y: r.from.y } : null, to: r && r.to ? { X: r.to.x, Y: r.to.y } : null, recv: (r && r.recv) || null, o: courtOrient() };
+  serveAskedFor = serveKey();
+  renderServeModal();
+  document.getElementById('modal-serve').classList.add('active');
+}
+function renderServeModal(){
+  if (!sv) return;
+  const us = sv.side === 'us', o = sv.o;
+  const who = us ? (currentServerName() || '自チーム') : '相手';
+  document.getElementById('svTitle').textContent = `サーブ　${who}`;
+  document.getElementById('svStep').textContent =
+    !sv.to ? (sv.from ? '② 落ちた所をタップ（コート外もOK）' : '① 打つ位置（打つ前に押せる）→ ② 落ちた所')
+    : (!us ? '③ 捕った選手を押すと閉じる（分からなければ「選ばない」）' : '記録しました');
+  const P = (X,Y) => courtToSvg(o, X, Y);
+  const f = v => Math.round(v*100)/100;
+  let inner = '';
+  if (sv.from) { const a = P(sv.from.X, sv.from.Y); inner += `<circle cx="${f(a.x)}" cy="${f(a.y)}" r=".38" class="ct-from"/>`; }
+  if (sv.from && sv.to) { const a = P(sv.from.X, sv.from.Y), b = P(sv.to.X, sv.to.Y); inner += `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot serve"/>`; }
+  if (sv.to) { const b = P(sv.to.X, sv.to.Y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".42" class="ct-to ${us ? 'mine' : ''}"/>`; }
+  document.getElementById('svSvgWrap').innerHTML = courtSvgFrame(o, inner, 'svSvg');
+  document.getElementById('svSvg').addEventListener('click', onServeTap);
+  const recv = !us && sv.to
+    ? `<span class="ct-lab">捕った選手</span>` + defenseCandidates().map(p => `<button class="ct-chip ${sv.recv===p.name?'sel':''}" onclick="svPickRecv('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
+      `<button class="ct-chip none" onclick="svPickRecv(null)">選ばない</button>` : '';
+  const acts = `<button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button>`;
+  const L = document.getElementById('svLeft'), R = document.getElementById('svRight'), PN = document.getElementById('svPanel'), HA = document.getElementById('svActions');
+  if (isLandscapeMode()) { HA.innerHTML = acts; L.innerHTML = ''; R.innerHTML = recv; PN.innerHTML = ''; }
+  else { HA.innerHTML = ''; L.innerHTML = ''; R.innerHTML = ''; PN.innerHTML = (recv ? `<div class="ct-row">${recv}</div>` : '') + `<div class="ct-actions">${acts}</div>`; }
+}
+function onServeTap(e){
+  if (!sv) return;
+  const svg = e.currentTarget, m = svg.getScreenCTM(); if (!m) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(m.inverse());
+  const c = svgToCourt(sv.o, p.x, p.y);
+  const X = Math.round(c.X*10)/10, Y = Math.round(c.Y*10)/10;
+  const serverSide = sv.side === 'us' ? X <= 9 : X > 9;
+  if (serverSide) sv.from = { X, Y }; else sv.to = { X, Y };
+  buzz();
+  svSave();
+  renderServeModal();
+  if (sv.to && sv.side === 'us') svCloseSoon();
+}
+function svSave(){
+  state.serveRec = { key: serveKey(), side: sv.side, server: sv.side === 'us' ? currentServerName() : '',
+    from: sv.from ? { x: sv.from.X, y: sv.from.Y } : null, to: sv.to ? { x: sv.to.X, y: sv.to.Y } : null, recv: sv.recv || '' };
+  saveMatch();
+}
+function svPickRecv(name){ if (!sv) return; sv.recv = name || null; buzz(); svSave(); renderServeModal(); svCloseSoon(); }
+function svCloseSoon(){
+  if (svCloseTimer) clearTimeout(svCloseTimer);
+  svCloseTimer = setTimeout(() => { svCloseTimer = null; if (!sv) return; sv = null; closeModal('modal-serve'); showToast('サーブを記録しました（点が決まったら、いつものボタンで）'); renderRecord(); }, 300);
+}
+function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; state.serveRec = null; saveMatch(); renderServeModal(); }
+function svSkip(){
+  if (svCloseTimer) { clearTimeout(svCloseTimer); svCloseTimer = null; }
+  if (sv && !(sv.from || sv.to)) state.serveRec = { key: serveKey(), skip: true };
+  sv = null; closeModal('modal-serve'); saveMatch(); renderRecord();
+}
+// サーブのコースを記録する／しない（⋯メニュー・セットアップ）
+function toggleServeCourse(){
+  state.serveCourse = !serveCourseOn();
+  if (state.matchId) saveMatch();
+  const cb = document.getElementById('serveCourse'); if (cb) cb.checked = state.serveCourse;
+  showToast(state.serveCourse ? 'サーブのコースを記録します（点のあと自動でコート図）' : 'サーブのコースは記録しません');
 }
 
 // 打点→落下点の線と点（点図・TO図で共用）
