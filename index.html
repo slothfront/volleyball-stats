@@ -1126,6 +1126,19 @@ input[type="number"] {
   background:var(--black);color:#fff;border-radius:var(--r);padding:7px 16px;font-size:13px;font-weight:700;
   opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:900;white-space:nowrap;}
 .ls-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* 記録のあとの「直す・取り消す」の帯（ヒューマンエラーをすぐ直す。2026-12-01） モーダルの上にも出す */
+/* 左上に出す：右上のボタン（飛ばす・確定・戻す）とコート図をふさがない */
+.fixbar{position:fixed;left:8px;top:6px;transform:translateY(-30px);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:950;
+  display:flex;align-items:center;gap:6px;max-width:min(58vw,560px);background:var(--black,#111);color:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:13px;font-weight:700;}
+.fixbar.show{opacity:1;pointer-events:auto;transform:translateY(0);}
+.fixbar .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.fixbar button{flex:0 0 auto;font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 12px;background:#fff;color:var(--black,#111);cursor:pointer;}
+.fixbar button.sub{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);}
+.fix-sec{font-size:12px;font-weight:800;color:var(--text-secondary);margin:12px 0 6px;}
+.fix-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.fix-grid button{font:inherit;font-size:13px;font-weight:800;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;}
+.fix-grid button.sel{background:var(--blue);color:#fff;}
+.fix-grid button.them{border-color:var(--yellow);}
 
 /* 選手＋ゾーン 同時選択 */
 .hz-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
@@ -1768,6 +1781,17 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
   </div>
 </div>
 
+<!-- ============ 記録を直す（選手・種類・取り消し） ============ -->
+<div class="modal-overlay" id="modal-fix">
+  <div class="modal" style="max-height:92vh;overflow-y:auto;">
+    <h3 id="fixTitle">記録を直す</h3>
+    <div id="fixBody"></div>
+    <button class="btn secondary large" style="margin-top:12px;" onclick="closeFix()">閉じる</button>
+  </div>
+</div>
+
+<div class="fixbar" id="fixBar"></div>
+
 <!-- ============ サーブのコース（打ったときに記録） ============ -->
 <div class="modal-overlay" id="modal-serve">
   <div class="modal modal-court">
@@ -1821,6 +1845,9 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定 ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');openFixModal()">直前の記録を直す</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('us_unk')">記録漏れ：自チームの点</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('them_unk')">記録漏れ：相手の点</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openToView()">TO図</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');flipCourtSide()">コート左右</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openServerModal()">サーバー記入</button>
@@ -2155,6 +2182,8 @@ const POINT_TYPES = {
   'us_return_err':{ label: '返球ミス', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true },
   'us_other_err': { label: 'その他ミス', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true },
   'us_violation': { label: '自反則', side: 'them', needPlayer: true,  needZone: false, liberoEligible: true, detailKey: 'violation' },
+  'us_unk':       { label: '得点（記録漏れ）', side: 'us', needPlayer: false, needZone: false },     // 内容が分からない点（スコアを合わせる）
+  'them_unk':     { label: '失点（記録漏れ）', side: 'them', needPlayer: false, needZone: false },
   'spike_attempt':{ label: 'スパイク試行(継続)', side: 'none', needPlayer: true, needZone: false },
   'block_touch':  { label: 'ブロックタッチ(継続)', side: 'none', needPlayer: true, needZone: false },
   'dig_attempt':  { label: 'ディグ↑(上げた)', side: 'none', needPlayer: true, needZone: false, liberoEligible: true }
@@ -3157,8 +3186,11 @@ function startMatch() {
 // ============ 記録 ============
 let pendingRecord = null; // { type, player, zone }
 
+let lastPointAt = 0, lastPointType = '';
 function recordPoint(type, power) {
   const pt = POINT_TYPES[type];
+  // 二度押し（同じボタンを0.8秒以内にもう一度）は無視する
+  if (type === lastPointType && Date.now() - lastPointAt < 800) { showFixBar('二度押しは無視しました', []); return; }
   pendingRecord = { type, player: null, zone: null, detail: null, power: power || null };
   buzz();
   // サーブを打ったときにコースを記録してあれば、エース・被エースはそれを使う（もう一度タップしない）
@@ -3428,8 +3460,8 @@ function renderLsDetail(){
   if (!state.detailMode){
     // 詳細モードOFF: 直近3本を見せる（押し間違いに気づけるように）
     const recent = (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(-3).reverse();
-    el.innerHTML = `<div class="r"><span class="k">直近の記録</span></div>` +
-      (recent.length ? recent.map(r => `<div class="r"><span class="v" style="font-size:11px;font-weight:700;">` +
+    el.innerHTML = `<div class="r"><span class="k">直近の記録</span><span class="v" style="font-size:9px;color:var(--text-tertiary);">押すと直せる</span></div>` +
+      (recent.length ? recent.map(r => `<div class="r" style="cursor:pointer;" onclick="openFixModal(${state.currentRallies.indexOf(r)})"><span class="v" style="font-size:11px;font-weight:700;">` +
         `${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</span></div>`).join('')
         : '<div style="font-size:10px;color:var(--text-tertiary);">まだ記録なし</div>') +
       '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;line-height:1.4;">詳細モードOFF（1本目・チャンス・セッターは記録しない）</div>';
@@ -3821,7 +3853,9 @@ function finalizePoint() {
   }
 
   state.currentRallies.push(rally);
-  showToast(`${pt.label}${rally.player ? ' ' + rally.player : ''}${rally.zone ? ' Z' + rally.zone : ''}${courtBadge(rally)} — ↶で取消`);
+  redoStack = []; lastPointAt = Date.now(); lastPointType = type;
+  showFixBar(`${rally.scoreUsAfter}-${rally.scoreThemAfter} ${pt.label}${rally.player ? ' ' + rally.player : ''}${rally.zone ? ' Z' + rally.zone : ''}${courtBadge(rally)}`,
+    [{ t: '直す', on: 'openFixModal()' }, { t: '↶ 取り消す', on: 'undoLast(true)', sub: true }]);
   // ラリーが終わったら一時保持をクリア（'none'＝継続記録では持ち越す）
   if (pt.side !== 'none') clearPendingDetail();
   saveMatch();
@@ -3830,17 +3864,20 @@ function finalizePoint() {
   renderRecord();
 }
 
-function undoLast() {
+// 取り消しは確かめずにすぐ行い、帯の「取り消しを戻す」で元に戻せる（ヒューマンエラーをすぐ直す。2026-12-01）
+let redoStack = [];
+function undoLast(quiet) {
   if (state.currentRallies.length === 0) {
-    alert('戻せるラリーがありません');
+    showFixBar('戻せる記録がありません', []);
     return;
   }
   const peek = state.currentRallies[state.currentRallies.length - 1];
   const peekPt = POINT_TYPES[peek.type];
   const what = peek.type === 'timeout' ? 'タイムアウト'
     : `${peek.typeLabel || peek.type}${peek.player ? ' ' + peek.player : ''}${peek.zone ? ' Z' + peek.zone : ''}` + (peekPt && peekPt.side === 'none' ? '（継続記録・点は動かない）' : '');
-  if (!confirm(`直前の1記録を取り消します:\n${what}`)) return;
   const last = state.currentRallies.pop();
+  redoStack.push(last);
+  if (sv) { sv = null; closeModal('modal-serve'); }
   // 点の記録を取り消したときは、そのラリーに合流していた1本目・チャンス返しを入力中の状態に戻す（打ち直しで再入力しなくてよい）
   // 継続記録（拾われた等）の取り消しでは入力中の状態に触らない
   if (last.type !== 'timeout' && POINT_TYPES[last.type] && POINT_TYPES[last.type].side !== 'none') {
@@ -3849,7 +3886,7 @@ function undoLast() {
     pendingChance = last.chance ? last.chance.map(c => ({ ...c })) : [];
     pendingSetterOverride = null;
   }
-  showToast(`取り消し: ${what}`);
+  showFixBar(`取り消し: ${what}`, [{ t: '取り消しを戻す', on: 'redoLast()' }, ...(quiet === 'silent' ? [] : [{ t: 'もう1つ', on: 'undoLast(true)', sub: true }])]);
   // タイムアウトの場合はスコア変動なし
   if (last.type === 'timeout') {
     saveMatch();
@@ -4061,7 +4098,7 @@ function renderRecord() {
         `;
       }
       return `
-        <div class="log-item">
+        <div class="log-item" style="cursor:pointer;" onclick="openFixModal(${state.currentRallies.indexOf(r)})">
           <span class="pt">${r.scoreUsAfter}-${r.scoreThemAfter}</span>
           <span class="desc">
             ${escapeHtml(r.typeLabel)}
@@ -5350,6 +5387,88 @@ function ctConfirm(){
   proceedToDetailOrFinalize();
 }
 
+// ============ ヒューマンエラーをすぐ直す（2026-12-01 本人「いろんなヒューマンエラーを想定して、速やかに修正記録を続けられるように」） ============
+// ・記録のたびに下に帯：「直す」「↶ 取り消す」（6秒）。取り消しは確かめずにすぐ行い「取り消しを戻す」で元に戻せる
+// ・直す＝選手を変える（点は動かない）／種類を変える（取り消してから新しいボタンで入れ直す）／消す
+// ・直近の記録を押すと、その記録の選手を直せる（種類を変える・消すのは最後の記録だけ）
+// ・記録漏れ（点だけ）・二度押しの無視・サーブ権の入れ替え（サーブ図）
+let fixTimer = null, fixIdx = null, fixBarNow = null;
+function showFixBar(msg, actions){
+  const el = document.getElementById('fixBar'); if (!el) return;
+  fixBarNow = { msg, actions: actions || [], at: Date.now() };
+  el.innerHTML = `<span class="msg">${escapeHtml(msg)}</span>` + (actions || []).map(a => `<button class="${a.sub ? 'sub' : ''}" onclick="hideFixBar();${a.on}">${escapeHtml(a.t)}</button>`).join('');
+  el.classList.add('show');
+  clearTimeout(fixTimer); fixTimer = setTimeout(hideFixBar, (actions || []).length ? 6000 : 2200);
+}
+function hideFixBar(){ const el = document.getElementById('fixBar'); if (el) el.classList.remove('show'); fixBarNow = null; }
+function redoLast(){
+  const r = redoStack.pop(); if (!r) return;
+  if (sv) { sv = null; closeModal('modal-serve'); }
+  state.currentRallies.push(r);
+  if (r.type !== 'timeout') { state.scoreUs = r.scoreUsAfter; state.scoreThem = r.scoreThemAfter; recomputeRotationFromRallies(); clearPendingDetail(); state.serveRec = null; serveAskedFor = null; }
+  saveMatch(); renderRecord();
+  showFixBar(`戻しました: ${r.typeLabel || 'タイムアウト'}${r.player ? ' ' + r.player : ''}`, [{ t: '直す', on: 'openFixModal()' }]);
+}
+function lastPointIndex(){ for (let i = state.currentRallies.length - 1; i >= 0; i--) if (state.currentRallies[i].type !== 'timeout') return i; return -1; }
+const FIX_TYPES = [
+  ['us_kill','スパイク決定','hard'],['us_kill','軟打決定','soft'],['us_ace','エース'],['us_block','ブロック決定'],['them_err','相手ミス'],['us_unk','得点（不明）'],
+  ['them_kill','被スパイク'],['them_ace','被エース'],['them_direct','被ダイレクト'],['us_spike_err','スパイクミス'],['us_serve_err','サーブミス'],['us_block_err','ブロックミス'],
+  ['us_cover_err','カバーミス'],['us_toss_err','トスミス'],['us_return_err','返球ミス'],['us_other_err','その他ミス'],['us_violation','自反則'],['them_unk','失点（不明）'],
+  ['spike_attempt','強打 拾われた','hard'],['spike_attempt','軟打 拾われた','soft'],['block_touch','ブロックタッチ'],['dig_attempt','ディグ↑'],
+];
+function openFixModal(idx){
+  if (sv) { sv = null; closeModal('modal-serve'); serveAskedFor = null; }
+  hideFixBar();
+  const last = lastPointIndex();
+  fixIdx = (idx == null || idx < 0) ? last : idx;
+  const r = state.currentRallies[fixIdx];
+  if (!r) { showFixBar('直せる記録がありません', []); return; }
+  const isLast = fixIdx === state.currentRallies.length - 1 || fixIdx === last && state.currentRallies.slice(fixIdx + 1).every(x => x.type === 'timeout');
+  const pt = POINT_TYPES[r.type] || {};
+  document.getElementById('fixTitle').textContent = `記録を直す　${r.scoreUsAfter}-${r.scoreThemAfter} ${r.typeLabel}${r.player ? ' ' + r.player : ''}`;
+  let h = '';
+  // 選手（点は動かない）
+  const touch = ['them_kill','them_ace','us_dig_err','us_recv_err'].includes(r.type);
+  if (pt.needPlayer || touch) {
+    const cands = pt.liberoEligible || touch ? defenseCandidates() : sortByNumber(onCourtPlayers());
+    h += `<div class="fix-sec">${touch ? '触った人（選ぶとその子のミス・「なし」で被スパイク／被エース）' : '選手を変える（点はそのまま）'}</div><div class="fix-grid">` +
+      cands.map(p => `<button class="${r.player === p.name ? 'sel' : ''}" onclick="fixSetPlayer('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}</button>`).join('') +
+      (touch ? `<button class="${!r.player ? 'sel' : ''}" onclick="fixSetPlayer('')">なし</button>` : `<button class="${r.player === UNKNOWN_PLAYER ? 'sel' : ''}" onclick="fixSetPlayer(UNKNOWN_PLAYER)">不明</button>`) + '</div>';
+  }
+  if (isLast) {
+    h += `<div class="fix-sec">種類を変える（この記録を取り消して、選んだボタンで入れ直す）</div><div class="fix-grid">` +
+      FIX_TYPES.map(([t, l, pw]) => `<button class="${(POINT_TYPES[t] || {}).side === 'them' ? 'them' : ''} ${r.type === t && (!pw || r.power === pw) ? 'sel' : ''}" onclick="fixChangeType('${t}'${pw ? `,'${pw}'` : ''})">${escapeHtml(l)}</button>`).join('') + '</div>';
+    h += `<div class="fix-sec">この記録を消す</div><div class="fix-grid"><button onclick="closeFix();undoLast(true)">↶ 取り消す</button></div>`;
+  } else {
+    h += `<p style="font-size:12px;color:var(--text-tertiary);margin-top:10px;line-height:1.5;">種類を変える・消すのは最後の記録だけです（点の順番が変わるため）。前の記録の点が違うときは、⋯ の「調整」でスコアを合わせてください。</p>`;
+  }
+  document.getElementById('fixBody').innerHTML = h;
+  document.getElementById('modal-fix').classList.add('active');
+}
+function closeFix(){ fixIdx = null; closeModal('modal-fix'); }
+function fixSetPlayer(name){
+  const r = state.currentRallies[fixIdx]; if (!r) return;
+  const toErr = { them_kill: 'us_dig_err', them_ace: 'us_recv_err' }, toLost = { us_dig_err: 'them_kill', us_recv_err: 'them_ace' };
+  if (toErr[r.type] && name) { r.type = toErr[r.type]; }
+  else if (toLost[r.type] && !name) { r.type = toLost[r.type]; }
+  r.typeLabel = POINT_TYPES[r.type].label;
+  r.player = name || '';
+  if (r.court && COURT_TYPES[r.type] && COURT_TYPES[r.type].side === 'them') { r.court.react = name && name !== UNKNOWN_PLAYER ? [name] : []; r.court.noReact = false; }
+  if (r.serve && (r.type === 'us_recv_err' || r.type === 'them_ace')) r.serve.recv = name || '';
+  saveMatch(); closeFix(); renderRecord();
+  showFixBar(`直しました: ${r.typeLabel}${r.player ? ' ' + r.player : ''}`, []);
+}
+function fixChangeType(type, power){
+  const r = state.currentRallies[fixIdx]; closeFix();
+  if (!r) return;
+  const keep = { player: r.player, serve: r.serve };
+  undoLast('silent'); redoStack = [];
+  lastPointType = ''; lastPointAt = 0;
+  recordPoint(type, power);
+  // 選手が要る種類で、前の選手がいれば持ち込む（横持ちの選手帯は「先に選んだ」扱い）
+  if (pendingRecord && POINT_TYPES[type].needPlayer && keep.player && isLandscapeMode() && lsAwaiting) { lsPlayerTap(keep.player); }
+}
+
 // ============ サーブのコース（打ったときに記録。2026-12-01 本人） ============
 // 点が決まるとサーブ用のコート図が自動で開く。①打つ位置（打つ前に押せる）②落ちた所 ③相手サーブなら捕った選手 → 自動で閉じる
 // 押す順は自由（サーブ側を押せば打つ位置、受ける側を押せば落ちた所）。「飛ばす」で閉じる
@@ -5412,7 +5531,7 @@ function renderServeModal(){
   const recv = !us && sv.to
     ? `<span class="ct-lab">捕った選手</span>` + defenseCandidates().map(p => `<button class="ct-chip ${sv.recv===p.name?'sel':''}" onclick="svPickRecv('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
       `<button class="ct-chip none" onclick="svPickRecv(null)">選ばない</button>` : '';
-  const acts = `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button>`;
+  const acts = `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button><button class="btn outline" onclick="svFlipSide()" title="サーブ権がずれていたとき">${us ? '相手のサーブ' : '自チームのサーブ'}だった</button>`;
   const L = document.getElementById('svLeft'), R = document.getElementById('svRight'), PN = document.getElementById('svPanel'), HA = document.getElementById('svActions');
   if (isLandscapeMode()) { HA.innerHTML = acts; L.innerHTML = ''; R.innerHTML = recv; PN.innerHTML = ''; }
   else { HA.innerHTML = ''; L.innerHTML = ''; R.innerHTML = ''; PN.innerHTML = (recv ? `<div class="ct-row">${recv}</div>` : '') + `<div class="ct-actions">${acts}</div>`; }
@@ -5450,9 +5569,26 @@ function svCloseSoon(){
 function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; sv.net = false; sv.pre = false; state.serveRec = null; saveMatch(); renderServeModal(); }
 function svSkip(){
   if (svCloseTimer) { clearTimeout(svCloseTimer); svCloseTimer = null; }
-  if (sv && !sv.touched) state.serveRec = { key: serveKey(), skip: true };   // 何も押していない（前回の打つ位置を置いただけ）なら飛ばした扱い
+  const skipped = sv && !sv.touched;
+  if (skipped) state.serveRec = { key: serveKey(), skip: true };   // 何も押していない（前回の打つ位置を置いただけ）なら飛ばした扱い
   sv = null; closeModal('modal-serve'); saveMatch(); renderRecord();
+  if (skipped) svSkipped();
 }
+// サーブ権がずれていた（最初のサーブの選び間違い・点の付け間違いのあと）: サーブ側だけ入れ替えて図を開き直す
+function svFlipSide(){
+  state.serving = state.serving === 'us' ? 'them' : 'us';
+  state.serveRec = null; sv = null; closeModal('modal-serve');
+  saveMatch(); renderRecord(); openServeModal();
+  showFixBar(`サーブ権を${state.serving === 'us' ? '自チーム' : '相手'}にしました（ローテがずれたら ⋯ の「調整」）`, []);
+}
+// サーブを飛ばしたあとでも入れ直せるように、帯に出す
+function svSkipped(){
+  // 記録の直後（「直す」が出ている間）なら、その帯に「サーブを入れ直す」を足す（「直す」を消さない）
+  const b = fixBarNow, el = document.getElementById('fixBar');
+  if (b && el && el.classList.contains('show') && b.actions.some(a => a.t === '直す')) { showFixBar(b.msg, [...b.actions, { t: 'サーブ', on: 'openServeModal()', sub: true }]); return; }
+  showFixBar('サーブを飛ばしました', [{ t: '入れ直す', on: 'openServeModal()' }]);
+}
+
 // サーブのコースを記録する／しない（⋯メニュー・セットアップ）
 function toggleServeCourse(){
   state.serveCourse = !serveCourseOn();
