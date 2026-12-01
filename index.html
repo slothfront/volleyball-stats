@@ -3231,11 +3231,11 @@ function isLandscapeMode(){
 }
 
 // 左＝得点 / 右＝失点。R8戦の実測頻度（相手ミス35・ディグミス23・スパイク決定25…）で大きさを決める
-// 得点列: 上から 相手ミス／決定2／エース・ブロック／継続グループ（拾われた2・ブロックタッチ・ディグ↑）＝6行
+// 得点列: 上から 相手ミス（横いっぱい1行）／決定2／エース・ブロック／継続グループ（拾われた2・ブロックタッチ・ディグ↑）＝5行
 function lsScoreBtns(){
   const deep = (state.courtLevel|0) >= 1;
   return [
-    { type:'them_err',      t:'相手ミス',       s:'タップだけ', cls:'us',    hot:true, span:2, rspan:2 },
+    { type:'them_err',      t:'相手ミス',       s:'タップだけ', cls:'us',    hot:true, span:2 },   // 2行分は大きすぎた（本人「相手ミスボタンがでかい」2026-12-01）→横いっぱい1行
     { type:'us_kill',       t:'スパイク決定',   s:'強打・選手+ゾーン', cls:'us', deepS:'強打・選手＋点', power:'hard' },
     { type:'us_kill',       t:'軟打決定',       s:'フェイント・プッシュ・ロール', cls:'us', power:'soft' },
     { type:'us_ace',        t:'エース',         s:'ゾーン',     cls:'us', deepS:'点で記録' },
