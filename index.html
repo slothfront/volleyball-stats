@@ -1112,6 +1112,7 @@ input[type="number"] {
 .ls-players button .n{font-size:9px;opacity:.6;display:block;line-height:1;}
 .ls-players button.sel{background:var(--blue);color:#fff;}
 .ls-players button.cancel{flex:0 0 auto;background:transparent;border:1.5px dashed var(--line);padding:2px 10px;}
+.ls-players button.unk{flex:0 0 auto;color:var(--text-secondary);padding:2px 12px;}
 .ls-players button.toss{flex:0 0 auto;font-size:10px;line-height:1.15;padding:2px 8px;background:transparent;border:1.5px dashed var(--line);}
 .ls-players button.toss.sel{background:var(--yellow);color:var(--black);border-style:solid;}
 .ls-players.ask{background:var(--them-tint);padding:3px;border-radius:var(--r);}
@@ -2085,6 +2086,7 @@ let state = {
   lineupLater: false,   // サーブ順を試合中に記入する(スタメン入力を省略)
   autoConfirm: true,    // コート図は最後のタップで自動確定（反応の複数選択が要る深さ2の失点だけ手で確定）
   serveCourse: true,    // サーブのコース（打つ位置→落ちた所・相手サーブは捕った選手）を打ったときに記録する（点のあと自動でコート図が開く）
+  serveFromMemo: {},    // サーバーごとの前回の打つ位置 { 'us:名前' | 'them:セット:サーブ順': {x,y} }
   serveRec: null,       // いまのラリーのサーブ: { key, side, from:{x,y}, to:{x,y}, recv, server } ／ 飛ばした: { key, skip:true }
 };
 
@@ -3251,7 +3253,7 @@ function openPlayerModal(type) {
         ${escapeHtml(p.short || p.name)}${p.libero ? ' <span style="font-size:10px;color:var(--yellow);">L</span>' : ''}
         ${p.number ? '<span class="num">#'+escapeHtml(p.number)+'</span>' : ''}
       </button>
-    `).join('');
+    `).join('') + `<button class="player-btn" style="color:var(--text-secondary);" onclick="selectPlayer(UNKNOWN_PLAYER)">不明<span class="num">分からない</span></button>`;
   }
 
   document.getElementById('modal-player').classList.add('active');
@@ -3373,7 +3375,7 @@ function renderLsPlayers(){
   el.innerHTML = `<span class="lab">${lab}</span>` +
     lsStripPlayers().map(p => `<button class="${lsPreselect === p.name ? 'sel' : ''}" onclick="lsPlayerTap('${escapeAttr(p.name)}')">` +
       `${(p.number || p.libero || p.guest) ? `<span class="n">${p.number ? '#' + escapeHtml(p.number) : ''}${p.libero ? ' L' : ''}${p.guest ? ' 助' : ''}</span>` : ''}${escapeHtml(p.short || p.name)}</button>`).join('') +
-    (ask ? `<button class="cancel" onclick="lsCancelAsk()">✕</button>` : '') +
+    (ask ? `<button class="unk" onclick="lsPlayerTap(UNKNOWN_PLAYER)">不明</button><button class="cancel" onclick="lsCancelAsk()">✕</button>` : '') +
     (state.detailMode && !ask ? `<button class="toss ${pendingSetterOverride === OTHER_SETTER ? 'sel' : ''}" onclick="toggleOtherSetter()">トス<br>${pendingSetterOverride === OTHER_SETTER ? '他の選手' : 'セッター'}</button>` : '');
 }
 function lsPlayerTap(name){
@@ -3792,7 +3794,7 @@ function finalizePoint() {
   // サーブ（打ったときに記録したコース・捕った人）を、点が決まったラリーに付ける
   if (pt.side !== 'none') {
     const sr = currentServeRec();
-    if (sr && (sr.from || sr.to)) rally.serve = { side: sr.side, from: sr.from || null, to: sr.to || null, recv: sr.recv || '' };
+    if (sr && (sr.from || sr.to || sr.net)) { rally.serve = { side: sr.side, from: sr.from || null, to: sr.to || null, recv: sr.recv || '' }; if (sr.net) rally.serve.net = true; }
     else if (rally.court && (type === 'us_ace' || type === 'them_ace' || type === 'us_recv_err')) {
       // サーブを記録していなかったエース・被エースは、コート図の点をサーブとしても残す
       rally.serve = { side: state.serving, from: rally.court.from, to: rally.court.to, recv: type === 'us_recv_err' ? (rally.player || '') : ((rally.court.react || []).length === 1 ? rally.court.react[0] : '') };
@@ -4495,6 +4497,7 @@ function renderHeatmap(rallies) {
 function renderServeCourse(rallies, types, rotations){
   const side = heatmapType === '__serve_us' ? 'us' : 'them';
   const list = rallies.filter(r => r.serve && r.serve.side === side && r.serve.to && (heatmapRotFilter === 'all' || r.rotation === heatmapRotFilter));
+  const nets = rallies.filter(r => r.serve && r.serve.side === side && r.serve.net && (heatmapRotFilter === 'all' || r.rotation === heatmapRotFilter)).length;
   const withC = list.filter(r => r.serve.from).map(r => ({ court: { from: r.serve.from, to: r.serve.to, power: null } }));
   const o = 'v';
   const P = (X,Y) => courtToSvg(o, X, Y);
@@ -4528,7 +4531,7 @@ function renderServeCourse(rallies, types, rotations){
         ${rotations.map(r => `<button class="${heatmapRotFilter==r?'active':''}" onclick="setHeatmapRot('${r}')">${r === 'all' ? 'ALL' : 'R'+r}</button>`).join('')}
       </div>
       ${list.length ? `<div class="ct-chart">${courtSvgFrame(o, inner, 'chartSvg')}</div>
-      <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin:8px 0 0;line-height:1.6;">小さな白丸＝打った位置 → 線 → 丸＝落ちた所（${list.length}本${list.length - withC.length ? '・打った位置なし ' + (list.length - withC.length) : ''}）</p>${table}`
+      <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin:8px 0 0;line-height:1.6;">小さな白丸＝打った位置 → 線 → 丸＝落ちた所（${list.length}本${list.length - withC.length ? '・打った位置なし ' + (list.length - withC.length) : ''}${nets ? '・ネット ' + nets : ''}）</p>${table}`
       : '<p style="font-size:13px;color:var(--text-secondary);text-align:center;margin:18px 0;">まだサーブのコースの記録がありません（記録画面で点が決まると、次のサーブ用のコート図が開きます）</p>'}
     </div>`;
 }
@@ -5121,8 +5124,24 @@ function autoConfirmActive(){
   const needReact = (state.courtLevel|0) >= 2 && spec.side === 'them';
   return !needReact;
 }
+const TOUCH_WAIT_MS = 3000;   // 被スパイク・被エース: 点と球質がそろってから3秒、触った人が押されなければ「選ばずに確定」（実戦の試験で間に合わないラリーが出たため。2026-12-01 本人「A３秒で」）
 function maybeAutoConfirm(){
   if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; }
+  if (ct && TOUCH_TYPES.has(ct.type) && state.autoConfirm !== false) {
+    const ready = !!(ct.from && ct.to && (!SHOT3_TYPES.has(ct.type) || ct.shot));
+    if (!ready) return;
+    if (ct.react.size || ct.noReact) {   // 先に選んであった（選手帯・サーブで捕った人）ならすぐ確定
+      document.getElementById('ctStep').textContent = '確定します…（間違えたら ↶ 戻す）';
+      ctAutoTimer = setTimeout(() => { ctAutoTimer = null; if (ct) ctConfirm(); }, 350); return;
+    }
+    const el = document.getElementById('ctStep');
+    let left = Math.round(TOUCH_WAIT_MS / 1000);
+    const tick = () => { if (el) el.textContent = `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人がいれば押す（${left}秒で「誰も選ばず」で確定）`; };
+    tick();
+    const step = () => { ctAutoTimer = setTimeout(() => { ctAutoTimer = null; if (!ct) return; left--; if (left <= 0) { ctConfirm(); return; } tick(); step(); }, 1000); };
+    step();
+    return;
+  }
   if (!autoConfirmActive()) return;
   const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!SHOT3_TYPES.has(ct.type) || ct.shot));
   if (!ready) return;
@@ -5219,7 +5238,8 @@ function renderCourtPanel(){
   if (ct.needPlayer) {
     const cands = playerCandidatesFor(ct.type);
     who = `<span class="ct-lab">誰が</span>` +
-      cands.map(p => `<button class="ct-chip who ${ct.player===p.name?'sel':''}" onclick="ctPickPlayer('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('');
+      cands.map(p => `<button class="ct-chip who ${ct.player===p.name?'sel':''}" onclick="ctPickPlayer('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
+      (POINT_TYPES[ct.type].autoServer ? '' : `<button class="ct-chip who none ${ct.player===UNKNOWN_PLAYER?'sel':''}" onclick="ctPickPlayer(UNKNOWN_PLAYER)">不明</button>`);
   }
   if (state.detailMode && spec.side === 'us' && ct.type === 'us_kill') {
     who += `<span class="ct-lab">トス</span><button class="ct-tog toss ${pendingSetterOverride === OTHER_SETTER ? 'sel' : ''}" onclick="toggleOtherSetter(); renderCourtModal();">${pendingSetterOverride === OTHER_SETTER ? '他の選手のトス' : 'セッターのトス'}</button>`;
@@ -5276,11 +5296,13 @@ function ctToggleBlockTouch(){ ct.blockTouch = !ct.blockTouch; renderCourtModal(
 // 三択：強打／軟打／ブロックに当たった（どれか1つだけ）
 function ctSetShot(v){ ct.shot = v; ct.power = v === 'block' ? null : v; ct.blockTouch = v === 'block'; renderCourtModal(); }
 function ctSetPower(v){ ct.power = (ct.power === v && COURT_TYPES[ct.type].power === 'optional') ? null : v; renderCourtModal(); }
+// 誰がしたか分からないとき（ブロックされた・見えなかった）。選手の集計には入らず、チームの数にだけ入る（2026-12-01 本人「D」）
+const UNKNOWN_PLAYER = '不明';
 // 「誰が」を選ぶ。ディグミス・レシーブミスではその人を「反応した人」にも入れる（前の選択は外す）
 function ctPickPlayer(name){
   if (ct.player && ct.player !== name) ct.react.delete(ct.player);
   ct.player = name;
-  if (COURT_TYPES[ct.type].side === 'them') { ct.react.add(name); ct.noReact = false; }
+  if (COURT_TYPES[ct.type].side === 'them' && name !== UNKNOWN_PLAYER) { ct.react.add(name); ct.noReact = false; }
   renderCourtModal();
 }
 // 選手の候補（openPlayerModal と同じ規則: コート上の6人、リベロが出られるタイプはリベロも）
@@ -5348,9 +5370,24 @@ function maybeOpenServe(){
   serveAskedFor = k;
   openServeModal();
 }
+// 相手のサーバーは名前が分からないので「相手の何番目のサーブ順か」で見分ける（そのセットで相手にサーブ権が移った回数）
+function oppServeTurn(){
+  let serving = state.currentSet === 1 ? state.firstServe : (state.currentSetStartServe || state.firstServe), n = serving === 'them' ? 0 : -1;
+  for (const r of state.currentRallies || []) {
+    const pt = POINT_TYPES[r.type]; if (!pt || pt.side === 'none' || r.type === 'timeout') continue;
+    const next = pt.side === 'us' ? 'us' : 'them';
+    if (next === 'them' && serving !== 'them') n++;
+    serving = next;
+  }
+  return ((n % 6) + 6) % 6;
+}
+// 同じサーバーの打つ位置を覚えておく（次からは最初から置く＝違うときだけ押し直す。2026-12-01 本人「B」）
+function serveMemoKey(){ return state.serving === 'us' ? 'us:' + currentServerName() : `them:${state.currentSet}:${oppServeTurn()}`; }
 function openServeModal(){
   const r = currentServeRec();
-  sv = { side: state.serving, from: r && r.from ? { X: r.from.x, Y: r.from.y } : null, to: r && r.to ? { X: r.to.x, Y: r.to.y } : null, recv: (r && r.recv) || null, o: courtOrient() };
+  sv = { side: state.serving, from: r && r.from ? { X: r.from.x, Y: r.from.y } : null, to: r && r.to ? { X: r.to.x, Y: r.to.y } : null, recv: (r && r.recv) || null, net: !!(r && r.net), o: courtOrient(), touched: !!r, pre: false };
+  const memo = (state.serveFromMemo || {})[serveMemoKey()];
+  if (!sv.from && memo) { sv.from = { X: memo.x, Y: memo.y }; sv.pre = true; }
   serveAskedFor = serveKey();
   renderServeModal();
   document.getElementById('modal-serve').classList.add('active');
@@ -5361,12 +5398,13 @@ function renderServeModal(){
   const who = us ? (currentServerName() || '自チーム') : '相手';
   document.getElementById('svTitle').textContent = `サーブ　${who}`;
   document.getElementById('svStep').textContent =
-    !sv.to ? (sv.from ? '② 落ちた所をタップ（コート外もOK）' : '① 打つ位置（打つ前に押せる）→ ② 落ちた所')
+    sv.net ? 'ネット（記録しました）'
+    : !sv.to ? (sv.pre ? '打つ位置は前回と同じ（違えば押し直す）→ 落ちた所をタップ' : sv.from ? '② 落ちた所をタップ（コート外もOK）' : '① 打つ位置（打つ前に押せる）→ ② 落ちた所')
     : (!us ? '③ 捕った選手を押すと閉じる（分からなければ「選ばない」）' : '記録しました');
   const P = (X,Y) => courtToSvg(o, X, Y);
   const f = v => Math.round(v*100)/100;
   let inner = '';
-  if (sv.from) { const a = P(sv.from.X, sv.from.Y); inner += `<circle cx="${f(a.x)}" cy="${f(a.y)}" r=".38" class="ct-from"/>`; }
+  if (sv.from) { const a = P(sv.from.X, sv.from.Y); inner += `<circle cx="${f(a.x)}" cy="${f(a.y)}" r=".38" class="ct-from" ${sv.pre ? 'stroke-dasharray=".18 .12"' : ''}/>`; }
   if (sv.from && sv.to) { const a = P(sv.from.X, sv.from.Y), b = P(sv.to.X, sv.to.Y); inner += `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot serve"/>`; }
   if (sv.to) { const b = P(sv.to.X, sv.to.Y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".42" class="ct-to ${us ? 'mine' : ''}"/>`; }
   document.getElementById('svSvgWrap').innerHTML = courtSvgFrame(o, inner, 'svSvg');
@@ -5374,7 +5412,7 @@ function renderServeModal(){
   const recv = !us && sv.to
     ? `<span class="ct-lab">捕った選手</span>` + defenseCandidates().map(p => `<button class="ct-chip ${sv.recv===p.name?'sel':''}" onclick="svPickRecv('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
       `<button class="ct-chip none" onclick="svPickRecv(null)">選ばない</button>` : '';
-  const acts = `<button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button>`;
+  const acts = `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button>`;
   const L = document.getElementById('svLeft'), R = document.getElementById('svRight'), PN = document.getElementById('svPanel'), HA = document.getElementById('svActions');
   if (isLandscapeMode()) { HA.innerHTML = acts; L.innerHTML = ''; R.innerHTML = recv; PN.innerHTML = ''; }
   else { HA.innerHTML = ''; L.innerHTML = ''; R.innerHTML = ''; PN.innerHTML = (recv ? `<div class="ct-row">${recv}</div>` : '') + `<div class="ct-actions">${acts}</div>`; }
@@ -5387,7 +5425,8 @@ function onServeTap(e){
   const c = svgToCourt(sv.o, p.x, p.y);
   const X = Math.round(c.X*10)/10, Y = Math.round(c.Y*10)/10;
   const serverSide = sv.side === 'us' ? X <= 9 : X > 9;
-  if (serverSide) sv.from = { X, Y }; else sv.to = { X, Y };
+  if (serverSide) { sv.from = { X, Y }; sv.pre = false; } else { sv.to = { X, Y }; sv.net = false; }
+  sv.touched = true;
   buzz();
   svSave();
   renderServeModal();
@@ -5396,17 +5435,22 @@ function onServeTap(e){
 function svSave(){
   state.serveRec = { key: serveKey(), side: sv.side, server: sv.side === 'us' ? currentServerName() : '',
     from: sv.from ? { x: sv.from.X, y: sv.from.Y } : null, to: sv.to ? { x: sv.to.X, y: sv.to.Y } : null, recv: sv.recv || '' };
+  if (sv.net) state.serveRec.net = true;
+  if (sv.from) { state.serveFromMemo = state.serveFromMemo || {}; state.serveFromMemo[serveMemoKey()] = { x: sv.from.X, y: sv.from.Y }; }
   saveMatch();
 }
+// サーブがネットにかかった（落ちた所は無い）。自チームなら次に「サーブミス」、相手なら「相手ミス」を押す（2026-12-01 本人「C」）
+function svNet(){ if (!sv) return; sv.net = true; sv.to = null; sv.recv = null; sv.touched = true; buzz(); svSave(); renderServeModal(); svCloseSoon(); }
 function svPickRecv(name){ if (!sv) return; sv.recv = name || null; buzz(); svSave(); renderServeModal(); svCloseSoon(); }
 function svCloseSoon(){
   if (svCloseTimer) clearTimeout(svCloseTimer);
-  svCloseTimer = setTimeout(() => { svCloseTimer = null; if (!sv) return; sv = null; closeModal('modal-serve'); showToast('サーブを記録しました（点が決まったら、いつものボタンで）'); renderRecord(); }, 300);
+  const net = sv && sv.net;
+  svCloseTimer = setTimeout(() => { svCloseTimer = null; if (!sv) return; sv = null; closeModal('modal-serve'); showToast(net ? (state.serving === 'us' ? 'ネット：次に「サーブミス」を押す' : 'ネット：次に「相手ミス」を押す') : 'サーブを記録しました（点が決まったら、いつものボタンで）'); renderRecord(); }, 300);
 }
-function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; state.serveRec = null; saveMatch(); renderServeModal(); }
+function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; sv.net = false; sv.pre = false; state.serveRec = null; saveMatch(); renderServeModal(); }
 function svSkip(){
   if (svCloseTimer) { clearTimeout(svCloseTimer); svCloseTimer = null; }
-  if (sv && !(sv.from || sv.to)) state.serveRec = { key: serveKey(), skip: true };
+  if (sv && !sv.touched) state.serveRec = { key: serveKey(), skip: true };   // 何も押していない（前回の打つ位置を置いただけ）なら飛ばした扱い
   sv = null; closeModal('modal-serve'); saveMatch(); renderRecord();
 }
 // サーブのコースを記録する／しない（⋯メニュー・セットアップ）
