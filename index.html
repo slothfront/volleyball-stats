@@ -1072,7 +1072,15 @@ input[type="number"] {
 .ls-more .ih{font-size:12px;font-weight:900;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:8px;}
 .ls-more .ih .warn{color:#fff;background:var(--black);border-radius:999px;padding:1px 8px;}
 .ls-more .flow svg{display:block;width:100%;height:110px;}
-.ls-more .sp{flex:1 1 auto;overflow-y:auto;}
+.ls-more .tos{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;cursor:pointer;}
+.ls-more .tos .two{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ls-more .tos .two > div{display:flex;flex-direction:column;min-height:0;}
+.ls-more .tos .lab{font-size:12px;font-weight:900;text-align:center;padding:3px;border-radius:6px;}
+.ls-more .tos .lab.them{background:var(--them-tint);} .ls-more .tos .lab.us{background:var(--us-tint);}
+.ls-more .tos svg{flex:1 1 auto;width:100%;min-height:0;}
+.ls-info .mini-tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.ls-info .mini-tbl th,.ls-info .mini-tbl td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:right;white-space:nowrap;}
+.ls-info .mini-tbl th:first-child,.ls-info .mini-tbl td:first-child{text-align:left;}
 .ls-more table{width:100%;border-collapse:collapse;font-size:13px;}
 .ls-more th,.ls-more td{border-bottom:1px solid var(--line);padding:4px 4px;text-align:right;white-space:nowrap;}
 .ls-more th:first-child,.ls-more td:first-child{text-align:left;}
@@ -3471,27 +3479,14 @@ function renderLsInfo(){
     <div class="sets"><b class="us">${won}</b><span>－</span><b class="them">${lost}</b><span class="setlist">セット　${escapeHtml(setTxt)}</span></div>
     <div class="row2"><div><small>タイムの残り（自）</small><span class="to-dots">${dots('us')}</span></div><div><small>タイムの残り（相手）</small><span class="to-dots">${dots('them')}</span></div></div>
     <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>`;
-  // 小さいTO図：点で・2面に分ける（左＝決められた位置＝自コート／右＝決めた位置＝相手コート。どちらも自チームの側から見た向き）
-  const rs = state.currentRallies || [];
-  const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
-  const lostPts = rs.filter(r => lostT(r) && r.court && r.court.to).map(r => ({ x: r.court.to.y, y: 9 - r.court.to.x, k: (r.court.blockTouch ? 'b' : r.court.power === 'soft' ? 's' : (effectiveType(r) === 'them_ace' ? 'v' : 'h')) }));
-  const killPts = rs.filter(r => r.type === 'us_kill' && r.court && r.court.to).map(r => ({ x: r.court.to.y, y: 18 - r.court.to.x, k: r.court.power === 'soft' || r.power === 'soft' ? 's' : 'h' }));
-  const nl = rs.filter(lostT).length, nk = rs.filter(r => r.type === 'us_kill').length;
-  const half = (pts, netTop, mine) => {
-    const pad = 1.4, f = v => Math.round(v * 100) / 100;
-    let g = `<rect x="${pad}" y="${pad}" width="9" height="9" fill="${mine ? 'var(--us-tint)' : 'var(--them-tint)'}" stroke="var(--black)" stroke-width=".12"/>`;
-    for (const v of [3, 6]) g += `<line x1="${pad + v}" y1="${pad}" x2="${pad + v}" y2="${pad + 9}" stroke="var(--line)" stroke-width=".05"/>`;
-    const ay = netTop ? pad + 3 : pad + 6;   // アタックライン（ネットから3m）
-    g += `<line x1="${pad}" y1="${f(ay)}" x2="${pad + 9}" y2="${f(ay)}" stroke="var(--black)" stroke-width=".06" stroke-dasharray=".25 .2"/>`;
-    const ny = netTop ? pad : pad + 9;
-    g += `<line x1="${pad - 0.6}" y1="${ny}" x2="${pad + 9.6}" y2="${ny}" stroke="var(--black)" stroke-width=".3"/>`;
-    pts.forEach(p => { const cx = f(pad + Math.max(-1.2, Math.min(10.2, p.x))), cy = f(pad + Math.max(-1.2, Math.min(10.2, p.y)));
-      g += p.k === 's' ? `<circle cx="${cx}" cy="${cy}" r=".42" fill="#fff" stroke="var(--black)" stroke-width=".14"/>` : p.k === 'b' ? `<rect x="${f(cx - .38)}" y="${f(cy - .38)}" width=".76" height=".76" fill="var(--black)"/>` : p.k === 'v' ? `<circle cx="${cx}" cy="${cy}" r=".42" fill="var(--text-tertiary)"/>` : `<circle cx="${cx}" cy="${cy}" r=".42" fill="${mine ? 'var(--yellow)' : 'var(--blue)'}" stroke="var(--black)" stroke-width=".08"/>`; });
-    return `<svg viewBox="0 0 ${9 + pad * 2} ${9 + pad * 2}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
-  };
-  B.innerHTML = `<div class="ih"><span>TO図（このセット）</span><span style="font-size:10px;font-weight:800;">押すと大きく</span></div>
-    <div class="two" onclick="toScope='set';openToView()"><div><div class="lab them">決められた ${nl}</div>${half(lostPts, true, true)}</div><div><div class="lab us">決めた ${nk}</div>${half(killPts, false, false)}</div></div>
-    <div style="font-size:10px;color:var(--text-tertiary);text-align:center;">●強打　○軟打・フェイント　■ブロック当　灰＝サーブ</div>`;
+  // 右上：スパイクの表（このセット）
+  const att = {};
+  (state.currentRallies || []).forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player && r.player !== UNKNOWN_PLAYER) {
+    const nm = statName(r.player); const a = att[nm] || (att[nm] = { n: 0, k: 0, e: 0 }); a.n++; if (r.type === 'us_kill') a.k++; if (r.type === 'us_spike_err') a.e++; } });
+  const rows = Object.keys(att).sort((a, b) => att[b].n - att[a].n).map(nm => { const a = att[nm], eff = Math.round((a.k - a.e) / a.n * 100);
+    return `<tr><td>${escapeHtml(nm)}</td><td>${a.n}</td><td>${a.k}</td><td>${a.e}</td><td><b>${eff > 0 ? '+' : ''}${eff}%</b></td></tr>`; }).join('');
+  B.innerHTML = `<div class="ih"><span>スパイク（このセット）</span><span style="font-size:10px;font-weight:800;">効果率＝（決定−ミス）÷本数</span></div>
+    <div class="sp" style="flex:1 1 auto;overflow-y:auto;"><table class="mini-tbl"><thead><tr><th>選手</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table></div>`;
   renderLsMore();
 }
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
@@ -3511,14 +3506,14 @@ function renderLsMore(){
   const flow = `<div class="box flow"><div class="ih"><span>点の流れ（このセット）</span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : ''}<span>最大連続 自${best.us}・相手${best.them}</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="var(--line)" stroke-width=".4"/>
       <polyline points="${line}" fill="none" stroke="var(--black)" stroke-width=".7" vector-effect="non-scaling-stroke"/>${dotsSvg}</svg></div>`;
-  // スパイクの表（このセット）
-  const att = {};
-  (state.currentRallies || []).forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player && r.player !== UNKNOWN_PLAYER) {
-    const nm = statName(r.player); const a = att[nm] || (att[nm] = { n: 0, k: 0, e: 0 }); a.n++; if (r.type === 'us_kill') a.k++; if (r.type === 'us_spike_err') a.e++; } });
-  const rows = Object.keys(att).sort((a, b) => att[b].n - att[a].n).map(nm => { const a = att[nm], eff = Math.round((a.k - a.e) / a.n * 100);
-    return `<tr><td>${escapeHtml(nm)}</td><td>${a.n}</td><td>${a.k}</td><td>${a.e}</td><td><b>${eff > 0 ? '+' : ''}${eff}%</b></td></tr>`; }).join('');
-  const sp = `<div class="box sp"><div class="ih"><span>スパイク（このセット）</span><span>効果率＝（決定−ミス）÷本数</span></div>
-    <table><thead><tr><th>選手</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table></div>`;
+  // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
+  const rs = state.currentRallies || [];
+  const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
+  const lostR = rs.filter(lostT), killR = rs.filter(r => r.type === 'us_kill');
+  const withC = list => list.filter(r => r.court && r.court.from && r.court.to);
+  const chart = (list, mine) => courtSvgFrame('v', courtLinesSvg(withC(list), mine, 'v'), '');
+  const sp = `<div class="box tos" onclick="toScope='set';openToView()"><div class="ih"><span>TO図（このセット）</span><span>押すと大きく</span></div>
+    <div class="two"><div><div class="lab them">決められた位置 ${lostR.length}</div>${chart(lostR, false)}</div><div><div class="lab us">決めた位置 ${killR.length}</div>${chart(killR, true)}</div></div></div>`;
   el.innerHTML = flow + sp;
 }
 
