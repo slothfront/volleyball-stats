@@ -1044,9 +1044,12 @@ input[type="number"] {
   #recordLandscape.low .ls-col{align-self:end;height:60%;}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
-  #recordLandscape.low #lsColA,#recordLandscape.low #lsInfoA{grid-column:1;grid-row:1;}
-  #recordLandscape.low .ls-center{grid-column:2;grid-row:1;}
-  #recordLandscape.low #lsColB,#recordLandscape.low #lsInfoB{grid-column:3;grid-row:1;}
+  /* 点の流れは一番上に細長く（左右いっぱい。2026-12-02 本人） */
+  #recordLandscape.low .ls-main{grid-template-rows:auto minmax(0,1fr);}
+  #recordLandscape.low .ls-flow{display:flex;grid-column:1 / -1;grid-row:1;}
+  #recordLandscape.low #lsColA,#recordLandscape.low #lsInfoA{grid-column:1;grid-row:2;}
+  #recordLandscape.low .ls-center{grid-column:2;grid-row:2;}
+  #recordLandscape.low #lsColB,#recordLandscape.low #lsInfoB{grid-column:3;grid-row:2;}
   /* 真ん中：ローテ → 直近の記録 → 点の流れ → スパイクの表 */
   #recordLandscape.low .ls-center{grid-template-rows:auto auto minmax(0,1fr);}
   #recordLandscape.low .ls-more{display:flex;}
@@ -1067,6 +1070,10 @@ input[type="number"] {
   .ls-main{grid-template-columns:1fr 1.9fr 1fr;}
 }
 .ls-col{display:grid;gap:4px;min-height:0;overflow:hidden;}
+.ls-flow{display:none;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px 12px;height:58px;min-width:0;}
+.ls-flow .lab{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:900;color:var(--text-secondary);white-space:nowrap;}
+.ls-flow .lab .warn{color:#fff;background:var(--black);border-radius:999px;padding:0 8px;}
+.ls-flow svg{flex:1 1 auto;min-width:0;height:48px;display:block;}
 .ls-more{display:none;flex-direction:column;gap:8px;min-height:0;overflow:hidden;}
 .ls-more .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:0;}
 .ls-more .ih{font-size:12px;font-weight:900;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:8px;}
@@ -1734,6 +1741,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       </div>
     </div>
     <div class="ls-main">
+      <div class="ls-flow" id="lsFlow"></div>
       <div class="ls-info" id="lsInfoA"></div>
       <div class="ls-info" id="lsInfoB"></div>
       <div class="ls-col" id="lsColA"></div>
@@ -3498,14 +3506,16 @@ function renderLsMore(){
   const ys = [0];
   pts.forEach(r => { const us = POINT_TYPES[r.type].side === 'us'; d += us ? 1 : -1; ys.push(d); maxD = Math.max(maxD, Math.abs(d));
     const side = us ? 'us' : 'them'; run = side === runSide ? run + 1 : 1; runSide = side; best[side] = Math.max(best[side], run); });
-  const W = 100, H = 40, n = Math.max(10, ys.length - 1), sx = i => (i / n) * W, sy = v => H / 2 - (v / maxD) * (H / 2 - 3);
+  const W = 300, H = 40, n = Math.max(30, ys.length - 1), sx = i => (i / n) * W, sy = v => H / 2 - (v / maxD) * (H / 2 - 3);
   const line = ys.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const dotsSvg = pts.map((r, i) => `<ellipse cx="${sx(i + 1).toFixed(1)}" cy="${sy(ys[i + 1]).toFixed(1)}" rx=".8" ry="1.15" fill="${POINT_TYPES[r.type].side === 'us' ? 'var(--blue)' : 'var(--yellow)'}" stroke="var(--black)" stroke-width=".2"/>`).join('');
+  const dotsSvg = pts.map((r, i) => `<ellipse cx="${sx(i + 1).toFixed(1)}" cy="${sy(ys[i + 1]).toFixed(1)}" rx="1" ry="2.4" fill="${POINT_TYPES[r.type].side === 'us' ? 'var(--blue)' : 'var(--yellow)'}" stroke="var(--black)" stroke-width=".2"/>`).join('');
   const now = runSide && run >= 2 ? `${runSide === 'us' ? '自チーム' : '相手'} ${run}連続` : '';
   const warn = runSide === 'them' && run >= 3;
-  const flow = `<div class="box flow"><div class="ih"><span>点の流れ（このセット）</span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : ''}<span>最大連続 自${best.us}・相手${best.them}</span></div>
+  const flowEl = document.getElementById('lsFlow');
+  if (flowEl) flowEl.innerHTML = `<div class="lab"><span>点の流れ（このセット）</span><span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : '　'}</span><span>最大連続 自${best.us}・相手${best.them}</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="var(--line)" stroke-width=".4"/>
-      <polyline points="${line}" fill="none" stroke="var(--black)" stroke-width=".7" vector-effect="non-scaling-stroke"/>${dotsSvg}</svg></div>`;
+      <polyline points="${line}" fill="none" stroke="var(--black)" stroke-width=".7" vector-effect="non-scaling-stroke"/>${dotsSvg}</svg>`;
+  const flow = '';
   // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
   const rs = state.currentRallies || [];
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
