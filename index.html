@@ -1049,7 +1049,12 @@ input[type="number"] {
   #recordLandscape.low.scoreLeft #lsInfoA,#recordLandscape.low:not(.scoreLeft) #lsInfoB{height:calc(55% - 10px);}
   /* 直近の記録は左上へ移したので、真ん中には出さない（詳細モードのときは1本目などを出すので残す） */
   #recordLandscape.low.nodetail .ls-center > .ls-detail{display:none;}
-  #recordLandscape.low.nodetail .ls-center{grid-template-rows:auto minmax(0,1fr);}
+  #recordLandscape.low.nodetail .ls-center{grid-template-rows:minmax(0,1fr) auto;}
+  #recordLandscape.low.nodetail .ls-center > .ls-rot{grid-template-rows:1fr 1fr;min-height:0;}
+  #recordLandscape.low.nodetail .ls-center > .ls-rot div{display:flex;flex-direction:column;justify-content:center;font-size:20px;font-weight:900;}
+  #recordLandscape.low.nodetail .ls-center > .ls-rot div b{font-size:12px;}
+  #recordLandscape.low.nodetail .ls-center > .ls-more .tos{flex:0 0 auto;}
+  #recordLandscape .ls-more .tos .two.three svg{width:100%;height:auto;flex:0 0 auto;}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
   #recordLandscape .ls-main .ls-flow{height:58px;padding:4px 12px;}
@@ -1110,7 +1115,9 @@ input[type="number"] {
 .ls-more .tosel button{flex:1 1 0;font:inherit;font-size:11px;font-weight:900;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 6px;cursor:pointer;}
 .ls-more .tosel button.on{background:var(--black);color:#fff;border-color:var(--black);}
 .ls-more .tos .two{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.ls-more .tos .two.three{grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.ls-more .tos .two.three{grid-template-columns:1fr 1fr 1fr;gap:3px;}
+.ls-more .tos{padding:6px 4px;}
+
 .ls-more .tos .lab small{font-weight:800;margin-left:2px;}
 .ls-more .tos .lab.serve{background:var(--floor);} .ls-more .tos .lab.rot{background:var(--black);color:#fff;}
 .ls-more .tos .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -3605,10 +3612,12 @@ function renderLsMore(){
   const rc = {}; oppServes(base).forEach(r => { if (r.serve.recv) rc[r.serve.recv] = (rc[r.serve.recv] || 0) + 1; });
   const rcTxt = Object.keys(rc).sort((a, b) => rc[b] - rc[a]).slice(0, 3).map(n => `${escapeHtml(statName(n))}${rc[n]}`).join(' ');
   const fig = (cls, title, sub, inner, foot) => `<div><div class="lab ${cls}">${title}<small>${sub}</small></div>${courtSvgFrame('v', inner, '')}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
+  courtPadsTight = true;
   const sel = `<div class="tosel"><button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">①② 試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">①② このセット</button></div>`;
   const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
     <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>
     <div class="tonote">①相手に決められたスパイク　②相手のサーブ（灰の線・◯＝被エース）　③このセットのいまのローテの①＋②</div></div>`;
+  courtPadsTight = false;
   el.innerHTML = flow + sp;
 }
 
@@ -5300,7 +5309,8 @@ function courtBadge(r){
 // 表示の向きは3通り: 'v'＝縦持ち（相手が上・自分が下）／'hl'＝横持ちで自コートが左／'hr'＝自コートが右
 //   横持ちは「ベンチに座って見た向き」＝画面の下がベンチ側。自コートの左右は state.courtSide（セットごとに入れ替わる）
 const COURT_PAD_X = 3, COURT_PAD_Y = 2;   // 縦持ち・集計の点図
-function padsFor(o){ return o === 'v' ? { px: COURT_PAD_X, py: COURT_PAD_Y } : { px: 3, py: 1.2 }; }  // 横持ちは上下を詰めてコートを大きく
+let courtPadsTight = false;   // 記録画面の小さいTO図：余白をぎりぎりまで削ってコートを大きく（2026-12-02 本人「幅ギリギリでいいからパンパンに」）
+function padsFor(o){ if (courtPadsTight && o === 'v') return { px: 2.1, py: 0.35 }; return o === 'v' ? { px: COURT_PAD_X, py: COURT_PAD_Y } : { px: 3, py: 1.2 }; }  // 横持ちは上下を詰めてコートを大きく
 // side:'them'＝相手の球（打点は相手側・落下点は自側）／side:'us'＝自チームの決定球（打点は自側・落下点は相手側）
 const COURT_TYPES = {
   'them_kill':   { side:'them', from:'どこから打たれたか', to:'どこに落ちたか', power:true,  cls:'spike' },
@@ -5381,7 +5391,7 @@ function courtSvgFrame(o, inner, id){
   }
   g += text(4.5, 4.5, '自', 'ct-lab-svg') + text(13.5, 4.5, '相手', 'ct-lab-svg');
   if (o !== 'v') g += `<text x="${f(sz.w/2)}" y="${f(sz.h-0.18)}" class="ct-bench" style="font-size:.5px;">▼ ベンチ側</text>`;
-  else g += `<text x="${f(sz.w/2)}" y="${f(sz.h-0.55)}" class="ct-bench">▼ 自エンドライン</text>`;
+  else if (!courtPadsTight) g += `<text x="${f(sz.w/2)}" y="${f(sz.h-0.55)}" class="ct-bench">▼ 自エンドライン</text>`;
   return `<svg id="${id}" viewBox="0 0 ${sz.w} ${sz.h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${g}${inner}</svg>`;
 }
 
