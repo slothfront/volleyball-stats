@@ -1038,7 +1038,7 @@ input[type="number"] {
 .ls-undo{background:var(--paper);}
 .ls-menu{padding:6px 13px;font-size:16px;}
 
-.ls-main{display:grid;grid-template-columns:1fr 0.9fr 1fr;gap:5px;min-height:0;overflow:hidden;}
+.ls-main{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;min-height:0;overflow:hidden;}   /* スマホ：ボタンの列を少し細く・真ん中（TO図）を広く（2026-12-03 本人） */
 /* 画面が大きいほど中央（親指が届かない帯）を広げ、ボタンを外側に寄せる */
 @media (orientation:landscape) and (min-height:561px) and (pointer:coarse){
   .ls-main{grid-template-columns:1fr 1.35fr 1fr;gap:10px;}
@@ -1120,7 +1120,8 @@ input[type="number"] {
 
 .ls-more .tos .lab small{font-weight:800;margin-left:2px;}
 .ls-more .tos .lab.serve{background:var(--floor);} .ls-more .tos .lab.rot{background:var(--black);color:#fff;}
-.ls-more .tos .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ls-more .tos .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;line-height:1.4;}
+.ls-more .tos .two > div > svg{min-height:0;flex:1 1 0;}
 .ls-more .tonote{font-size:10px;color:var(--text-tertiary);text-align:center;}
 @media (orientation:landscape) and (max-height:560px){ #recordLandscape .ls-more .tos .foot, #recordLandscape .ls-more .tonote{display:none;} }
 .ls-more .tos .foot{font-size:10px;font-weight:800;color:var(--text-secondary);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -3599,14 +3600,16 @@ function renderLsMore(){
   const base = bySet ? (state.currentRallies || []) : getAllRallies();
   const isLostSpike = r => { const t = effectiveType(r); return (t === 'them_kill' || t === 'them_direct') && r.court && r.court.from && r.court.to; };
   const isAce = r => effectiveType(r) === 'them_ace';
-  const oppServes = list => list.filter(r => r.serve && r.serve.side === 'them' && r.serve.from && r.serve.to);
+  const serveOf = r => (r.serve && r.serve.side === 'them' && r.serve.from && r.serve.to) ? r.serve
+    : (effectiveType(r) === 'them_ace' && r.court && r.court.from && r.court.to ? { side: 'them', from: r.court.from, to: r.court.to, recv: r.type === 'us_recv_err' ? r.player : ((r.court.react || []).length === 1 ? r.court.react[0] : '') } : null);
+  const oppServes = list => list.filter(serveOf).map(r => Object.assign({}, r, { serve: serveOf(r) }));
   const spikeSvg = list => courtLinesSvg(list.filter(isLostSpike), false, 'v');
   const serveSvg = list => { const sv = oppServes(list); const P = (X, Y) => courtToSvg('v', X, Y), f = v => Math.round(v * 100) / 100;
     let g = courtLinesSvg(sv.map(r => ({ court: { from: r.serve.from, to: r.serve.to, power: null } })), false, 'v');
     sv.filter(isAce).forEach(r => { const b = P(r.serve.to.x, r.serve.to.y); g += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".62" fill="none" stroke="var(--black)" stroke-width=".16"/>`; });
     return g; };
   const nSpike = list => list.filter(r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct'; }).length;
-  const nAce = list => list.filter(isAce).length;
+  const nAce = list => oppServes(list).filter(isAce).length;
   const rotList = (state.currentRallies || []).filter(r => r.rotation === rotNow);
   // 捕った人（相手サーブ）：多い順に3人
   const rc = {}; oppServes(base).forEach(r => { if (r.serve.recv) rc[r.serve.recv] = (rc[r.serve.recv] || 0) + 1; });
@@ -3615,7 +3618,7 @@ function renderLsMore(){
   courtPadsTight = true;
   const sel = `<div class="tosel"><button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">①② 試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">①② このセット</button></div>`;
   const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
-    <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>
+    <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・うち被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>
     <div class="tonote">①相手に決められたスパイク　②相手のサーブ（灰の線・◯＝被エース）　③このセットのいまのローテの①＋②</div></div>`;
   courtPadsTight = false;
   el.innerHTML = flow + sp;
