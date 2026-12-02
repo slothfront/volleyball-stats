@@ -1034,6 +1034,18 @@ input[type="number"] {
   color:var(--text-secondary);overflow:hidden;}
 .ls-meta b{color:var(--black);}
 .ls-top-btns{display:flex;gap:5px;flex:0 0 auto;}
+.ls-recent{display:none;}
+@media (orientation:landscape) and (max-height:560px){
+  /* 直近を上の帯へ移したので、真ん中はTO図だけ（詳細モードのときは1本目などが上に出る） */
+  #recordLandscape .ls-center > .ls-more{grid-row:-2 / -1;}
+  #recordLandscape .ls-meta{flex:0 0 auto;}
+  .ls-recent{display:flex;flex-direction:column;justify-content:center;flex:1 1 0;min-width:0;gap:1px;
+    border-left:1px solid #4A6FD6;padding-left:10px;align-self:stretch;}
+  .ls-recent .rr{font-size:11px;font-weight:600;line-height:1.3;color:#C9D6F7;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;cursor:pointer;}
+  .ls-recent .rr.new{color:#fff;font-weight:800;font-size:12px;}
+  .ls-recent .rr b{font-family:var(--f-num);font-weight:800;color:inherit;margin-right:2px;}
+}
 .ls-undo,.ls-menu{font-family:inherit;font-weight:900;border:0;border-radius:var(--r);background:var(--paper);color:var(--black);padding:6px 14px;font-size:15px;cursor:pointer;}
 .ls-undo{background:var(--paper);}
 .ls-menu{padding:6px 13px;font-size:16px;}
@@ -1780,6 +1792,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <div class="kc-mark"><span class="kc-ball" aria-hidden="true"></span><span>KCVC</span></div>
       <div class="ls-score"><b id="lsScoreUs">0</b><i>-</i><b id="lsScoreThem">0</b></div>
       <div class="ls-meta" onclick="openServerModal()"><span id="lsMeta"></span></div>
+      <div class="ls-recent" id="lsRecent"></div>
       <div class="ls-top-btns">
         <button class="ls-menu" onclick="openToView()">TO図</button>
         <button class="ls-undo" onclick="undoLast()">↶ 戻す</button>
@@ -3680,12 +3693,23 @@ function lsChanceHtml(){
     (pendingExchange.length ? `<button class="clr" onclick="clearExchanges()">消</button>` : '') + `</div>`;
 }
 
+// 上の青い帯の「直近3本」（スマホの横持ち。押すとその記録を直す。iPadは左の「直近の記録」があるので出さない）
+function renderLsRecent(){
+  const el = document.getElementById('lsRecent'); if (!el) return;
+  const all = state.currentRallies || [];
+  const recent = all.filter(r => r.type !== 'timeout').slice(-3).reverse();
+  el.innerHTML = recent.length
+    ? recent.map((r, i) => `<div class="rr${i ? '' : ' new'}" onclick="openFixModal(${all.indexOf(r)})"><b>${r.scoreUsAfter}-${r.scoreThemAfter}</b> ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</div>`).join('')
+    : '<div class="rr">まだ記録なし</div>';
+}
+
 function renderLsDetail(){
   const a = document.getElementById('lsStripA');
   const b = document.getElementById('lsStripB');
   if (a) a.innerHTML = lsFirstBallHtml();
   if (b) b.innerHTML = lsChanceHtml();
 
+  renderLsRecent();
   // 中央は読み取り専用（親指が届かない帯にはボタンを置かない）
   const el = document.getElementById('lsDetail');
   if (!el) return;
@@ -3693,11 +3717,11 @@ function renderLsDetail(){
     // 詳細モードOFF: 直近3本を見せる（押し間違いに気づけるように）
     const phone = window.innerHeight < 561;   // スマホの横持ち：TO図に高さを回す
     const recent = (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(phone ? -2 : -3).reverse();
-    if (phone) {   // スマホ：直近の1本だけを1行で（押すと直せる）
-      const r = recent[0];
-      el.innerHTML = `<div class="r" style="cursor:pointer;white-space:nowrap;overflow:hidden;" ${r ? `onclick="openFixModal(${state.currentRallies.indexOf(r)})"` : ''}><span class="k">直近</span><span class="v" style="font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;">${r ? `${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}` : 'まだ記録なし'}</span><span class="v" style="font-size:9px;color:var(--text-tertiary);">押すと直す</span></div>`;
+    if (phone) {   // スマホ：直近は上の青い帯へ（2026-12-02 本人「上の青い帯も使えないかな 直近2,3行」）
+      el.innerHTML = ''; el.style.display = 'none';
       return;
     }
+    el.style.display = '';
     el.innerHTML = `<div class="r"><span class="k">直近の記録</span><span class="v" style="font-size:9px;color:var(--text-tertiary);">押すと直せる</span></div>` +
       (recent.length ? recent.map(r => `<div class="r" style="cursor:pointer;" onclick="openFixModal(${state.currentRallies.indexOf(r)})"><span class="v" style="font-size:11px;font-weight:700;">` +
         `${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</span></div>`).join('')
