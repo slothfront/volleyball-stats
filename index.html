@@ -1134,6 +1134,11 @@ input[type="number"] {
 .fixbar .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .fixbar button{flex:0 0 auto;font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 12px;background:#fff;color:var(--black,#111);cursor:pointer;}
 .fixbar button.sub{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);}
+.sv-last{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);min-height:0;}
+.sv-last:empty{display:none;}
+.sv-last .k{font-weight:800;color:var(--text-tertiary);}
+.sv-last .v{font-weight:800;color:var(--black);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.sv-last button{flex:0 0 auto;font:inherit;font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;cursor:pointer;}
 .fix-sec{font-size:12px;font-weight:800;color:var(--text-secondary);margin:12px 0 6px;}
 .fix-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
 .fix-grid button{font:inherit;font-size:13px;font-weight:800;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;}
@@ -1816,6 +1821,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <div class="ct-head-actions" id="svActions"></div>
       <button class="ct-flip" onclick="flipCourtSide()" title="自コートの左右を入れ替え">⇄ 左右</button>
     </div>
+    <div class="sv-last" id="svLast"></div>
     <div class="ct-body">
       <div class="ct-side" id="svLeft"></div>
       <div class="ct-svgwrap" id="svSvgWrap"></div>
@@ -5410,6 +5416,8 @@ function ctConfirm(){
 let fixTimer = null, fixIdx = null, fixBarNow = null;
 function showFixBar(msg, actions){
   const el = document.getElementById('fixBar'); if (!el) return;
+  const svOpen = document.getElementById('modal-serve').classList.contains('active');
+  if (svOpen) { el.classList.remove('show'); fixBarNow = null; renderServeModal(); return; }   // サーブ図の中では「直前の記録」の行に出す（重ねない）
   fixBarNow = { msg, actions: actions || [], at: Date.now() };
   el.innerHTML = `<span class="msg">${escapeHtml(msg)}</span>` + (actions || []).map(a => `<button class="${a.sub ? 'sub' : ''}" onclick="hideFixBar();${a.on}">${escapeHtml(a.t)}</button>`).join('');
   el.classList.add('show');
@@ -5523,6 +5531,7 @@ function openServeModal(){
   const memo = (state.serveFromMemo || {})[serveMemoKey()];
   if (!sv.from && memo) { sv.from = { X: memo.x, Y: memo.y }; sv.pre = true; }
   serveAskedFor = serveKey();
+  hideFixBar();   // 帯は消して、サーブ図の「直前の記録」の行に出す（左上がごちゃつかないように。2026-12-02 本人）
   renderServeModal();
   document.getElementById('modal-serve').classList.add('active');
 }
@@ -5547,6 +5556,10 @@ function renderServeModal(){
     ? `<span class="ct-lab">捕った選手</span>` + defenseCandidates().map(p => `<button class="ct-chip ${sv.recv===p.name?'sel':''}" onclick="svPickRecv('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
       `<button class="ct-chip none" onclick="svPickRecv(null)">選ばない</button>` : '';
   const acts = `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button><button class="btn outline" onclick="svFlipSide()" title="サーブ権がずれていたとき">${us ? '相手のサーブ' : '自チームのサーブ'}だった</button>`;
+  const li = lastPointIndex(), lr = li >= 0 ? state.currentRallies[li] : null;
+  document.getElementById('svLast').innerHTML = lr
+    ? `<span class="k">直前</span><span class="v">${lr.scoreUsAfter}-${lr.scoreThemAfter} ${escapeHtml(lr.typeLabel)}${lr.player ? ' ' + escapeHtml(lr.player) : ''}${lr.zone ? ' Z' + lr.zone : ''}${escapeHtml(courtBadge(lr))}</span><button onclick="openFixModal()">直す</button><button onclick="undoLast(true)">↶ 取り消す</button>`
+    : '';
   const L = document.getElementById('svLeft'), R = document.getElementById('svRight'), PN = document.getElementById('svPanel'), HA = document.getElementById('svActions');
   if (isLandscapeMode()) { HA.innerHTML = acts; L.innerHTML = ''; R.innerHTML = recv; PN.innerHTML = ''; }
   else { HA.innerHTML = ''; L.innerHTML = ''; R.innerHTML = ''; PN.innerHTML = (recv ? `<div class="ct-row">${recv}</div>` : '') + `<div class="ct-actions">${acts}</div>`; }
@@ -5598,10 +5611,7 @@ function svFlipSide(){
 }
 // サーブを飛ばしたあとでも入れ直せるように、帯に出す
 function svSkipped(){
-  // 記録の直後（「直す」が出ている間）なら、その帯に「サーブを入れ直す」を足す（「直す」を消さない）
-  const b = fixBarNow, el = document.getElementById('fixBar');
-  if (b && el && el.classList.contains('show') && b.actions.some(a => a.t === '直す')) { showFixBar(b.msg, [...b.actions, { t: 'サーブ', on: 'openServeModal()', sub: true }]); return; }
-  showFixBar('サーブを飛ばしました', [{ t: '入れ直す', on: 'openServeModal()' }]);
+  showFixBar('サーブを飛ばしました', lastPointIndex() >= 0 ? [{ t: '入れ直す', on: 'openServeModal()' }, { t: '直前を直す', on: 'openFixModal()', sub: true }] : [{ t: '入れ直す', on: 'openServeModal()' }]);
 }
 
 // サーブのコースを記録する／しない（⋯メニュー・セットアップ）
