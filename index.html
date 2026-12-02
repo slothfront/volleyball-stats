@@ -1080,6 +1080,10 @@ input[type="number"] {
 #recordLandscape #lsColB,#recordLandscape #lsInfoB{grid-column:3;grid-row:2;}
 #recordLandscape .ls-more{display:flex;}
 #recordLandscape .ls-center::after{display:none;}
+#recordLandscape .ls-center > .ls-rot{display:none;}
+.ls-rot-side{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:3px;min-height:0;}
+.ls-rot-side .net{grid-column:1 / -1;height:12px;border-bottom:3px solid var(--black);font-size:9px;font-weight:900;text-align:center;color:var(--text-tertiary);line-height:10px;background:none!important;padding:0!important;}
+.ls-rot-side div{display:flex;flex-direction:column;justify-content:center;font-weight:900;min-height:0;}
 /* スマホの横持ち：TO図の見出しを省いて図を大きく */
 @media (orientation:landscape) and (max-height:560px){
   #recordLandscape .ls-more .tos{padding:3px 4px;gap:2px;}
@@ -3396,18 +3400,21 @@ function isLandscapeMode(){
 
 // 左＝得点 / 右＝失点。R8戦の実測頻度（相手ミス35・ディグミス23・スパイク決定25…）で大きさを決める
 // 得点列: 上から 相手ミス（横いっぱい1行）／決定2／エース・ブロック／継続グループ（拾われた2・ブロックタッチ・ディグ↑）＝5行
+// 得点側も3列（2026-12-02 本人「左のボタンも3列にして左上のスペース空けてそこにローテーションの図」）。上の2行はローテの図、下の3行がボタン
+const LS_SCORE_COLS = 3;
 function lsScoreBtns(){
   const deep = (state.courtLevel|0) >= 1;
   return [
-    { type:'them_err',      t:'相手ミス',       s:'タップだけ', cls:'us',    hot:true, span:2 },   // 2行分は大きすぎた（本人「相手ミスボタンがでかい」2026-12-01）→横いっぱい1行
+    { type:'__rot' },
+    { type:'them_err',      t:'相手ミス',       s:'タップだけ', cls:'us',    hot:true },
     { type:'us_kill',       t:'スパイク決定',   s:'強打・選手+ゾーン', cls:'us', deepS:'強打・選手＋点', power:'hard' },
-    { type:'us_kill',       t:'軟打決定',       s:'フェイント・プッシュ・ロール', cls:'us', power:'soft' },
+    { type:'us_kill',       t:'軟打決定',       s:'フェイント・ロール', cls:'us', power:'soft' },
     { type:'us_ace',        t:'エース',         s:'ゾーン',     cls:'us', deepS:'点で記録' },
-    { type:'us_block',      t:'ブロック決定',   s:'選手',       cls:'us' },
+    { type:'us_block',      t:'ブロック決定',   s:'選手',       cls:'us', span: deep ? 1 : 2 },
+    ...(deep ? [{ type:'block_touch', t:'ブロックタッチ', s:'つながれた', cls:'ghost' }] : []),
     { type:'spike_attempt', t:'強打 拾われた',  s:'点なし',     cls:'ghost', power:'hard' },
     { type:'spike_attempt', t:'軟打 拾われた',  s:'点なし',     cls:'ghost', power:'soft' },
-    { type:'block_touch',   t:'ブロックタッチ', s:'つながれた・点なし', cls:'ghost', span: deep ? 1 : 2 },
-    ...(deep ? [{ type:'dig_attempt', t:'ディグ↑', s:'上げた・点なし', cls:'ghost' }] : []),
+    ...(deep ? [{ type:'dig_attempt', t:'ディグ↑', s:'上げた', cls:'ghost' }] : [{ type:'block_touch', t:'ブロックタッチ', s:'つながれた', cls:'ghost' }]),
   ];
 }
 // 失点側は「その他」に隠さず全部を表に出す。高さを削らないよう3列で並べる（本人「3列にしたい」2026-11-23〜）
@@ -3433,7 +3440,16 @@ function lsLoseBtns(){
 // 縦持ち側などから開く「その他」モーダルの中身（横持ちの失点列では全部を表に出した）
 const LS_OTHER_BTNS = ['us_serve_err','us_cover_err','us_toss_err','us_return_err','us_other_err','us_violation'];
 
+function lsRotHtml(){
+  return `<div class="ls-rot ls-rot-side" id="lsRotSide" style="grid-column:1 / -1;grid-row:span 2;">` +
+    `<div class="net">ネット</div>` + [4,3,2,5,6,1].map(pos => {
+      const idx = state.startingLineup[(pos - 1 + state.rotationIndex) % 6];
+      const p = idx !== null && idx !== undefined ? state.players[idx] : null;
+      return `<div class="${pos===1?'srv':''}" onclick="openSubModal(${pos})"><b>P${pos}${pos===1?'★':''}</b>${escapeHtml(p ? (p.short || p.name) : '-')}</div>`;
+    }).join('') + `</div>`;
+}
 function lsBtnHtml(b){
+  if (b.type === '__rot') return lsRotHtml();
   const disabled = ((b.type === 'us_ace' || b.type === 'us_serve_err') && state.serving !== 'us') ||
                    ((b.type === 'them_ace' || b.type === 'us_recv_err') && state.serving === 'us');
   const onclick = b.type === '__other' ? 'openOtherModal()' : (b.type === '__timeout' ? 'recordTimeout()' : `recordPoint('${b.type}'${b.power ? `,'${b.power}'` : ''})`);
@@ -3463,9 +3479,9 @@ function renderLandscape(){
   const A = state.swapSides ? LS_LOSE_BTNS : LS_SCORE_BTNS;
   const B = state.swapSides ? LS_SCORE_BTNS : LS_LOSE_BTNS;
   // 占有セル数から必要な行数を出す（得点側は2列・失点側は3列）
-  const colsA = state.swapSides ? LS_LOSE_COLS : 2;
-  const colsB = state.swapSides ? 2 : LS_LOSE_COLS;
-  const rowsOf = (list, cols) => Math.ceil(list.reduce((n,b) => n + (b.span||1) * (b.rspan||1), 0) / cols);
+  const colsA = state.swapSides ? LS_LOSE_COLS : LS_SCORE_COLS;
+  const colsB = state.swapSides ? LS_SCORE_COLS : LS_LOSE_COLS;
+  const rowsOf = (list, cols) => Math.ceil(list.reduce((n,b) => n + (b.type === '__rot' ? cols * 2 : (b.span||1) * (b.rspan||1)), 0) / cols);
   const colStyle = (n, cols) => `grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${n},minmax(0,1fr));`;
   const colA = document.getElementById('lsColA');
   const colB = document.getElementById('lsColB');
@@ -3516,7 +3532,7 @@ function renderLsInfo(){
 }
 function setToMini(v){ state.toMini = v; if (state.matchId) saveMatch(); renderLsMore(); }
 // 真ん中のTO図を押すと、同じ範囲で大きいTO図を開く
-function openToFromMini(){ if (state.toMini === 'rot') { toScope = 'set'; toRot = (state.rotationIndex % 6) + 1; } else { toScope = 'all'; toRot = 'all'; } openToView(); }
+function openToFromMini(){ if (state.toMini === 'rot') { toScope = 'set'; toRot = (state.rotationIndex % 6) + 1; } else if (state.toMini === 'set') { toScope = 'set'; toRot = 'all'; } else { toScope = 'all'; toRot = 'all'; } openToView(); }
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
 function renderLsMore(){
   const el = document.getElementById('lsMore'); if (!el) return;
@@ -3548,14 +3564,14 @@ function renderLsMore(){
   const flow = '';
   // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
   // 全部＝試合全体／いまのローテ＝このセットで、いま回っているローテのときの記録（セットでメンバーが変わることがあるため。2026-12-02 本人）
-  const rotNow = (state.rotationIndex % 6) + 1, byRot = state.toMini === 'rot';
-  const rs = byRot ? (state.currentRallies || []).filter(r => r.rotation === rotNow) : getAllRallies();
+  const rotNow = (state.rotationIndex % 6) + 1, byRot = state.toMini === 'rot', bySet = state.toMini === 'set';
+  const rs = byRot ? (state.currentRallies || []).filter(r => r.rotation === rotNow) : (bySet ? (state.currentRallies || []) : getAllRallies());
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lostR = rs.filter(lostT), killR = rs.filter(r => r.type === 'us_kill');
   const withC = list => list.filter(r => r.court && r.court.from && r.court.to);
   const chart = (list, mine) => courtSvgFrame('v', courtLinesSvg(withC(list), mine, 'v'), '');
-  const sel = `<div class="tosel"><button class="${byRot ? '' : 'on'}" onclick="event.stopPropagation();setToMini('all')">全部</button><button class="${byRot ? 'on' : ''}" onclick="event.stopPropagation();setToMini('rot')">いまのR${rotNow}</button></div>`;
-  const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（${byRot ? `このセットのR${rotNow}` : '試合全体'}）</span><span>押すと大きく</span></div>${sel}
+  const sel = `<div class="tosel"><button class="${!byRot && !bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">このセット</button><button class="${byRot ? 'on' : ''}" onclick="event.stopPropagation();setToMini('rot')">いまのR${rotNow}</button></div>`;
+  const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（${byRot ? `このセットのR${rotNow}` : bySet ? 'このセット' : '試合全体'}）</span><span>押すと大きく</span></div>${sel}
     <div class="two"><div><div class="lab them">決められた位置 ${lostR.length}</div>${chart(lostR, false)}</div><div><div class="lab us">決めた位置 ${killR.length}</div>${chart(killR, true)}</div></div></div>`;
   el.innerHTML = flow + sp;
 }
