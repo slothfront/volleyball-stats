@@ -1051,9 +1051,10 @@ input[type="number"] {
 
   #recordLandscape{padding:8px 10px 10px;gap:8px;}
   .ls-col{gap:8px;}
-  .ls-btn .t{font-size:clamp(15px,2.6vh,26px);}
+  #recordLandscape .ls-btn .t{font-size:clamp(11px,1.2vw,16px);letter-spacing:0;line-height:1.15;white-space:nowrap;}
   .ls-btn .s{font-size:12px;}
-  .ls-btn.hot .t{font-size:clamp(20px,3.6vh,34px);}
+  #recordLandscape .ls-btn.hot .t{font-size:clamp(13px,1.45vw,19px);letter-spacing:0;}
+  #recordLandscape .ls-btn{letter-spacing:.02em;}
   .ls-score b{font-size:34px;padding:3px 11px;}
   .ls-meta{font-size:14px;}
   .ls-undo,.ls-menu{font-size:16px;padding:9px 18px;}
@@ -1081,9 +1082,10 @@ input[type="number"] {
 #recordLandscape .ls-more{display:flex;}
 #recordLandscape .ls-center::after{display:none;}
 #recordLandscape .ls-center > .ls-rot{display:none;}
-.ls-rot-side{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:3px;min-height:0;}
+.ls-rot-side{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;min-height:0;border-top:3px solid var(--black);padding-top:2px;}   /* 上の太線＝ネット */
 .ls-rot-side .net{grid-column:1 / -1;height:12px;border-bottom:3px solid var(--black);font-size:9px;font-weight:900;text-align:center;color:var(--text-tertiary);line-height:10px;background:none!important;padding:0!important;}
-.ls-rot-side div{display:flex;flex-direction:column;justify-content:center;font-weight:900;min-height:0;}
+.ls-rot-side div{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;font-weight:900;min-height:0;padding:0 2px!important;font-size:12px;white-space:nowrap;overflow:hidden;}
+.ls-rot-side div b{display:inline!important;font-size:9px!important;}
 /* スマホの横持ち：TO図の見出しを省いて図を大きく */
 @media (orientation:landscape) and (max-height:560px){
   #recordLandscape .ls-more .tos{padding:3px 4px;gap:2px;}
@@ -3400,7 +3402,7 @@ function isLandscapeMode(){
 
 // 左＝得点 / 右＝失点。R8戦の実測頻度（相手ミス35・ディグミス23・スパイク決定25…）で大きさを決める
 // 得点列: 上から 相手ミス（横いっぱい1行）／決定2／エース・ブロック／継続グループ（拾われた2・ブロックタッチ・ディグ↑）＝5行
-// 得点側も3列（2026-12-02 本人「左のボタンも3列にして左上のスペース空けてそこにローテーションの図」）。上の2行はローテの図、下の3行がボタン
+// 得点側も3列（2026-12-02 本人「左のボタンも3列にして左上のスペース空けてそこにローテーションの図」「右は3列4段、左は3列3段」）。いちばん上の1段がローテの図、下の3段がボタン
 const LS_SCORE_COLS = 3;
 function lsScoreBtns(){
   const deep = (state.courtLevel|0) >= 1;
@@ -3423,7 +3425,7 @@ function lsLoseBtns(){
   // ディグミス・レシーブミスは無くした（2026-12-01 本人）。被スパイク／被エースで「触った人」を選ぶ＝1人ならその子のミス
   // 3列×5行: 被スパイク（最多・2列）＋被エース／被ダイレクト・個人ミス／…／タイム
   return [
-    { type:'them_kill',     t:'被スパイク',     s:'球質＋点＋触った人', cls:'them', hot:true, span:2 },
+    { type:'them_kill',     t:'被スパイク',     s:'球質＋点＋触った人', cls:'them', hot:true },   // 3列×4段（2026-12-02 本人）
     { type:'them_ace',      t:'被エース',       s:'点＋捕った人', cls:'them' },
     { type:'them_direct',   t:'被ダイレクト',   s:'返球を打たれた', cls:'them' },
     { type:'us_spike_err',  t:'スパイクミス',   s:'選手',       cls:'err' },
@@ -3434,15 +3436,14 @@ function lsLoseBtns(){
     { type:'us_return_err', t:'返球ミス',       s:'選手',       cls:'err' },
     { type:'us_other_err',  t:'その他ミス',     s:'選手',       cls:'err' },
     { type:'us_violation',  t:'自反則',         s:'選手',       cls:'err' },
-    { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost', span:3 },
+    { type:'__timeout',     t:'タイム',         s:'自／相手',   cls:'ghost' },
   ];
 }
 // 縦持ち側などから開く「その他」モーダルの中身（横持ちの失点列では全部を表に出した）
 const LS_OTHER_BTNS = ['us_serve_err','us_cover_err','us_toss_err','us_return_err','us_other_err','us_violation'];
 
 function lsRotHtml(){
-  return `<div class="ls-rot ls-rot-side" id="lsRotSide" style="grid-column:1 / -1;grid-row:span 2;">` +
-    `<div class="net">ネット</div>` + [4,3,2,5,6,1].map(pos => {
+  return `<div class="ls-rot ls-rot-side" id="lsRotSide" style="grid-column:1 / -1;">` + [4,3,2,5,6,1].map(pos => {
       const idx = state.startingLineup[(pos - 1 + state.rotationIndex) % 6];
       const p = idx !== null && idx !== undefined ? state.players[idx] : null;
       return `<div class="${pos===1?'srv':''}" onclick="openSubModal(${pos})"><b>P${pos}${pos===1?'★':''}</b>${escapeHtml(p ? (p.short || p.name) : '-')}</div>`;
@@ -3481,7 +3482,7 @@ function renderLandscape(){
   // 占有セル数から必要な行数を出す（得点側は2列・失点側は3列）
   const colsA = state.swapSides ? LS_LOSE_COLS : LS_SCORE_COLS;
   const colsB = state.swapSides ? LS_SCORE_COLS : LS_LOSE_COLS;
-  const rowsOf = (list, cols) => Math.ceil(list.reduce((n,b) => n + (b.type === '__rot' ? cols * 2 : (b.span||1) * (b.rspan||1)), 0) / cols);
+  const rowsOf = (list, cols) => Math.ceil(list.reduce((n,b) => n + (b.type === '__rot' ? cols : (b.span||1) * (b.rspan||1)), 0) / cols);
   const colStyle = (n, cols) => `grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${n},minmax(0,1fr));`;
   const colA = document.getElementById('lsColA');
   const colB = document.getElementById('lsColB');
