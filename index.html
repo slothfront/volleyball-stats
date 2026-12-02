@@ -1803,8 +1803,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 
 <!-- ============ 記録を直す（選手・種類・取り消し） ============ -->
 <div class="modal-overlay" id="modal-fix">
-  <div class="modal" style="max-height:92vh;overflow-y:auto;">
-    <h3 id="fixTitle">記録を直す</h3>
+  <div class="modal" id="fixModalBox" style="max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;align-items:flex-start;gap:8px;"><h3 id="fixTitle" style="flex:1;margin:0;">記録を直す</h3><button class="btn secondary" style="flex:0 0 auto;padding:6px 14px;" onclick="closeFix()">閉じる</button></div>
     <div id="fixBody"></div>
     <button class="btn secondary large" style="margin-top:12px;" onclick="closeFix()">閉じる</button>
   </div>
@@ -5185,6 +5185,7 @@ function autoConfirmActive(){
 const TOUCH_WAIT_MS = 3000;   // 被スパイク・被エース: 点と球質がそろってから3秒、触った人が押されなければ「選ばずに確定」（実戦の試験で間に合わないラリーが出たため。2026-12-01 本人「A３秒で」）
 function maybeAutoConfirm(){
   if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; }
+  if (ct && ct.editIdx != null) return;   // 直すときは「確定」で決める
   if (ct && TOUCH_TYPES.has(ct.type) && state.autoConfirm !== false) {
     const ready = !!(ct.from && ct.to && (!SHOT3_TYPES.has(ct.type) || ct.shot));
     if (!ready) return;
@@ -5233,7 +5234,7 @@ function renderCourtModal(){
   const auto = autoConfirmActive();
   document.getElementById('ctStep').textContent =
     !ct.from ? `① ${spec.from} をタップ${SHOT3_TYPES.has(ct.type) ? '（球質は先でも後でも。必ず選ぶ）' : (auto && spec.power === true ? '（軟打・ブロック当たりなら先に押す）' : '')}`
-    : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (TOUCH_TYPES.has(ct.type) ? (state.autoConfirm !== false ? `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を押すと確定（いなければ「選ばずに確定」）` : `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を選んで確定（選ばなくてもよい）`) : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）')));
+    : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (TOUCH_TYPES.has(ct.type) ? (state.autoConfirm !== false && ct.editIdx == null ? `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を押すと確定（いなければ「選ばずに確定」）` : `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を選んで確定（選ばなくてもよい）`) : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）')));
   const P = (X,Y) => courtToSvg(o, X, Y);
   const f = v => Math.round(v*100)/100;
   let inner = '';
@@ -5290,7 +5291,7 @@ function renderCourtPanel(){
   // 「誰も動けず」は失点だけ。ディグミス・レシーブミスは触った人がいる記録なので出さない
   const allowNone = (needReact && !ct.needPlayer) || (touch && lvl >= 2);
   const shot3 = SHOT3_TYPES.has(ct.type);
-  const autoTouch = touch && state.autoConfirm !== false;
+  const autoTouch = touch && state.autoConfirm !== false && ct.editIdx == null;
   const ready = !!(ct.from && ct.to && (!ct.needPlayer || ct.player) && (!needReact || ct.react.size > 0 || ct.noReact) && (!shot3 || ct.shot));
   let who = '', power = '', react = '';
   if (ct.needPlayer) {
@@ -5380,17 +5381,19 @@ function ctToggleReact(name){
 function ctToggleNoReact(){ ct.noReact = !ct.noReact; if (ct.noReact) ct.react.clear(); renderCourtModal(); }
 // 被スパイク・被エースの「触った人」: 自動確定なら押した人で確定、そうでなければ選ぶだけ（複数可）
 function ctTouch(name){
-  if (state.autoConfirm !== false) {
+  if (state.autoConfirm !== false && ct.editIdx == null) {
     if (!(ct.from && ct.to) || (SHOT3_TYPES.has(ct.type) && !ct.shot)) { courtNotice(!ct.from || !ct.to ? '先に打点と落下点をタップしてください' : '先に球質を選んでください'); ct.react = new Set([name]); ct.noReact = false; renderCourtModal(); return; }
     ct.react = new Set([name]); ct.noReact = false; ctConfirm(); return;
   }
   ctToggleReact(name);
 }
 function ctReset(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } ct.from = null; ct.to = null; renderCourtModal(); }
-function ctCancel(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } ct = null; closeModal('modal-court'); pendingRecord = null; lsAwaiting = false; renderLsPlayers(); }
+function ctCancel(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } const ei = ct && ct.editIdx; ct = null; closeModal('modal-court'); pendingRecord = null; lsAwaiting = false; renderLsPlayers();
+  if (ei != null) { fixIdx = ei; renderFixModal(); document.getElementById('modal-fix').classList.add('active'); } }
 function ctConfirm(){
   if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; }
   if (!ct || !ct.from || !ct.to) return;
+  if (ct.editIdx != null) { applyCourtEdit(); return; }
   const lvl = state.courtLevel|0;
   if (ct.needPlayer) pendingRecord.player = ct.player || null;
   // 触った人が1人ならその人のミスとして記録（個人スタッツに載る）。2人以上・選ばない・誰も動けずは被スパイク失点／被エースのまま
@@ -5439,57 +5442,170 @@ const FIX_TYPES = [
   ['us_cover_err','カバーミス'],['us_toss_err','トスミス'],['us_return_err','返球ミス'],['us_other_err','その他ミス'],['us_violation','自反則'],['them_unk','失点（不明）'],
   ['spike_attempt','強打 拾われた','hard'],['spike_attempt','軟打 拾われた','soft'],['block_touch','ブロックタッチ'],['dig_attempt','ディグ↑'],
 ];
+// 直すのは「そこだけ」（2026-12-02 本人「一から全部打つのでなく該当箇所だけ直せるように」）:
+// 種類だけ／球質だけ／打った所・落ちた所だけ／サーブだけ／選手・触った人だけ。前の記録の種類を変えたり消したりしたら、あとの点数・サーブ権・ローテを計算し直す
+const TOUCH_BASE = { us_dig_err: 'them_kill', us_recv_err: 'them_ace' };
+const POWER_TYPES = { us_kill: ['hard','soft'], spike_attempt: ['hard','soft'], them_kill: ['hard','soft','block'], us_dig_err: ['hard','soft','block'], them_direct: ['hard','soft','block'] };
+const POWER_LABEL = { hard: '強打', soft: '軟打', block: 'ブロック当' };
+function rallyPower(r){ const c = r.court || {}; if (c.blockTouch || r.blockTouch) return 'block'; return c.power || r.power || null; }
+// このセットの点数・サーブ権・ローテを最初から数え直す（記録の並びはそのまま）
+function recomputeSetFromRallies(){
+  let us = 0, them = 0;
+  let serving = state.currentSet === 1 ? state.firstServe : (state.currentSetStartServe || state.firstServe), rot = 0;
+  for (const r of state.currentRallies) {
+    r.scoreUsBefore = us; r.scoreThemBefore = them;
+    const pt = POINT_TYPES[r.type];
+    if (r.type !== 'timeout' && pt) {
+      const was = r.servingSide;
+      r.servingSide = serving; r.rotation = rot + 1;
+      if (was !== serving) { const si = state.startingLineup[rot % 6]; r.server = serving === 'us' && si != null && state.players[si] ? state.players[si].name : ''; }
+      if (pt.side === 'us') { us++; if (serving === 'them') rot = (rot + 1) % 6; serving = 'us'; }
+      else if (pt.side === 'them') { them++; serving = 'them'; }
+    }
+    r.scoreUsAfter = us; r.scoreThemAfter = them;
+  }
+  state.scoreUs = us; state.scoreThem = them;
+  recomputeRotationFromRallies();
+}
 function openFixModal(idx){
   if (sv) { sv = null; closeModal('modal-serve'); serveAskedFor = null; }
   hideFixBar();
   const last = lastPointIndex();
   fixIdx = (idx == null || idx < 0) ? last : idx;
   const r = state.currentRallies[fixIdx];
-  if (!r) { showFixBar('直せる記録がありません', []); return; }
-  const isLast = fixIdx === state.currentRallies.length - 1 || fixIdx === last && state.currentRallies.slice(fixIdx + 1).every(x => x.type === 'timeout');
+  if (!r || r.type === 'timeout') { showFixBar('直せる記録がありません', []); return; }
+  renderFixModal();
+  document.getElementById('modal-fix').classList.add('active');
+  const box = document.getElementById('fixModalBox'); if (box) box.scrollTop = 0;
+}
+function renderFixModal(note){
+  const r = state.currentRallies[fixIdx]; if (!r) return;
   const pt = POINT_TYPES[r.type] || {};
-  document.getElementById('fixTitle').textContent = `記録を直す　${r.scoreUsAfter}-${r.scoreThemAfter} ${r.typeLabel}${r.player ? ' ' + r.player : ''}`;
-  let h = '';
-  // 選手（点は動かない）
-  const touch = ['them_kill','them_ace','us_dig_err','us_recv_err'].includes(r.type);
+  document.getElementById('fixTitle').textContent = `記録を直す　${r.scoreUsAfter}-${r.scoreThemAfter} ${r.typeLabel}${r.player ? ' ' + r.player : ''}${r.zone ? ' Z' + r.zone : ''}${courtBadge(r)}`;
+  let h = note ? `<p style="font-size:13px;font-weight:800;color:var(--blue);margin:4px 0 0;">${escapeHtml(note)}</p>` : '';
+  h += '<p style="font-size:11px;color:var(--text-tertiary);margin:2px 0 0;">直したいところだけ押す（ほかはそのまま）。終わったら「閉じる」</p>';
+  // 選手・触った人（点は動かない）
+  const touch = !!(TOUCH_BASE[r.type] || TOUCH_TYPES.has(r.type));
   if (pt.needPlayer || touch) {
     const cands = pt.liberoEligible || touch ? defenseCandidates() : sortByNumber(onCourtPlayers());
-    h += `<div class="fix-sec">${touch ? '触った人（選ぶとその子のミス・「なし」で被スパイク／被エース）' : '選手を変える（点はそのまま）'}</div><div class="fix-grid">` +
+    const need = pt.needPlayer && !r.player;
+    h += `<div class="fix-sec" ${need ? 'style="color:var(--blue)"' : ''}>${touch ? '触った人（選ぶとその子のミス・「なし」で被スパイク／被エース）' : (need ? '選手を選んでください' : '選手')}</div><div class="fix-grid">` +
       cands.map(p => `<button class="${r.player === p.name ? 'sel' : ''}" onclick="fixSetPlayer('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}</button>`).join('') +
       (touch ? `<button class="${!r.player ? 'sel' : ''}" onclick="fixSetPlayer('')">なし</button>` : `<button class="${r.player === UNKNOWN_PLAYER ? 'sel' : ''}" onclick="fixSetPlayer(UNKNOWN_PLAYER)">不明</button>`) + '</div>';
   }
-  if (isLast) {
-    h += `<div class="fix-sec">種類を変える（この記録を取り消して、選んだボタンで入れ直す）</div><div class="fix-grid">` +
-      FIX_TYPES.map(([t, l, pw]) => `<button class="${(POINT_TYPES[t] || {}).side === 'them' ? 'them' : ''} ${r.type === t && (!pw || r.power === pw) ? 'sel' : ''}" onclick="fixChangeType('${t}'${pw ? `,'${pw}'` : ''})">${escapeHtml(l)}</button>`).join('') + '</div>';
-    h += `<div class="fix-sec">この記録を消す</div><div class="fix-grid"><button onclick="closeFix();undoLast(true)">↶ 取り消す</button></div>`;
-  } else {
-    h += `<p style="font-size:12px;color:var(--text-tertiary);margin-top:10px;line-height:1.5;">種類を変える・消すのは最後の記録だけです（点の順番が変わるため）。前の記録の点が違うときは、⋯ の「調整」でスコアを合わせてください。</p>`;
+  // 球質だけ
+  const pws = POWER_TYPES[r.type];
+  if (pws) {
+    const cur = rallyPower(r);
+    h += `<div class="fix-sec">球質</div><div class="fix-grid">` + pws.map(k => `<button class="${cur === k ? 'sel' : ''}" onclick="fixSetPower('${k}')">${POWER_LABEL[k]}</button>`).join('') + '</div>';
   }
+  // 打った所・落ちた所だけ（コート図を今の点を置いたまま開く）／サーブだけ
+  const ctType = TOUCH_BASE[r.type] || r.type;
+  const canCourt = !!COURT_TYPES[ctType];
+  const canServe = pt.side && pt.side !== 'none';
+  if (canCourt || canServe) {
+    h += `<div class="fix-sec">場所</div><div class="fix-grid">` +
+      (canCourt ? `<button onclick="fixCourt()">${r.court ? '打った所・落ちた所を直す' : '打った所・落ちた所を入れる'}</button>` : '') +
+      (canServe ? `<button onclick="fixServe()">${r.serve ? 'サーブ（コース・捕った人）を直す' : 'サーブを入れる'}</button>` : '') + '</div>';
+  }
+  // 種類だけ（選手・場所・サーブはそのまま。点が入れかわる種類なら、あとの点数を数え直す）
+  h += `<div class="fix-sec">種類（ほかはそのまま）</div><div class="fix-grid">` +
+    FIX_TYPES.map(([t, l, pw]) => `<button class="${(POINT_TYPES[t] || {}).side === 'them' ? 'them' : ''} ${(r.type === t || TOUCH_BASE[r.type] === t) && (!pw || rallyPower(r) === pw) ? 'sel' : ''}" onclick="fixSetType('${t}'${pw ? `,'${pw}'` : ''})">${escapeHtml(l)}</button>`).join('') + '</div>';
+  h += `<div class="fix-sec">この記録を消す</div><div class="fix-grid"><button onclick="fixDelete()">消す</button></div>`;
   document.getElementById('fixBody').innerHTML = h;
-  document.getElementById('modal-fix').classList.add('active');
 }
 function closeFix(){ fixIdx = null; closeModal('modal-fix'); }
+function fixDone(msg){ saveMatch(); renderRecord(); renderFixModal(msg); }
 function fixSetPlayer(name){
   const r = state.currentRallies[fixIdx]; if (!r) return;
-  const toErr = { them_kill: 'us_dig_err', them_ace: 'us_recv_err' }, toLost = { us_dig_err: 'them_kill', us_recv_err: 'them_ace' };
+  const toErr = { them_kill: 'us_dig_err', them_ace: 'us_recv_err' };
   if (toErr[r.type] && name) { r.type = toErr[r.type]; }
-  else if (toLost[r.type] && !name) { r.type = toLost[r.type]; }
+  else if (TOUCH_BASE[r.type] && !name) { r.type = TOUCH_BASE[r.type]; }
   r.typeLabel = POINT_TYPES[r.type].label;
   r.player = name || '';
   if (r.court && COURT_TYPES[r.type] && COURT_TYPES[r.type].side === 'them') { r.court.react = name && name !== UNKNOWN_PLAYER ? [name] : []; r.court.noReact = false; }
   if (r.serve && (r.type === 'us_recv_err' || r.type === 'them_ace')) r.serve.recv = name || '';
-  saveMatch(); closeFix(); renderRecord();
-  showFixBar(`直しました: ${r.typeLabel}${r.player ? ' ' + r.player : ''}`, []);
+  fixDone(`直しました: ${r.player ? r.player : '選手なし'}`);
 }
-function fixChangeType(type, power){
-  const r = state.currentRallies[fixIdx]; closeFix();
-  if (!r) return;
-  const keep = { player: r.player, serve: r.serve };
-  undoLast('silent'); redoStack = [];
-  lastPointType = ''; lastPointAt = 0;
-  recordPoint(type, power);
-  // 選手が要る種類で、前の選手がいれば持ち込む（横持ちの選手帯は「先に選んだ」扱い）
-  if (pendingRecord && POINT_TYPES[type].needPlayer && keep.player && isLandscapeMode() && lsAwaiting) { lsPlayerTap(keep.player); }
+function fixSetPower(k){
+  const r = state.currentRallies[fixIdx]; if (!r) return;
+  if (r.court) { r.court.power = k === 'block' ? null : k; r.court.blockTouch = k === 'block' ? true : undefined; if (k !== 'block') delete r.court.blockTouch; }
+  if (r.type === 'us_kill' || r.type === 'spike_attempt' || !r.court) { r.power = k === 'block' ? undefined : k; r.blockTouch = k === 'block' ? true : undefined; }
+  fixDone(`直しました: ${POWER_LABEL[k]}`);
+}
+function fixSetType(t, pw){
+  const r = state.currentRallies[fixIdx]; if (!r) return;
+  const oldSide = (POINT_TYPES[r.type] || {}).side, np = POINT_TYPES[t];
+  const oldCt = COURT_TYPES[TOUCH_BASE[r.type] || r.type];
+  // 触った人がいる被スパイク・被エースは、その子のミスのまま
+  let nt = t;
+  if ((t === 'them_kill' || t === 'them_ace') && r.player && r.player !== UNKNOWN_PLAYER && TOUCH_BASE[r.type]) nt = t === 'them_kill' ? 'us_dig_err' : 'us_recv_err';
+  r.type = nt; r.typeLabel = POINT_TYPES[nt].label;
+  if (pw) { r.power = pw; if (r.court) { r.court.power = pw; delete r.court.blockTouch; } }
+  if (!POWER_TYPES[nt] && !COURT_TYPES[TOUCH_BASE[nt] || nt]) { delete r.power; delete r.blockTouch; }   // 球質の無い種類（スパイクミス・相手ミス等）
+  // 選手：要らない種類なら外す／サーバーが決まる種類はサーバー
+  if (np.autoServer) r.player = r.server || r.player || '';
+  else if (!np.needPlayer && !TOUCH_BASE[nt]) r.player = '';
+  // 場所：打つ側が同じ種類なら残す（ゾーンも数え直す）。違えば外す
+  const newCt = COURT_TYPES[TOUCH_BASE[nt] || nt];
+  if (r.court && !(newCt && oldCt && newCt.side === oldCt.side)) { delete r.court; r.zone = null; }
+  if (r.court && newCt) r.zone = zoneForCourtType(TOUCH_BASE[nt] || nt, { X: r.court.to.x, Y: r.court.to.y });
+  if (!r.court && !(np.needZone && np.zoneCourt && POINT_TYPES[r.type] && r.zone)) { if (!np.needZone) r.zone = null; }
+  if (np.side !== oldSide) recomputeSetFromRallies();
+  const needP = np.needPlayer && !r.player;
+  fixDone(needP ? `種類を「${r.typeLabel}」にしました。選手を選んでください` : `種類を「${r.typeLabel}」にしました${np.side !== oldSide ? '（点数を数え直しました）' : ''}`);
+}
+function fixDelete(){
+  const r = state.currentRallies[fixIdx]; if (!r) return;
+  if (fixIdx === state.currentRallies.length - 1) { closeFix(); undoLast(true); return; }
+  if (!confirm('この記録を消します。あとの点数・サーブ権・ローテは数え直します。よいですか？')) return;
+  state.currentRallies.splice(fixIdx, 1);
+  recomputeSetFromRallies(); state.serveRec = null; serveAskedFor = serveKey();
+  closeFix(); saveMatch(); renderRecord();
+  showFixBar(`消しました: ${r.typeLabel}${r.player ? ' ' + r.player : ''}（点数を数え直しました）`, []);
+}
+// 打った所・落ちた所だけ直す：コート図を今の点・球質・触った人を置いたまま開き、確定でこの記録だけ書きかえる
+function fixCourt(){
+  const idx = fixIdx, r = state.currentRallies[idx]; if (!r) return;
+  closeModal('modal-fix');
+  const t = TOUCH_BASE[r.type] || r.type;
+  pendingRecord = { type: t, player: TOUCH_BASE[r.type] ? null : (r.player || null), zone: r.zone, detail: r.detail, power: r.power || null, editIdx: idx };
+  openCourtModal(t, r.court ? { from: r.court.from, to: r.court.to } : null);
+  ct.editIdx = idx;
+  if (r.court) { ct.power = r.court.power || ct.power; ct.blockTouch = !!r.court.blockTouch; if (SHOT3_TYPES.has(t)) ct.shot = r.court.blockTouch ? 'block' : (r.court.power || null); }
+  if (TOUCH_BASE[r.type] && r.player) { ct.react = new Set([r.player]); }
+  else if (r.court && r.court.react) ct.react = new Set(r.court.react);
+  document.getElementById('ctTitle').textContent = '直す：' + courtModalTitle(t);
+  renderCourtModal();
+}
+function applyCourtEdit(){
+  const r = state.currentRallies[ct.editIdx]; if (!r) return;
+  const t = ct.type;
+  r.court = { from: { x: ct.from.X, y: ct.from.Y }, to: { x: ct.to.X, y: ct.to.Y }, power: ct.power || null };
+  if (ct.blockTouch) r.court.blockTouch = true;
+  r.zone = zoneForCourtType(t, ct.to);
+  if (COURT_TYPES[t].side === 'us') r.power = ct.power || r.power;
+  if (ct.needPlayer && ct.player) r.player = ct.player;
+  if (TOUCH_TYPES.has(t)) {
+    r.court.react = [...ct.react]; r.court.noReact = !!ct.noReact;
+    if (ct.react.size === 1 && !ct.noReact) { r.type = MERGED_ERR_OF[t]; r.player = [...ct.react][0]; }
+    else { r.type = t; r.player = ''; }
+    r.typeLabel = POINT_TYPES[r.type].label;
+  }
+  const idx = ct.editIdx;
+  ct = null; pendingRecord = null; closeModal('modal-court');
+  saveMatch(); renderRecord();
+  fixIdx = idx; renderFixModal('打った所・落ちた所を直しました'); document.getElementById('modal-fix').classList.add('active');
+}
+// サーブだけ直す：サーブ図をこの記録のサーブを置いたまま開く（いまのラリーのサーブには触らない）
+function fixServe(){
+  const idx = fixIdx, r = state.currentRallies[idx]; if (!r) return;
+  closeModal('modal-fix');
+  const sr = r.serve || {};
+  sv = { side: sr.side || r.servingSide || 'us', from: sr.from ? { X: sr.from.x, Y: sr.from.y } : null, to: sr.to ? { X: sr.to.x, Y: sr.to.y } : null,
+         recv: sr.recv || null, net: !!sr.net, o: courtOrient(), touched: true, pre: false, editIdx: idx };
+  renderServeModal();
+  document.getElementById('modal-serve').classList.add('active');
 }
 
 // ============ サーブのコース（打ったときに記録。2026-12-01 本人） ============
@@ -5506,6 +5622,7 @@ function maybeOpenServe(){
   if (!serveCourseOn() || !state.matchId || !state.serving) return;
   const scr = document.getElementById('screen-record'); if (!scr || !scr.classList.contains('active')) return;
   if (document.querySelector('.modal-overlay.active') || pendingRecord || lsAwaiting) return;
+  if (fixIdx != null) return;   // 直している間は開かない（「閉じる」で開く）
   if (state.lineupLater && serverUnknown()) return;   // 先に「次のサーバーは？」
   const k = serveKey();
   if (serveAskedFor === k || (state.serveRec && state.serveRec.key === k)) return;
@@ -5539,7 +5656,7 @@ function renderServeModal(){
   if (!sv) return;
   const us = sv.side === 'us', o = sv.o;
   const who = us ? (currentServerName() || '自チーム') : '相手';
-  document.getElementById('svTitle').textContent = `サーブ　${who}`;
+  document.getElementById('svTitle').textContent = sv.editIdx != null ? `直す：サーブ　${us ? '自チーム' : '相手'}` : `サーブ　${who}`;
   document.getElementById('svStep').textContent =
     sv.net ? 'ネット（記録しました）'
     : !sv.to ? (sv.pre ? '打つ位置は前回と同じ（違えば押し直す）→ 落ちた所をタップ' : sv.from ? '② 落ちた所をタップ（コート外もOK）' : '① 打つ位置（打つ前に押せる）→ ② 落ちた所')
@@ -5555,8 +5672,10 @@ function renderServeModal(){
   const recv = !us && sv.to
     ? `<span class="ct-lab">捕った選手</span>` + defenseCandidates().map(p => `<button class="ct-chip ${sv.recv===p.name?'sel':''}" onclick="svPickRecv('${escapeAttr(p.name)}')">${escapeHtml(p.short || p.name)}${p.guest ? '<small>助</small>' : ''}</button>`).join('') +
       `<button class="ct-chip none" onclick="svPickRecv(null)">選ばない</button>` : '';
-  const acts = `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button><button class="btn outline" onclick="svFlipSide()" title="サーブ権がずれていたとき">${us ? '相手のサーブ' : '自チームのサーブ'}だった</button>`;
-  const li = lastPointIndex(), lr = li >= 0 ? state.currentRallies[li] : null;
+  const acts = sv.editIdx != null
+    ? `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn outline" onclick="svReset()">やり直す</button><button class="btn secondary" onclick="svSkip()">やめる</button>`
+    : `<button class="btn outline" onclick="svNet()">ネット</button><button class="btn secondary" onclick="svSkip()">飛ばす</button><button class="btn outline" onclick="svReset()">やり直す</button><button class="btn outline" onclick="svFlipSide()" title="サーブ権がずれていたとき">${us ? '相手のサーブ' : '自チームのサーブ'}だった</button>`;
+  const li = lastPointIndex(), lr = li >= 0 && sv.editIdx == null ? state.currentRallies[li] : null;
   document.getElementById('svLast').innerHTML = lr
     ? `<span class="k">直前</span><span class="v">${lr.scoreUsAfter}-${lr.scoreThemAfter} ${escapeHtml(lr.typeLabel)}${lr.player ? ' ' + escapeHtml(lr.player) : ''}${lr.zone ? ' Z' + lr.zone : ''}${escapeHtml(courtBadge(lr))}</span><button onclick="openFixModal()">直す</button><button onclick="undoLast(true)">↶ 取り消す</button>`
     : '';
@@ -5580,6 +5699,11 @@ function onServeTap(e){
   if (sv.to && sv.side === 'us') svCloseSoon();
 }
 function svSave(){
+  if (sv.editIdx != null) {   // 前の記録のサーブを直す
+    const r = state.currentRallies[sv.editIdx];
+    if (r) { r.serve = { side: sv.side, from: sv.from ? { x: sv.from.X, y: sv.from.Y } : null, to: sv.to ? { x: sv.to.X, y: sv.to.Y } : null, recv: sv.recv || '' }; if (sv.net) r.serve.net = true; }
+    saveMatch(); return;
+  }
   state.serveRec = { key: serveKey(), side: sv.side, server: sv.side === 'us' ? currentServerName() : '',
     from: sv.from ? { x: sv.from.X, y: sv.from.Y } : null, to: sv.to ? { x: sv.to.X, y: sv.to.Y } : null, recv: sv.recv || '' };
   if (sv.net) state.serveRec.net = true;
@@ -5591,12 +5715,14 @@ function svNet(){ if (!sv) return; sv.net = true; sv.to = null; sv.recv = null; 
 function svPickRecv(name){ if (!sv) return; sv.recv = name || null; buzz(); svSave(); renderServeModal(); svCloseSoon(); }
 function svCloseSoon(){
   if (svCloseTimer) clearTimeout(svCloseTimer);
-  const net = sv && sv.net;
-  svCloseTimer = setTimeout(() => { svCloseTimer = null; if (!sv) return; sv = null; closeModal('modal-serve'); showToast(net ? (state.serving === 'us' ? 'ネット：次に「サーブミス」を押す' : 'ネット：次に「相手ミス」を押す') : 'サーブを記録しました（点が決まったら、いつものボタンで）'); renderRecord(); }, 300);
+  const net = sv && sv.net, ei = sv && sv.editIdx;
+  svCloseTimer = setTimeout(() => { svCloseTimer = null; if (!sv) return; sv = null; closeModal('modal-serve');
+    if (ei != null) { renderRecord(); fixIdx = ei; renderFixModal('サーブを直しました'); document.getElementById('modal-fix').classList.add('active'); return; } showToast(net ? (state.serving === 'us' ? 'ネット：次に「サーブミス」を押す' : 'ネット：次に「相手ミス」を押す') : 'サーブを記録しました（点が決まったら、いつものボタンで）'); renderRecord(); }, 300);
 }
-function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; sv.net = false; sv.pre = false; state.serveRec = null; saveMatch(); renderServeModal(); }
+function svReset(){ if (!sv) return; sv.from = null; sv.to = null; sv.recv = null; sv.net = false; sv.pre = false; if (sv.editIdx == null) state.serveRec = null; saveMatch(); renderServeModal(); }
 function svSkip(){
   if (svCloseTimer) { clearTimeout(svCloseTimer); svCloseTimer = null; }
+  if (sv && sv.editIdx != null) { const ei = sv.editIdx; sv = null; closeModal('modal-serve'); fixIdx = ei; renderFixModal(); document.getElementById('modal-fix').classList.add('active'); return; }
   const skipped = sv && !sv.touched;
   if (skipped) state.serveRec = { key: serveKey(), skip: true };   // 何も押していない（前回の打つ位置を置いただけ）なら飛ばした扱い
   sv = null; closeModal('modal-serve'); saveMatch(); renderRecord();
