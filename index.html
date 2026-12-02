@@ -1046,16 +1046,9 @@ input[type="number"] {
   #recordLandscape.low .ls-col{align-self:end;height:60%;}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
-  /* 点の流れは一番上に細長く（左右いっぱい。2026-12-02 本人） */
-  #recordLandscape.low .ls-main{grid-template-rows:auto minmax(0,1fr);}
-  #recordLandscape.low .ls-flow{display:flex;grid-column:1 / -1;grid-row:1;}
-  #recordLandscape.low #lsColA,#recordLandscape.low #lsInfoA{grid-column:1;grid-row:2;}
-  #recordLandscape.low .ls-center{grid-column:2;grid-row:2;}
-  #recordLandscape.low #lsColB,#recordLandscape.low #lsInfoB{grid-column:3;grid-row:2;}
-  /* 真ん中：ローテ → 直近の記録 → 点の流れ → スパイクの表 */
-  #recordLandscape.low .ls-center{grid-template-rows:auto auto minmax(0,1fr);}
-  #recordLandscape.low .ls-more{display:flex;}
-  #recordLandscape.low .ls-center::after{display:none;}
+  #recordLandscape .ls-main .ls-flow{height:58px;padding:4px 12px;}
+  #recordLandscape .ls-main .ls-flow .lab{font-size:11px;}
+
   #recordLandscape{padding:8px 10px 10px;gap:8px;}
   .ls-col{gap:8px;}
   .ls-btn .t{font-size:clamp(15px,2.6vh,26px);}
@@ -1078,6 +1071,23 @@ input[type="number"] {
 .ls-flow svg{flex:1 1 auto;min-width:0;height:48px;display:block;}
 .ls-flow .sides{flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between;height:34px;font-size:10px;font-weight:900;color:var(--text-secondary);}
 .ls-flow .sides .us{color:var(--blue);}
+/* 横持ち（スマホ・iPad）：いちばん上に点の流れ（細長く）、真ん中はローテ → 直近の記録 → TO図2枚（2026-12-02 本人「スマホも」） */
+#recordLandscape .ls-main{grid-template-rows:auto minmax(0,1fr);}
+#recordLandscape .ls-flow{display:flex;grid-column:1 / -1;grid-row:1;height:38px;padding:2px 8px;gap:8px;}
+#recordLandscape .ls-flow .lab{font-size:9px;gap:0;}
+#recordLandscape #lsColA,#recordLandscape #lsInfoA{grid-column:1;grid-row:2;}
+#recordLandscape .ls-center{grid-column:2;grid-row:2;grid-template-rows:auto auto minmax(0,1fr);}
+#recordLandscape #lsColB,#recordLandscape #lsInfoB{grid-column:3;grid-row:2;}
+#recordLandscape .ls-more{display:flex;}
+#recordLandscape .ls-center::after{display:none;}
+/* スマホの横持ち：TO図の見出しを省いて図を大きく */
+@media (orientation:landscape) and (max-height:560px){
+  #recordLandscape .ls-more .tos{padding:3px 4px;gap:2px;}
+  #recordLandscape .ls-more .tos .ih{display:none;}
+  #recordLandscape .ls-more .tos .two{gap:4px;}
+  #recordLandscape .ls-more .tos .lab{font-size:9px;padding:0 2px;}
+  #recordLandscape .ls-detail{padding:4px 8px;}
+}
 .ls-more{display:none;flex-direction:column;gap:8px;min-height:0;overflow:hidden;}
 .ls-more .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:0;}
 .ls-more .ih{font-size:12px;font-weight:900;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:8px;}
@@ -3516,17 +3526,18 @@ function renderLsMore(){
   if (flowEl) {
     // 得点経過（スコアシートの形を横に倒したもの）：上の段＝自チーム・下の段＝相手。続けて取っている間は段の上をまっすぐ（傾けない）、
     // 点が入れかわるときだけ斜めに結ぶ。点の番号を段の外側に書く（2026-12-02 本人「傾きつけない」）
-    const labW = 150, W = Math.max(300, (flowEl.clientWidth || 900) - labW - 30), H = 48;
-    const yUs = 15, yThem = 33, n = Math.max(30, pts.length), dx = Math.min(24, (W - 16) / n);
+    const small = (flowEl.clientHeight || 58) < 50;   // スマホは細い帯
+    const labW = small ? 110 : 150, W = Math.max(240, (flowEl.clientWidth || 900) - labW - 40), H = small ? 34 : 48;
+    const yUs = small ? 12 : 15, yThem = small ? 25 : 33, n = Math.max(30, pts.length), dx = Math.min(24, (W - 16) / n);
     let su = 0, st = 0, poly = [], nums = '';
     pts.forEach((r, i) => { const us = POINT_TYPES[r.type].side === 'us'; const x = 8 + dx * (i + 0.5);
       if (us) su++; else st++;
       poly.push(`${x.toFixed(1)},${us ? yUs : yThem}`);
-      nums += `<text x="${x.toFixed(1)}" y="${us ? yUs - 5 : yThem + 12}" text-anchor="middle" style="font:800 ${dx < 14 ? 8 : 10}px var(--f-num,sans-serif);fill:${us ? 'var(--blue)' : 'var(--text-secondary)'};">${us ? su : st}</text>`; });
+      nums += `<text x="${x.toFixed(1)}" y="${us ? yUs - (small ? 3 : 5) : yThem + (small ? 9 : 12)}" text-anchor="middle" style="font:800 ${small || dx < 14 ? 8 : 10}px var(--f-num,sans-serif);fill:${us ? 'var(--blue)' : 'var(--text-secondary)'};">${us ? su : st}</text>`; });
     const guide = `<line x1="0" y1="${(yUs + yThem) / 2}" x2="${W}" y2="${(yUs + yThem) / 2}" stroke="var(--line)" stroke-width="1"/>`;
-    flowEl.innerHTML = `<div class="lab" style="width:${labW}px;"><span>点の流れ（このセット）</span><span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : '　'}</span><span>最大連続 自${best.us}・相手${best.them}</span></div>
+    flowEl.innerHTML = `<div class="lab" style="width:${labW}px;"><span>${small ? '点の流れ' : '点の流れ（このセット）'}</span><span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : '　'}</span><span>最大連続 自${best.us}・相手${best.them}</span></div>
       <div class="sides"><span class="us">自</span><span>相手</span></div>
-      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet">${guide}${poly.length ? `<polyline points="${poly.join(' ')}" fill="none" stroke="var(--black)" stroke-width="1.6" stroke-linejoin="round"/>` : ''}${nums}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="height:${H}px;" preserveAspectRatio="xMinYMid meet">${guide}${poly.length ? `<polyline points="${poly.join(' ')}" fill="none" stroke="var(--black)" stroke-width="1.6" stroke-linejoin="round"/>` : ''}${nums}</svg>`;
   }
   const flow = '';
   // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
@@ -3607,12 +3618,18 @@ function renderLsDetail(){
   if (!el) return;
   if (!state.detailMode){
     // 詳細モードOFF: 直近3本を見せる（押し間違いに気づけるように）
-    const recent = (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(-3).reverse();
+    const phone = window.innerHeight < 561;   // スマホの横持ち：TO図に高さを回す
+    const recent = (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(phone ? -2 : -3).reverse();
+    if (phone) {   // スマホ：直近の1本だけを1行で（押すと直せる）
+      const r = recent[0];
+      el.innerHTML = `<div class="r" style="cursor:pointer;white-space:nowrap;overflow:hidden;" ${r ? `onclick="openFixModal(${state.currentRallies.indexOf(r)})"` : ''}><span class="k">直近</span><span class="v" style="font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;">${r ? `${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}` : 'まだ記録なし'}</span><span class="v" style="font-size:9px;color:var(--text-tertiary);">押すと直す</span></div>`;
+      return;
+    }
     el.innerHTML = `<div class="r"><span class="k">直近の記録</span><span class="v" style="font-size:9px;color:var(--text-tertiary);">押すと直せる</span></div>` +
       (recent.length ? recent.map(r => `<div class="r" style="cursor:pointer;" onclick="openFixModal(${state.currentRallies.indexOf(r)})"><span class="v" style="font-size:11px;font-weight:700;">` +
         `${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</span></div>`).join('')
         : '<div style="font-size:10px;color:var(--text-tertiary);">まだ記録なし</div>') +
-      '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;line-height:1.4;">詳細モードOFF（1本目・チャンス・セッターは記録しない）</div>';
+      (phone ? '' : '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;line-height:1.4;">詳細モードOFF（1本目・チャンス・セッターは記録しない）</div>');
     return;
   }
   const sname = currentSetterName();
