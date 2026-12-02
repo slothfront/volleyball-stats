@@ -1074,6 +1074,8 @@ input[type="number"] {
 .ls-flow .lab{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:900;color:var(--text-secondary);white-space:nowrap;}
 .ls-flow .lab .warn{color:#fff;background:var(--black);border-radius:999px;padding:0 8px;}
 .ls-flow svg{flex:1 1 auto;min-width:0;height:48px;display:block;}
+.ls-flow .sides{flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between;height:34px;font-size:10px;font-weight:900;color:var(--text-secondary);}
+.ls-flow .sides .us{color:var(--blue);}
 .ls-more{display:none;flex-direction:column;gap:8px;min-height:0;overflow:hidden;}
 .ls-more .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:0;}
 .ls-more .ih{font-size:12px;font-weight:900;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:8px;}
@@ -3506,15 +3508,24 @@ function renderLsMore(){
   const ys = [0];
   pts.forEach(r => { const us = POINT_TYPES[r.type].side === 'us'; d += us ? 1 : -1; ys.push(d); maxD = Math.max(maxD, Math.abs(d));
     const side = us ? 'us' : 'them'; run = side === runSide ? run + 1 : 1; runSide = side; best[side] = Math.max(best[side], run); });
-  const W = 300, H = 40, n = Math.max(30, ys.length - 1), sx = i => (i / n) * W, sy = v => H / 2 - (v / maxD) * (H / 2 - 3);
-  const line = ys.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const dotsSvg = pts.map((r, i) => `<ellipse cx="${sx(i + 1).toFixed(1)}" cy="${sy(ys[i + 1]).toFixed(1)}" rx="1" ry="2.4" fill="${POINT_TYPES[r.type].side === 'us' ? 'var(--blue)' : 'var(--yellow)'}" stroke="var(--black)" stroke-width=".2"/>`).join('');
   const now = runSide && run >= 2 ? `${runSide === 'us' ? '自チーム' : '相手'} ${run}連続` : '';
   const warn = runSide === 'them' && run >= 3;
   const flowEl = document.getElementById('lsFlow');
-  if (flowEl) flowEl.innerHTML = `<div class="lab"><span>点の流れ（このセット）</span><span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : '　'}</span><span>最大連続 自${best.us}・相手${best.them}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="var(--line)" stroke-width=".4"/>
-      <polyline points="${line}" fill="none" stroke="var(--black)" stroke-width=".7" vector-effect="non-scaling-stroke"/>${dotsSvg}</svg>`;
+  if (flowEl) {
+    // 得点経過（スコアシートの形を横に倒したもの）：上の段＝自チーム・下の段＝相手。続けて取っている間は段の上をまっすぐ（傾けない）、
+    // 点が入れかわるときだけ斜めに結ぶ。点の番号を段の外側に書く（2026-12-02 本人「傾きつけない」）
+    const labW = 150, W = Math.max(300, (flowEl.clientWidth || 900) - labW - 30), H = 48;
+    const yUs = 15, yThem = 33, n = Math.max(30, pts.length), dx = Math.min(24, (W - 16) / n);
+    let su = 0, st = 0, poly = [], nums = '';
+    pts.forEach((r, i) => { const us = POINT_TYPES[r.type].side === 'us'; const x = 8 + dx * (i + 0.5);
+      if (us) su++; else st++;
+      poly.push(`${x.toFixed(1)},${us ? yUs : yThem}`);
+      nums += `<text x="${x.toFixed(1)}" y="${us ? yUs - 5 : yThem + 12}" text-anchor="middle" style="font:800 ${dx < 14 ? 8 : 10}px var(--f-num,sans-serif);fill:${us ? 'var(--blue)' : 'var(--text-secondary)'};">${us ? su : st}</text>`; });
+    const guide = `<line x1="0" y1="${(yUs + yThem) / 2}" x2="${W}" y2="${(yUs + yThem) / 2}" stroke="var(--line)" stroke-width="1"/>`;
+    flowEl.innerHTML = `<div class="lab" style="width:${labW}px;"><span>点の流れ（このセット）</span><span>${now ? `<span class="${warn ? 'warn' : ''}">いま ${now}</span>` : '　'}</span><span>最大連続 自${best.us}・相手${best.them}</span></div>
+      <div class="sides"><span class="us">自</span><span>相手</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet">${guide}${poly.length ? `<polyline points="${poly.join(' ')}" fill="none" stroke="var(--black)" stroke-width="1.6" stroke-linejoin="round"/>` : ''}${nums}</svg>`;
+  }
   const flow = '';
   // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
   const rs = state.currentRallies || [];
