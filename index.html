@@ -1926,6 +1926,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定 ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleLsLow()">ボタンの高さ（iPad）</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleFullscreen()">全画面 ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openFixModal()">直前の記録を直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('us_unk')">記録漏れ：自チームの点</button>
@@ -3640,6 +3641,32 @@ function openOtherModal(){
 }
 
 function openLsMenu(){ document.getElementById('modal-lsmenu').classList.add('active'); }
+// メニューなど（選ぶだけの窓）は、外を触ったら閉じる（2026-12-02 本人）。記録の途中の窓（コート図・サーブ図・選手・調整）は閉じない
+const OUTSIDE_CLOSE = { 'modal-lsmenu': () => closeModal('modal-lsmenu'), 'modal-toview': () => closeModal('modal-toview'), 'modal-other': () => closeModal('modal-other'), 'modal-fix': () => closeFix() };
+document.addEventListener('click', (e) => {
+  const t = e.target; if (!t || !t.classList || !t.classList.contains('modal-overlay') || !t.classList.contains('active')) return;
+  const f = OUTSIDE_CLOSE[t.id]; if (f) f();
+});
+
+// ---- 全画面（記録中）：ホーム画面のアプリの設定が変わるまで待たずに、アプリの中から全画面にする（2026-12-02 本人「上のデッドスペース」「変わってない」）
+// 押したボタンの処理が終わってから全画面に切り替える（切り替えで画面がずれて別のボタンに当たらないように）。⋯ の「全画面 ON/OFF」で止められる
+function fsActive(){ return !!(document.fullscreenElement || document.webkitFullscreenElement) || window.matchMedia('(display-mode: fullscreen)').matches; }
+function fsWanted(){
+  if (state.fullscreen === false || fsActive()) return false;
+  const scr = document.getElementById('screen-record'); if (!scr || !scr.classList.contains('active')) return false;
+  return window.matchMedia('(pointer:coarse)').matches;
+}
+function goFullscreen(){
+  const el = document.documentElement;
+  try { const p = (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null)); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+document.addEventListener('pointerup', () => { if (fsWanted()) setTimeout(goFullscreen, 0); }, true);
+function toggleFullscreen(){
+  state.fullscreen = state.fullscreen === false;
+  if (state.matchId) saveMatch();
+  if (state.fullscreen) { goFullscreen(); showToast('全画面にしました（記録の画面）'); }
+  else { try { (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document); } catch (e) {} showToast('全画面をやめました'); }
+}
 function openPtMenu(){ document.getElementById('modal-ptmenu').classList.add('active'); }
 
 function toggleSwapSides(){
