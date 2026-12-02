@@ -1040,6 +1040,8 @@ input[type="number"] {
 /* 画面が大きいほど中央（親指が届かない帯）を広げ、ボタンを外側に寄せる */
 @media (orientation:landscape) and (min-height:561px) and (pointer:coarse){
   .ls-main{grid-template-columns:1fr 1.35fr 1fr;gap:10px;}
+  /* iPad：ボタンは下の約6割に全部入れる（親指が届く高さ。2026-12-02 本人「下から3つ目のボタンくらいに全部のボタン入れたい」）。⋯ の「ボタンの高さ」で全体に戻せる */
+  #recordLandscape.low .ls-col{align-self:end;height:60%;}
   #recordLandscape{padding:8px 10px 10px;gap:8px;}
   .ls-col{gap:8px;}
   .ls-btn .t{font-size:clamp(15px,2.6vh,26px);}
@@ -1865,6 +1867,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="player-btn" onclick="closeModal('modal-lsmenu');cycleCourtLevel()">記録の深さ</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定 ON/OFF</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース ON/OFF</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleLsLow()">ボタンの高さ（iPad）</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openFixModal()">直前の記録を直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('us_unk')">記録漏れ：自チームの点</button>
@@ -3369,9 +3372,12 @@ function lsBtnHtml(b){
     <span class="t">${escapeHtml(b.t)}</span><span class="s">${escapeHtml(sub)}</span></button>`;
 }
 
+// iPad：ボタンを下の約6割に寄せる（既定）／画面の高さいっぱい
+function toggleLsLow(){ state.lsLow = state.lsLow === false; saveMatch(); renderLandscape(); showToast(state.lsLow ? 'ボタンを下に寄せました（iPad）' : 'ボタンを画面の高さいっぱいにしました'); }
 function renderLandscape(){
   const root = document.getElementById('recordLandscape');
   if (!root || !isLandscapeMode()) return;
+  root.classList.toggle('low', state.lsLow !== false);
 
   document.getElementById('lsScoreUs').textContent = state.scoreUs;
   document.getElementById('lsScoreThem').textContent = state.scoreThem;
