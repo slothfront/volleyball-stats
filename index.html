@@ -1042,6 +1042,11 @@ input[type="number"] {
   .ls-main{grid-template-columns:1fr 1.35fr 1fr;gap:10px;}
   /* iPad：ボタンは下の約6割に全部入れる（親指が届く高さ。2026-12-02 本人「下から3つ目のボタンくらいに全部のボタン入れたい」）。⋯ の「ボタンの高さ」で全体に戻せる */
   #recordLandscape.low .ls-col{align-self:end;height:60%;}
+  /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
+  #recordLandscape.low .ls-info{display:flex;}
+  #recordLandscape.low #lsColA,#recordLandscape.low #lsInfoA{grid-column:1;grid-row:1;}
+  #recordLandscape.low .ls-center{grid-column:2;grid-row:1;}
+  #recordLandscape.low #lsColB,#recordLandscape.low #lsInfoB{grid-column:3;grid-row:1;}
   #recordLandscape{padding:8px 10px 10px;gap:8px;}
   .ls-col{gap:8px;}
   .ls-btn .t{font-size:clamp(15px,2.6vh,26px);}
@@ -1058,6 +1063,18 @@ input[type="number"] {
   .ls-main{grid-template-columns:1fr 1.9fr 1fr;}
 }
 .ls-col{display:grid;gap:4px;min-height:0;overflow:hidden;}
+.ls-info{display:none;align-self:start;height:calc(40% - 10px);min-height:0;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow:hidden;}
+.ls-info .ih{font-size:12px;font-weight:900;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;}
+.ls-info .sets{display:flex;align-items:center;gap:10px;font-weight:900;}
+.ls-info .sets b{font:900 40px/1 var(--f-num,sans-serif);}
+.ls-info .sets .us{color:var(--blue);} .ls-info .sets .them{color:var(--black);}
+.ls-info .setlist{font-size:12px;color:var(--text-secondary);}
+.ls-info .row2{display:flex;gap:8px;font-size:13px;font-weight:800;}
+.ls-info .row2 > div{flex:1 1 0;background:var(--floor);border-radius:8px;padding:6px 8px;min-width:0;}
+.ls-info .row2 small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;}
+.ls-info .to-dots{letter-spacing:2px;font-size:16px;}
+.ls-info .mini-to{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ls-info .mini-to svg{width:100%;height:100%;}
 .ls-center{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;overflow:hidden;}
 .ls-btn{font-family:inherit;font-weight:900;border:0;border-radius:var(--r);cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
@@ -1691,6 +1708,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       </div>
     </div>
     <div class="ls-main">
+      <div class="ls-info" id="lsInfoA"></div>
+      <div class="ls-info" id="lsInfoB"></div>
       <div class="ls-col" id="lsColA"></div>
       <div class="ls-center">
         <div class="ls-rot" id="lsRot"></div>
@@ -3417,6 +3436,40 @@ function renderLandscape(){
 
   renderLsDetail();
   renderLsPlayers();
+  renderLsInfo();
+}
+// iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
+function renderLsInfo(){
+  const A = document.getElementById('lsInfoA'), B = document.getElementById('lsInfoB'); if (!A || !B) return;
+  const won = (state.sets || []).filter(x => x.winner === 'us').length, lost = (state.sets || []).filter(x => x.winner === 'them').length;
+  const setTxt = (state.sets || []).map(x => `${x.scoreUs}-${x.scoreThem}`).join('　') || 'まだなし';
+  const toUsed = side => (state.currentRallies || []).filter(r => r.type === 'timeout' && r.side === side).length;
+  const dots = side => { const u = Math.min(2, toUsed(side)); return '●'.repeat(2 - u) + '○'.repeat(u); };
+  const nm = i => { const idx = state.startingLineup[(i % 6 + 6) % 6]; const p = idx != null ? state.players[idx] : null; return p ? (p.short || p.name) + (p.number ? ` #${p.number}` : '') : '？'; };
+  const now = state.serving === 'us' ? nm(state.rotationIndex) : '相手';
+  const next = nm(state.rotationIndex + 1);
+  A.innerHTML = `<div class="ih"><span>試合の状況</span><span>第${state.currentSet}セット</span></div>
+    <div class="sets"><b class="us">${won}</b><span>－</span><b class="them">${lost}</b><span class="setlist">セット　${escapeHtml(setTxt)}</span></div>
+    <div class="row2"><div><small>タイムの残り（自）</small><span class="to-dots">${dots('us')}</span></div><div><small>タイムの残り（相手）</small><span class="to-dots">${dots('them')}</span></div></div>
+    <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>`;
+  // 小さいTO図：自コートに決められたゾーン、相手コートに決めたゾーンの本数
+  const rs = state.currentRallies || [];
+  const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
+  const zl = {}, zk = {};
+  rs.forEach(r => { if (lostT(r)) { const z = r.court && r.court.to ? zoneFromCourt(r.court.to.x, r.court.to.y) : r.zone; if (z) zl[z] = (zl[z] || 0) + 1; }
+                    if (r.type === 'us_kill') { const z = r.court && r.court.to ? zoneFromCourtThem(r.court.to.x, r.court.to.y) : r.zone; if (z) zk[z] = (zk[z] || 0) + 1; } });
+  const o = courtOrient(), P = (X, Y) => courtToSvg(o, X, Y), f = v => Math.round(v * 100) / 100;
+  const maxL = Math.max(1, ...Object.values(zl)), maxK = Math.max(1, ...Object.values(zk));
+  let inner = '';
+  for (const X of [1.5, 4.5, 7.5]) for (const Y of [1.5, 4.5, 7.5]) {
+    const z = zoneFromCourt(X, Y);
+    [[zl[z], X, Y, 'var(--yellow)', maxL], [zk[z], 18 - X, 9 - Y, 'var(--blue)', maxK]].forEach(([n, cx, cy, col, mx]) => { if (!n) return; const a = P(cx, cy);
+      inner += `<rect x="${f(a.x - 1.5)}" y="${f(a.y - 1.5)}" width="3" height="3" fill="${col}" opacity="${(0.15 + 0.45 * n / mx).toFixed(2)}"/>` +
+        `<text x="${f(a.x)}" y="${f(a.y + 0.5)}" text-anchor="middle" style="font:900 1.4px var(--f-num,sans-serif);fill:var(--black);stroke:#fff;stroke-width:.14px;paint-order:stroke;">${n}</text>`; });
+  }
+  const nl = Object.values(zl).reduce((a, b) => a + b, 0), nk = Object.values(zk).reduce((a, b) => a + b, 0);
+  B.innerHTML = `<div class="ih"><span>TO図（このセット）</span><span>決められた ${nl}・決めた ${nk}</span></div>
+    <div class="mini-to" onclick="toScope='set';openToView()">${courtSvgFrame(o, inner, '')}</div>`;
 }
 
 // ---- 選手帯（横持ちの最下段・背番号順）: 選手→プレー でも プレー→選手 でも押せる ----
