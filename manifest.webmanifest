@@ -3,7 +3,7 @@
   "short_name": "排球",
   "start_url": "./",
   "scope": "./",
-  "display": "minimal-ui",
+  "display": "fullscreen",
   "background_color": "#EDF0F7",
   "theme_color": "#1F4FC4",
   "lang": "ja",
@@ -26,5 +26,9 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }
