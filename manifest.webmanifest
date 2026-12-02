@@ -3,7 +3,7 @@
   "short_name": "排球",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#EDF0F7",
   "theme_color": "#1F4FC4",
   "lang": "ja",
@@ -28,7 +28,6 @@
     }
   ],
   "display_override": [
-    "fullscreen",
     "standalone"
   ]
 }
