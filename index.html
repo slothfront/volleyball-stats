@@ -1094,6 +1094,9 @@ input[type="number"] {
 .ls-more .ih .warn{color:#fff;background:var(--black);border-radius:999px;padding:1px 8px;}
 .ls-more .flow svg{display:block;width:100%;height:110px;}
 .ls-more .tos{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;cursor:pointer;}
+.ls-more .tosel{display:flex;gap:4px;}
+.ls-more .tosel button{flex:1 1 0;font:inherit;font-size:11px;font-weight:900;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 6px;cursor:pointer;}
+.ls-more .tosel button.on{background:var(--black);color:#fff;border-color:var(--black);}
 .ls-more .tos .two{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .ls-more .tos .two > div{display:flex;flex-direction:column;min-height:0;}
 .ls-more .tos .lab{font-size:12px;font-weight:900;text-align:center;padding:3px;border-radius:6px;}
@@ -1284,7 +1287,7 @@ input[type="number"] {
 /* TO図 */
 .modal-to{max-width:720px;display:flex;flex-direction:column;gap:8px;padding:12px;max-height:94vh;overflow-y:auto;}
 .to-court{flex:none;}
-.to-filters{display:flex;gap:4px;flex:1 1 auto;justify-content:center;}
+.to-filters{display:flex;gap:4px;flex:1 1 auto;justify-content:center;flex-wrap:wrap;}
 .to-filters button{font-family:inherit;font-weight:800;font-size:12px;border: 1px solid var(--line);background:var(--paper);padding:4px 10px;cursor:pointer;}
 .to-filters button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
 .to-close{display:inline-block!important;}
@@ -3511,6 +3514,9 @@ function renderLsInfo(){
     <div class="sp" style="flex:1 1 auto;overflow-y:auto;"><table class="mini-tbl"><thead><tr><th>選手</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table></div>`;
   renderLsMore();
 }
+function setToMini(v){ state.toMini = v; if (state.matchId) saveMatch(); renderLsMore(); }
+// 真ん中のTO図を押すと、同じ範囲で大きいTO図を開く
+function openToFromMini(){ if (state.toMini === 'rot') { toScope = 'set'; toRot = (state.rotationIndex % 6) + 1; } else { toScope = 'all'; toRot = 'all'; } openToView(); }
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
 function renderLsMore(){
   const el = document.getElementById('lsMore'); if (!el) return;
@@ -3541,12 +3547,15 @@ function renderLsMore(){
   }
   const flow = '';
   // TO図（このセット）：集計の点図と同じ形（縦のコート・打点→線→落下点）を2枚。2026-12-02 本人「この図を2つ」
-  const rs = state.currentRallies || [];
+  // 全部＝試合全体／いまのローテ＝このセットで、いま回っているローテのときの記録（セットでメンバーが変わることがあるため。2026-12-02 本人）
+  const rotNow = (state.rotationIndex % 6) + 1, byRot = state.toMini === 'rot';
+  const rs = byRot ? (state.currentRallies || []).filter(r => r.rotation === rotNow) : getAllRallies();
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lostR = rs.filter(lostT), killR = rs.filter(r => r.type === 'us_kill');
   const withC = list => list.filter(r => r.court && r.court.from && r.court.to);
   const chart = (list, mine) => courtSvgFrame('v', courtLinesSvg(withC(list), mine, 'v'), '');
-  const sp = `<div class="box tos" onclick="toScope='set';openToView()"><div class="ih"><span>TO図（このセット）</span><span>押すと大きく</span></div>
+  const sel = `<div class="tosel"><button class="${byRot ? '' : 'on'}" onclick="event.stopPropagation();setToMini('all')">全部</button><button class="${byRot ? 'on' : ''}" onclick="event.stopPropagation();setToMini('rot')">いまのR${rotNow}</button></div>`;
+  const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（${byRot ? `このセットのR${rotNow}` : '試合全体'}）</span><span>押すと大きく</span></div>${sel}
     <div class="two"><div><div class="lab them">決められた位置 ${lostR.length}</div>${chart(lostR, false)}</div><div><div class="lab us">決めた位置 ${killR.length}</div>${chart(killR, true)}</div></div></div>`;
   el.innerHTML = flow + sp;
 }
@@ -5942,8 +5951,10 @@ function courtLinesSvg(withC, mine, o){
 
 // TO図: タイムアウト・セット間に見る「決めた位置」「決められた位置」とスパイク効果率
 let toScope = 'set';   // 'set'=今のセット / 'all'=試合全体
+let toRot = 'all';     // 'all' / 1〜6（自チームのローテ）
 function openToView(){ renderToView(); document.getElementById('modal-toview').classList.add('active'); }
 function setToScope(v){ toScope = v; renderToView(); }
+function setToRot(v){ toRot = v; renderToView(); }
 // 見やすさ（2026-12-01 本人「見づらい」）: 図は1枚ずつ大きく（横持ちは横向き＝記録と同じ向き）・球質で絞れる・落ちたゾーンの本数を大きく
 let toTab = 'lost', toKind = 'all', toLines = null;   // toLines: null＝本数で自動（15本までは線を出す）
 function setToTab(v){ toTab = v; toKind = 'all'; toLines = null; renderToView(); }
@@ -5952,10 +5963,12 @@ function toggleToLines(){ toLines = !toLinesOn(); renderToView(); }
 let toLinesCount = 0;
 function toLinesOn(){ return toLines == null ? toLinesCount <= 15 : toLines; }
 function renderToView(){
-  const rallies = toScope === 'set' ? (state.currentRallies || []) : getAllRallies();
+  const rallies = (toScope === 'set' ? (state.currentRallies || []) : getAllRallies()).filter(r => toRot === 'all' || r.rotation === toRot);
   document.getElementById('toFilters').innerHTML =
     `<button class="${toScope==='set'?'active':''}" onclick="setToScope('set')">第${state.currentSet}セット</button>` +
-    `<button class="${toScope==='all'?'active':''}" onclick="setToScope('all')">試合全体</button>`;
+    `<button class="${toScope==='all'?'active':''}" onclick="setToScope('all')">試合全体</button>` +
+    `<span style="width:8px;"></span>` +
+    ['all', 1, 2, 3, 4, 5, 6].map(v => `<button class="${toRot===v?'active':''}" onclick="setToRot(${v === 'all' ? "'all'" : v})">${v === 'all' ? '全ローテ' : 'R' + v}</button>`).join('');
   const kills = rallies.filter(r => r.type === 'us_kill');
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lost = rallies.filter(lostT);
