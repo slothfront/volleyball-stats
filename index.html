@@ -1047,6 +1047,9 @@ input[type="number"] {
   /* 得点側は3段だけなので、右（失点側4段）の下3段の高さにそろえ、上の「試合の状況」を広げる */
   #recordLandscape.low.scoreLeft #lsColA,#recordLandscape.low:not(.scoreLeft) #lsColB{height:calc(45% - 2px);}
   #recordLandscape.low.scoreLeft #lsInfoA,#recordLandscape.low:not(.scoreLeft) #lsInfoB{height:calc(55% - 10px);}
+  /* 直近の記録は左上へ移したので、真ん中には出さない（詳細モードのときは1本目などを出すので残す） */
+  #recordLandscape.low.nodetail .ls-center > .ls-detail{display:none;}
+  #recordLandscape.low.nodetail .ls-center{grid-template-rows:auto minmax(0,1fr);}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
   #recordLandscape .ls-main .ls-flow{height:58px;padding:4px 12px;}
@@ -1139,6 +1142,8 @@ input[type="number"] {
 .ls-info .row2 > div{flex:1 1 0;background:var(--floor);border-radius:8px;padding:6px 8px;min-width:0;}
 .ls-info .row2 small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;}
 .ls-info .to-dots{letter-spacing:2px;font-size:16px;}
+.ls-info .recent{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;}
+.ls-info .recent .rr{font-size:13px;font-weight:800;padding:4px 6px;border-radius:6px;background:var(--floor);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ls-info .mini-to{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 .ls-info .mini-to svg{width:100%;height:100%;}
 .ls-center{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;overflow:hidden;}
@@ -3522,6 +3527,7 @@ function renderLandscape(){
 // iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
 function renderLsInfo(){
   const A = document.getElementById('lsInfoA'), B = document.getElementById('lsInfoB'); if (!A || !B) return;
+  const root2 = document.getElementById('recordLandscape');
   const won = (state.sets || []).filter(x => x.winner === 'us').length, lost = (state.sets || []).filter(x => x.winner === 'them').length;
   const setTxt = (state.sets || []).map(x => `${x.scoreUs}-${x.scoreThem}`).join('　') || 'まだなし';
   const toUsed = side => (state.currentRallies || []).filter(r => r.type === 'timeout' && r.side === side).length;
@@ -3532,7 +3538,10 @@ function renderLsInfo(){
   A.innerHTML = `<div class="ih"><span>試合の状況</span><span>第${state.currentSet}セット</span></div>
     <div class="sets"><b class="us">${won}</b><span>－</span><b class="them">${lost}</b><span class="setlist">セット　${escapeHtml(setTxt)}</span></div>
     <div class="row2"><div><small>タイムの残り（自）</small><span class="to-dots">${dots('us')}</span></div><div><small>タイムの残り（相手）</small><span class="to-dots">${dots('them')}</span></div></div>
-    <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>`;
+    <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>
+    <div class="recent"><div class="ih"><span>直近の記録</span><span style="font-size:10px;">押すと直せる</span></div>${
+      (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(-5).reverse().map(r => `<div class="rr" onclick="openFixModal(${state.currentRallies.indexOf(r)})">${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</div>`).join('') || '<div class="rr" style="color:var(--text-tertiary);">まだ記録なし</div>'}</div>`;
+  root2.classList.toggle('nodetail', !state.detailMode);
   // 右上：スパイクの表（このセット）
   const att = {};
   (state.currentRallies || []).forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player && r.player !== UNKNOWN_PLAYER) {
