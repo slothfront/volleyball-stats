@@ -5232,7 +5232,8 @@ function renderCourtModal(){
   const spec = COURT_TYPES[ct.type];
   const o = ct.o;
   const auto = autoConfirmActive();
-  document.getElementById('ctStep').textContent =
+  if (ct.editIdx != null && ct.from && ct.to) { document.getElementById('ctStep').textContent = '入れた内容を選んだ状態です。違うところだけ押し直して「確定」（点は押した所に置き直し）'; }
+  else document.getElementById('ctStep').textContent =
     !ct.from ? `① ${spec.from} をタップ${SHOT3_TYPES.has(ct.type) ? '（球質は先でも後でも。必ず選ぶ）' : (auto && spec.power === true ? '（軟打・ブロック当たりなら先に押す）' : '')}`
     : (!ct.to ? `② ${spec.to} をタップ（コート外もOK）${auto ? '→ 自動で確定' : ''}` : (TOUCH_TYPES.has(ct.type) ? (state.autoConfirm !== false && ct.editIdx == null ? `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を押すと確定（いなければ「選ばずに確定」）` : `③ ${ct.type === 'them_ace' ? '捕った' : '触った'}人を選んで確定（選ばなくてもよい）`) : (auto ? '③ 「誰が」を選ぶと確定' : '③ 下で確定（落下点はタップで置き直せる）')));
   const P = (X,Y) => courtToSvg(o, X, Y);
@@ -5264,6 +5265,12 @@ function onCourtTap(e){
   const c = svgToCourt(ct.o, p.x, p.y);
   const X = Math.round(c.X*10)/10, Y = Math.round(c.Y*10)/10;
   const mine = COURT_TYPES[ct.type].side === 'us';   // 自チームの決定球: 打点は自側・落下点は相手側
+  // 打点も落下点もあるときは、押した側で置き直す（打つ側＝打った所／受ける側＝落ちた所）。直すときに違う方だけ押し直せる
+  if (ct.from && ct.to) {
+    const fromSide = mine ? X <= 9 : X > 9;
+    if (fromSide) ct.from = { X, Y }; else ct.to = { X, Y };
+    buzz(); renderCourtModal(); return;
+  }
   if (!ct.from) {
     if (!mine && X <= 9) { courtNotice('①は相手コート側（ネットの向こう）をタップしてください'); return; }
     if (mine && X > 9)   { courtNotice('①は自コート側（打った位置）をタップしてください'); return; }
@@ -5336,7 +5343,11 @@ function renderCourtPanel(){
     // 横持ち: 左＝誰が・球質 ／ 右＝反応した人 ／ 見出し行＝確定など。図は真ん中いっぱい
     L.innerHTML = who + power;
     R.innerHTML = react;
-    HA.innerHTML = `<button class="btn secondary" onclick="ctCancel()">キャンセル</button>
+    HA.innerHTML = ct.editIdx != null
+      ? `<button class="btn secondary" onclick="ctCancel()">やめる</button>
+      <button class="btn outline" onclick="ctOtherFix()">種類・サーブ・消す</button>
+      <button class="btn success" ${ready ? '' : 'disabled'} onclick="ctConfirm()">確定</button>`
+      : `<button class="btn secondary" onclick="ctCancel()">キャンセル</button>
       <button class="btn outline" onclick="ctReset()">やり直す</button>
       <button class="btn success" ${ready ? '' : 'disabled'} onclick="ctConfirm()">確定</button>`;
     P.innerHTML = '';
@@ -5345,10 +5356,15 @@ function renderCourtPanel(){
     const row = h => h ? `<div class="ct-row">${h}</div>` : '';
     L.innerHTML = ''; R.innerHTML = '';
     P.innerHTML = row(who) + row(power) + row(react) +
-      `<div class="ct-actions">
+      (ct.editIdx != null
+        ? `<div class="ct-actions">
+        <button class="btn secondary" onclick="ctCancel()">やめる</button>
+        <button class="btn outline" onclick="ctOtherFix()">種類・サーブ・消す</button>
+        <button class="btn success" ${ready ? '' : 'disabled'} onclick="ctConfirm()">確定</button></div>`
+        : `<div class="ct-actions">
         <button class="btn secondary" onclick="ctCancel()">キャンセル</button>
         <button class="btn outline" onclick="ctReset()">点をやり直す</button>
-        <button class="btn success" ${ready ? '' : 'disabled'} onclick="ctConfirm()">確定</button></div>` + note;
+        <button class="btn success" ${ready ? '' : 'disabled'} onclick="ctConfirm()">確定</button></div>`) + note;
   }
 }
 function ctToggleBlockTouch(){ ct.blockTouch = !ct.blockTouch; renderCourtModal(); }
@@ -5381,6 +5397,8 @@ function ctToggleReact(name){
 function ctToggleNoReact(){ ct.noReact = !ct.noReact; if (ct.noReact) ct.react.clear(); renderCourtModal(); }
 // 被スパイク・被エースの「触った人」: 自動確定なら押した人で確定、そうでなければ選ぶだけ（複数可）
 function ctTouch(name){
+  // 直すとき（自動確定の設定）は押した人に入れかえる（確定は「確定」で）。もう一度押すと外す
+  if (ct.editIdx != null && state.autoConfirm !== false) { if (ct.react.has(name) && ct.react.size === 1) ct.react.clear(); else ct.react = new Set([name]); ct.noReact = false; renderCourtModal(); return; }
   if (state.autoConfirm !== false && ct.editIdx == null) {
     if (!(ct.from && ct.to) || (SHOT3_TYPES.has(ct.type) && !ct.shot)) { courtNotice(!ct.from || !ct.to ? '先に打点と落下点をタップしてください' : '先に球質を選んでください'); ct.react = new Set([name]); ct.noReact = false; renderCourtModal(); return; }
     ct.react = new Set([name]); ct.noReact = false; ctConfirm(); return;
@@ -5388,8 +5406,9 @@ function ctTouch(name){
   ctToggleReact(name);
 }
 function ctReset(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } ct.from = null; ct.to = null; renderCourtModal(); }
-function ctCancel(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } const ei = ct && ct.editIdx; ct = null; closeModal('modal-court'); pendingRecord = null; lsAwaiting = false; renderLsPlayers();
-  if (ei != null) { fixIdx = ei; renderFixModal(); document.getElementById('modal-fix').classList.add('active'); } }
+function ctCancel(){ if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; } const ei = ct && ct.editIdx, back = ct && ct.fromList; ct = null; pendingRecord = null; lsAwaiting = false;
+  if (ei != null && back) { fixIdx = ei; closeModal('modal-court'); renderLsPlayers(); renderFixModal(); document.getElementById('modal-fix').classList.add('active'); return; }
+  fixIdx = null; closeModal('modal-court'); renderLsPlayers(); }
 function ctConfirm(){
   if (ctAutoTimer) { clearTimeout(ctAutoTimer); ctAutoTimer = null; }
   if (!ct || !ct.from || !ct.to) return;
@@ -5474,6 +5493,9 @@ function openFixModal(idx){
   fixIdx = (idx == null || idx < 0) ? last : idx;
   const r = state.currentRallies[fixIdx];
   if (!r || r.type === 'timeout') { showFixBar('直せる記録がありません', []); return; }
+  // コート図で入れる記録は、入れたときと同じ画面にすべて選んだ状態で戻る（違うところだけ押し直して確定。2026-12-02 本人）
+  const ctT = TOUCH_BASE[r.type] || r.type;
+  if (COURT_TYPES[ctT] && (r.court || usesCourt(ctT))) { fixCourt(false); return; }
   renderFixModal();
   document.getElementById('modal-fix').classList.add('active');
   const box = document.getElementById('fixModalBox'); if (box) box.scrollTop = 0;
@@ -5565,19 +5587,22 @@ function fixDelete(){
   showFixBar(`消しました: ${r.typeLabel}${r.player ? ' ' + r.player : ''}（点数を数え直しました）`, []);
 }
 // 打った所・落ちた所だけ直す：コート図を今の点・球質・触った人を置いたまま開き、確定でこの記録だけ書きかえる
-function fixCourt(){
+function fixCourt(fromList){
   const idx = fixIdx, r = state.currentRallies[idx]; if (!r) return;
   closeModal('modal-fix');
   const t = TOUCH_BASE[r.type] || r.type;
   pendingRecord = { type: t, player: TOUCH_BASE[r.type] ? null : (r.player || null), zone: r.zone, detail: r.detail, power: r.power || null, editIdx: idx };
   openCourtModal(t, r.court ? { from: r.court.from, to: r.court.to } : null);
-  ct.editIdx = idx;
+  ct.editIdx = idx; ct.fromList = fromList !== false;
   if (r.court) { ct.power = r.court.power || ct.power; ct.blockTouch = !!r.court.blockTouch; if (SHOT3_TYPES.has(t)) ct.shot = r.court.blockTouch ? 'block' : (r.court.power || null); }
   if (TOUCH_BASE[r.type] && r.player) { ct.react = new Set([r.player]); }
   else if (r.court && r.court.react) ct.react = new Set(r.court.react);
+  if (r.type === 'us_kill' || r.type === 'us_ace') ct.player = r.player || ct.player;
   document.getElementById('ctTitle').textContent = '直す：' + courtModalTitle(t);
   renderCourtModal();
 }
+// コート図の直す画面から、種類・サーブ・消すなどの一覧へ
+function ctOtherFix(){ const ei = ct && ct.editIdx; if (ei == null) return; ct = null; pendingRecord = null; closeModal('modal-court'); fixIdx = ei; renderFixModal(); document.getElementById('modal-fix').classList.add('active'); const box = document.getElementById('fixModalBox'); if (box) box.scrollTop = 0; }
 function applyCourtEdit(){
   const r = state.currentRallies[ct.editIdx]; if (!r) return;
   const t = ct.type;
@@ -5592,10 +5617,11 @@ function applyCourtEdit(){
     else { r.type = t; r.player = ''; }
     r.typeLabel = POINT_TYPES[r.type].label;
   }
-  const idx = ct.editIdx;
-  ct = null; pendingRecord = null; closeModal('modal-court');
-  saveMatch(); renderRecord();
-  fixIdx = idx; renderFixModal('打った所・落ちた所を直しました'); document.getElementById('modal-fix').classList.add('active');
+  const idx = ct.editIdx, back = ct.fromList;
+  ct = null; pendingRecord = null;
+  if (back) { fixIdx = idx; closeModal('modal-court'); saveMatch(); renderRecord(); renderFixModal('直しました'); document.getElementById('modal-fix').classList.add('active'); return; }
+  fixIdx = null; closeModal('modal-court'); saveMatch(); renderRecord();
+  showFixBar(`直しました: ${r.scoreUsAfter}-${r.scoreThemAfter} ${r.typeLabel}${r.player ? ' ' + r.player : ''}${r.zone ? ' Z' + r.zone : ''}${courtBadge(r)}`, []);
 }
 // サーブだけ直す：サーブ図をこの記録のサーブを置いたまま開く（いまのラリーのサーブには触らない）
 function fixServe(){
