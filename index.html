@@ -1044,6 +1044,9 @@ input[type="number"] {
   .ls-main{grid-template-columns:1fr 1.35fr 1fr;gap:10px;}
   /* iPad：ボタンは下の約6割に全部入れる（親指が届く高さ。2026-12-02 本人「下から3つ目のボタンくらいに全部のボタン入れたい」）。⋯ の「ボタンの高さ」で全体に戻せる */
   #recordLandscape.low .ls-col{align-self:end;height:60%;}
+  /* 得点側は3段だけなので、右（失点側4段）の下3段の高さにそろえ、上の「試合の状況」を広げる */
+  #recordLandscape.low.scoreLeft #lsColA,#recordLandscape.low:not(.scoreLeft) #lsColB{height:calc(45% - 2px);}
+  #recordLandscape.low.scoreLeft #lsInfoA,#recordLandscape.low:not(.scoreLeft) #lsInfoB{height:calc(55% - 10px);}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
   #recordLandscape .ls-main .ls-flow{height:58px;padding:4px 12px;}
@@ -1081,7 +1084,7 @@ input[type="number"] {
 #recordLandscape #lsColB,#recordLandscape #lsInfoB{grid-column:3;grid-row:2;}
 #recordLandscape .ls-more{display:flex;}
 #recordLandscape .ls-center::after{display:none;}
-#recordLandscape .ls-center > .ls-rot{display:none;}
+@media (orientation:landscape) and (max-height:560px){ #recordLandscape .ls-center > .ls-rot{display:none;} }
 .ls-rot-side{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;min-height:0;border-top:3px solid var(--black);padding-top:2px;}   /* 上の太線＝ネット */
 .ls-rot-side .net{grid-column:1 / -1;height:12px;border-bottom:3px solid var(--black);font-size:9px;font-weight:900;text-align:center;color:var(--text-tertiary);line-height:10px;background:none!important;padding:0!important;}
 .ls-rot-side div{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;font-weight:900;min-height:0;padding:0 2px!important;font-size:12px;white-space:nowrap;overflow:hidden;}
@@ -3476,7 +3479,9 @@ function renderLandscape(){
     `サーブ <b>${state.serving === 'us' ? escapeHtml(srvName) : '相手'}</b>`;
 
   // 左右の割り当て（設定で入れ替え可）
-  const LS_LOSE_BTNS = lsLoseBtns(), LS_SCORE_BTNS = lsScoreBtns();
+  const tablet = window.innerHeight >= 561;   // iPad：ローテの図は真ん中のまま（2026-12-02 本人「ipadはローテーションの位置変えなくていい」）
+  const LS_LOSE_BTNS = lsLoseBtns(), LS_SCORE_BTNS = lsScoreBtns().filter(b => !(tablet && b.type === '__rot'));
+  root.classList.toggle('scoreLeft', !state.swapSides);
   const A = state.swapSides ? LS_LOSE_BTNS : LS_SCORE_BTNS;
   const B = state.swapSides ? LS_SCORE_BTNS : LS_LOSE_BTNS;
   // 占有セル数から必要な行数を出す（得点側は2列・失点側は3列）
