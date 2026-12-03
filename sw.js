@@ -54,8 +54,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 字（Google Fonts）：控えがあればそれ、無ければ取りに行って控える
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  // 字（Google Fonts）と使い方の画像（guide/）：控えがあればそれ、無ければ取りに行って控える
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' ||
+      (url.origin === location.origin && url.pathname.indexOf('/guide/') >= 0)) {
     e.respondWith(
       caches.open(CACHE).then((c) =>
         c.match(req).then((hit) => hit || fetch(req).then((res) => {

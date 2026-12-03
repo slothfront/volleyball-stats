@@ -1520,6 +1520,28 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 #screen-home > * { position: relative; z-index: 1; }
 #screen-home > .home-gear { position: absolute; top: 12px; right: 12px; z-index: 3; font: 700 13px var(--f-ui); color: #fff;
   background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+/* 使い方（はじめて開いたとき＋設定・メニューから） */
+#modal-guide { align-items: center; justify-content: center; }
+.guide { background: var(--paper); border-radius: 16px; width: min(94vw, 980px); max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 4px; font-size: 12px; font-weight: 700; color: var(--sub); }
+.guide-head button { font: 700 13px var(--f-ui); color: var(--sub); background: none; border: 0; padding: 4px 6px; cursor: pointer; }
+.guide-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 6px; display: grid; gap: 12px; grid-template-columns: 1fr; align-content: start; }
+.guide-main h3 { font-size: 20px; font-weight: 900; margin: 2px 0 4px; }
+.guide-main .gi { width: 100%; max-height: 42vh; object-fit: contain; border-radius: 10px; background: var(--court); }
+.guide-main .gp { font-size: 14px; line-height: 1.65; color: var(--black); }
+.guide-main ol { list-style: none; padding: 0; margin: 6px 0 0; }
+.guide-main li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; line-height: 1.55; margin: 0 0 9px; }
+.guide-main li .n { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #FF6B00; color: #fff; font: 800 13px/22px var(--f-num); text-align: center; margin-top: 1px; }
+.guide-main .gnote { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
+.guide-foot { display: flex; gap: 8px; align-items: center; padding: 10px 16px 14px; }
+.guide-foot .dots { flex: 1; display: flex; gap: 5px; justify-content: center; }
+.guide-foot .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.guide-foot .dots i.on { background: var(--black); }
+.guide-foot .btn { width: auto; min-width: 96px; margin: 0; }
+@media (orientation: landscape) and (min-width: 640px) {
+  .guide-main.has-img { grid-template-columns: 1.45fr 1fr; align-items: start; }
+  .guide-main .gi { max-height: 66vh; }
+}
 /* 設定（チーム名・言語・色の見本） */
 .set-sec { margin: 14px 0 0; }
 .set-sec > label, .set-sec > .lab { display: block; font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 5px; }
@@ -1996,11 +2018,16 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 </div>
 
 <!-- ============ 横持ちメニュー ============ -->
+<div class="modal-overlay" id="modal-guide">
+  <div class="guide" id="guideBox"></div>
+</div>
+
 <div class="modal-overlay" id="modal-settings">
   <div class="modal">
     <h3>設定</h3>
     <div id="settingsBody"></div>
-    <button class="btn secondary large" style="margin-top:14px;" onclick="closeSettings()">閉じる</button>
+    <button class="btn outline large" style="margin-top:14px;" onclick="closeSettings();openGuide(1)">使い方を見る</button>
+    <button class="btn secondary large" style="margin-top:8px;" onclick="closeSettings()">閉じる</button>
   </div>
 </div>
 
@@ -2027,6 +2054,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="player-btn" onclick="closeModal('modal-lsmenu');recordTimeout()">タイム</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');endSetConfirm()">セット終了</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');pauseMatch()">一時停止</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');openGuide(3)">使い方</button>
     </div>
     <button class="btn secondary large" style="margin-top:12px;" onclick="closeModal('modal-lsmenu')">閉じる</button>
   </div>
@@ -6507,9 +6535,12 @@ function setSetting(k, v){ settings[k] = v; saveSettings();
   if (k === 'theme') applyTheme(); else if (k === 'lang') { if (typeof applyLang === 'function') applyLang(); } else applyTeam();
   if (k !== 'teamName' && k !== 'teamShort' && k !== 'slogan') renderSettings(); }
 function renderSettings(){
+  document.getElementById('settingsBody').innerHTML = settingsHtml();
+  const gs = document.getElementById('guideSettings'); if (gs && document.getElementById('modal-guide').classList.contains('active')) gs.innerHTML = settingsHtml();
+}
+function settingsHtml(){
   const en = settings.lang === 'en';
-  document.getElementById('settingsBody').innerHTML =
-    `<div class="set-sec"><label for="setTeamName">チーム名（ホームの大きい文字）</label>
+  return `<div class="set-sec"><label for="setTeamName">チーム名（ホームの大きい文字）</label>
       <input type="text" id="setTeamName" maxlength="30" value="${escapeHtml(settings.teamName || '')}" placeholder="MY TEAM" oninput="setSetting('teamName', this.value)"></div>
     <div class="set-sec"><label for="setTeamShort">略称（記録画面の左上・6文字まで）</label>
       <input type="text" id="setTeamShort" maxlength="6" value="${escapeHtml(settings.teamShort || '')}" placeholder="TEAM" oninput="setSetting('teamShort', this.value)"></div>
@@ -6522,6 +6553,37 @@ function renderSettings(){
       <small>得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります</small></div>`;
 }
 OUTSIDE_CLOSE['modal-settings'] = () => closeSettings();
+
+// ============ 使い方（2026-12-03 本人「使い方をわかりやすく」）。はじめて開いたときに出る。設定・⋯メニューからいつでも ============
+// 画像は guide/ja・guide/en（オレンジの番号＝下の説明の番号）
+const GUIDE = [
+  { t: 'ようこそ', p: '試合中の1点ずつを、タップで記録するアプリです。まずチーム名・言語・色を決めましょう（あとから「設定」で変えられます）。', setup: true },
+  { t: 'ホーム', img: 'home', li: ['「新しい試合をはじめる」から記録を始めます', '記録はこの端末の中だけにあります。ときどき「バックアップを保存」を', '設定（チーム名・言語・色・使い方）'] },
+  { t: '選手を登録', img: 'setup', li: ['背番号と名前を入れ、出る選手にチェック。リベロは「L」', '「この顔ぶれを保存」で、次の試合から読み込めます'], note: 'スタメンは入れなくても始められます（サーブ順を試合中に記入できます）。' },
+  { t: '横にして記録', img: 'record', li: ['点を取ったら左のボタン', '点を取られたら右のボタン', '選手は、ボタンの前でも後でも押せます', '直近の3本。押すとその記録を直せます', 'ひとつ戻す'], note: '点が決まると、次のサーブのコート図が開きます（いらなければ「飛ばす」）。' },
+  { t: 'コート図', img: 'court', li: ['打った所 → 落ちた所 の順にタップ', '球質を選ぶ', '触った人を選ぶ（選ばなくてもOK。3秒で自動で確定）'] },
+  { t: '間違えたら', img: 'fix', li: ['直したいところだけ押します（ほかはそのまま）'], note: 'コート図の記録は、入れた内容を選んだ状態で開きます。違うところだけ押し直して「確定」。' },
+  { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の3つの図：①相手のスパイク ②相手のサーブ ③いまのローテ。押すと大きく', 'TO図：全部の図を大きく'] },
+  { t: '大きいTO図', img: 'toview', li: ['決められた位置／決めた位置／相手のサーブ', '黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数', '右の表：スパイクの効果率・サーブを捕った人'], note: 'セット・ローテ（R1〜R6）・球質で絞れます。' },
+  { t: '準備OK', p: '試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。' }
+];
+let guideAt = 0;
+function openGuide(i){ guideAt = i || 0; renderGuide(); document.getElementById('modal-guide').classList.add('active'); }
+function closeGuide(){ closeModal('modal-guide'); if (!settings.guideSeen) { settings.guideSeen = true; saveSettings(); } }
+function guideGo(d){ const n = guideAt + d; if (n < 0) return; if (n >= GUIDE.length) { closeGuide(); return; } guideAt = n; renderGuide(); }
+function renderGuide(){
+  const g = GUIDE[guideAt], last = guideAt === GUIDE.length - 1, lang = settings.lang === 'en' ? 'en' : 'ja';
+  const txt = (g.p ? `<p class="gp">${g.p}</p>` : '') + (g.li ? `<ol>${g.li.map((x, i) => `<li><span class="n">${i + 1}</span><span>${x}</span></li>`).join('')}</ol>` : '') + (g.note ? `<p class="gnote">${g.note}</p>` : '');
+  document.getElementById('guideBox').innerHTML =
+    `<div class="guide-head"><span>使い方 ${guideAt + 1}/${GUIDE.length}</span><button onclick="closeGuide()">閉じる</button></div>
+    <div class="guide-main ${g.img ? 'has-img' : ''}">${g.img ? `<img class="gi" src="guide/${lang}/${g.img}.webp" alt="">` : ''}
+      <div><h3>${g.t}</h3>${txt}${g.setup ? '<div id="guideSettings"></div>' : ''}</div></div>
+    <div class="guide-foot"><button class="btn secondary" ${guideAt ? '' : 'style="visibility:hidden"'} onclick="guideGo(-1)">戻る</button>
+      <span class="dots">${GUIDE.map((_, i) => `<i class="${i === guideAt ? 'on' : ''}"></i>`).join('')}</span>
+      <button class="btn success" onclick="guideGo(1)">${last ? 'はじめる' : '次へ'}</button></div>`;
+  if (g.setup) { document.getElementById('guideSettings').innerHTML = settingsHtml(); }
+}
+if (!settings.guideSeen) setTimeout(() => openGuide(0), 400);
 applyTheme(); applyTeam();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyTeam);
 
@@ -6558,10 +6620,12 @@ const I18N_EN = {
 "R6: P1の選手がP2(右前": "R6: P1 player is at P2 (right front",
 "TO図": "TO chart",
 "TO図（①②＝": "TO chart (①②=",
+"TO図：全部の図を大きく": "TO chart: all charts, full size",
 "renderSetup エラー": "renderSetup error",
 "× はサーブミス・レシーブミス・被エースの記録から自動で入ります（エースは ◎）": "× is filled in automatically from Serve err., Reception err. and Opp. ace records (Ace is ◎)",
 "← 戻る": "← Back",
 "→ 自動で確定": "→ Auto-confirm",
+"→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "→ \"Stats\" shows numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "↓ 引っぱって更新": "↓ Pull to refresh",
 "↶ 取り消す": "↶ Undo",
 "↶ 戻す": "↶ Undo",
@@ -6597,6 +6661,8 @@ const I18N_EN = {
 "　サーブ": "　Serve",
 "　第": "　Set",
 "、ベンチの選手を選ぶと": ", pick a bench player to",
+"「この顔ぶれを保存」で、次の試合から読み込めます": "\"Save this lineup\" lets you load it in the next match",
+"「新しい試合をはじめる」から記録を始めます": "Start recording with \"Start a new match\"",
 "「終了」は区切りではありません。いつでも続きから記録でき、いつでも集計を見られます。": "\"End\" is not final. You can resume recording or view stats anytime.",
 "「誰が」を選ぶ": "Pick \"who\"",
 "」にしました": "\" set",
@@ -6663,8 +6729,10 @@ const I18N_EN = {
 "の丸＝落ちた所": "'s circle = landed",
 "の交代・入替": " subs/swaps",
 "の順に回ります。": " in this order.",
+"はじめる": "Let's go",
 "は既に": " is already",
 "は現在スタメン(P": " is currently a starter (P",
+"ひとつ戻す": "Undo one entry",
 "まだなし": "None yet",
 "まだサーブのコースの記録がありません（記録画面で点が決まると、次のサーブ用のコート図が開きます）": "No serve location records yet (when a point is scored on the record screen, the court diagram for the next serve opens)",
 "まだラリーが記録されていません": "No rallies recorded yet",
@@ -6674,6 +6742,7 @@ const I18N_EN = {
 "もう1つ": "One more",
 "やめる": "Cancel",
 "やり直す": "Redo",
+"ようこそ": "Welcome",
 "よろしいですか?": "OK?",
 "をインポートします。既存データに追加されます。": " will be imported. It will be added to existing data.",
 "をタップ": "Tap",
@@ -6693,8 +6762,10 @@ const I18N_EN = {
 "キル + ミス + 「スパイク試行」ボタン記録数": "Kills + errors + \"Attack att.\" button count",
 "キル − ミス": "Kills − errors",
 "コート上の選手": "Court players",
+"コート図": "Court diagram",
 "コート図で 打点→落下点 をタップ（失点は強打／軟打も）。自チームの決定球も「どこから打ってどこに決まったか」。ゾーンは自動で決まる": "Tap hit point → landing point on the court diagram (for points lost, also hard hit/tip). Our kills too: from where, where it scored. Zone is set automatically",
 "コート図にどこまで残すか": "How much to keep on the court diagram",
+"コート図の記録は、入れた内容を選んだ状態で開きます。違うところだけ押し直して「確定」。": "Court entries open with your inputs preselected. Re-tap only what's wrong, then \"OK\".",
 "コート図は最後のタップで自動確定します": "Court diagram auto-confirms on the last tap",
 "コート図は確定ボタンで確定します": "Court diagram confirms with the OK button",
 "コート左右": "Court sides",
@@ -6731,6 +6802,7 @@ const I18N_EN = {
 "スコア": "Score",
 "スタメン6名を選択してください（試合中に記入するなら「サーブ順は試合中に記入する」にチェック）": "Select 6 starters (to fill in during the match, check \"Enter serve order during match\")",
 "スタメンが選択されていません": "No starters selected",
+"スタメンは入れなくても始められます（サーブ順を試合中に記入できます）。": "You can start without a starting lineup (enter the serve order during the match).",
 "スタメン入力時にP1だった選手が、現在どのポジションにいるかを選びます。": "Pick where the player who was P1 at lineup entry is now.",
 "スタメン（P1→P6）": "Starters (P1→P6)",
 "スパイク": "Attack",
@@ -6758,6 +6830,7 @@ const I18N_EN = {
 "セットを始めます。  サーブ権はどちらですか?  OK": "Starting set.  Who has serve?  OK",
 "セットを終了しますか?": "End this set?",
 "セットアップ画面の描画でエラーが発生しました": "Error while drawing the setup screen",
+"セット・ローテ（R1〜R6）・球質で絞れます。": "Filter by set, rotation (R1–R6) and ball type.",
 "セット終了": "End set",
 "セット終了 → 次のセットへ": "End set → next set",
 "セット開始": "Start set",
@@ -6770,6 +6843,7 @@ const I18N_EN = {
 "タイムの残り（相手）": "Timeouts left (Opp.)",
 "タイムの残り（自）": "Timeouts left (us)",
 "タイムアウト": "Timeout",
+"タイムアウトで見る": "Check at timeouts",
 "タッチ": "Touch",
 "タッチネット": "Net touch",
 "タップだけ": "Tap only",
@@ -6818,6 +6892,7 @@ const I18N_EN = {
 "プリセット「": "Preset \"",
 "プリセット名を入力(例: 基本5-1, ベンチ1人": "Enter preset name (e.g. Basic 5-1, 1 on bench",
 "ベンチから見て自コートは": "Our court as seen from the bench is",
+"ホーム": "Home",
 "ホームに戻る": "Back to Home",
 "ボタンの高さ（iPad）": "Button height (iPad)",
 "ボタンを下に寄せました（iPad）": "Buttons moved to the bottom (iPad)",
@@ -6895,6 +6970,8 @@ const I18N_EN = {
 "件追加 プリセット": " added presets",
 "件（ゾーンだけの記録は「9ゾーン」で見る）": "(zone-only records appear in \"9 zones\")",
 "位置を入れ替え": "Swap positions",
+"使い方": "Guide",
+"使い方を見る": "Open the guide",
 "例: ○○高校": "e.g. ○○ High School",
 "保存": "Save",
 "保存したスタメンを読み込む": "Load saved starters",
@@ -6947,6 +7024,7 @@ const I18N_EN = {
 "取り消し": "Undo",
 "取り消しを戻す": "Redo",
 "右": "Right",
+"右の表：スパイクの効果率・サーブを捕った人": "Table on the right: attack efficiency / who passed the serve",
 "各セットの集計を見たり、記録画面に戻って編集できます。": "View each set's stats or go back to the record screen to edit.",
 "合言葉（ホームのいちばん下・なくてもよい）": "Slogan (bottom of Home, optional)",
 "合計": "Total",
@@ -6960,6 +7038,7 @@ const I18N_EN = {
 "名前": "Name",
 "回数": "Count",
 "場所": "Place",
+"大きいTO図": "Full TO chart",
 "失点": "Point lost",
 "失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も": "How to keep lost balls and our Kills/Aces. Also during the match",
 "失点した球の球質: 強打": "Ball type of lost ball: Hard hit",
@@ -6997,6 +7076,7 @@ const I18N_EN = {
 "戻せる記録がありません": "Nothing to undo",
 "戻る": "Back",
 "打った所": "From",
+"打った所 → 落ちた所 の順にタップ": "Tap where it was hit, then where it landed",
 "打った所・落ちた所を入れる": "Enter from / landed",
 "打った所・落ちた所を直す": "Fix from / landed",
 "打った所：": "From: ",
@@ -7034,22 +7114,27 @@ const I18N_EN = {
 "本数。": "Att.",
 "本数＝決定＋つながれた（＋球質を付けたミス）。球質を付けなかった本数は含まない。": "Att. = kills + continued (+ errors with ball type). Errors without ball type are not counted.",
 "本）": " att.)",
+"横にして記録": "Turn sideways to record",
 "横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。": "Landscape court diagram orientation (screen bottom = bench side). Swaps automatically each set; ⇄ on the court diagram also fixes it.",
 "次に自チームがサーブする人は？": "Who serves next for our team?",
 "次のサーバーは？": "Next server?",
 "次のセットに進むと、現在のセットは確定されます。": "Moving to the next set finalizes the current set.",
 "次のプレー": "Next play",
+"次へ": "Next",
 "残り1枠・候補1人なら自動で埋めます。": "If 1 slot and 1 candidate remain, it fills automatically.",
 "決めた位置": "Where we scored",
 "決めた位置・決められた位置・スパイク効果率": "Where we scored / Where they scored / Attack efficiency",
 "決められた位置": "Where they scored",
+"決められた位置／決めた位置／相手のサーブ": "Where they scored / Where we scored / Opp. serves",
 "決定": "Kills",
 "決定率": "Kill %",
 "消": "Del",
 "消しました": "Deleted",
 "消す": "Delete",
+"準備OK": "You're ready",
 "灰の丸＝落下点": "Gray circle = landing point",
 "点": "pt",
+"点が決まると、次のサーブのコート図が開きます（いらなければ「飛ばす」）。": "After each point, the court diagram for the next serve opens (tap \"Skip\" if not needed).",
 "点で記録": "Record as point",
 "点なし": "No point",
 "点にならなかったプレー": "Plays with no point",
@@ -7059,6 +7144,8 @@ const I18N_EN = {
 "点の記録がある": "Has point record",
 "点の記録の深さ（コート図）": "Point record depth (court diagram)",
 "点をやり直す": "Redo point",
+"点を取ったら左のボタン": "We scored → buttons on the left",
+"点を取られたら右のボタン": "They scored → buttons on the right",
 "点図": "Point chart",
 "点（打点→落下点・強打/軟打）": "Points (hit point → landing, hard/soft)",
 "点＋反応": "Point + reaction",
@@ -7068,6 +7155,7 @@ const I18N_EN = {
 "現在": "Current",
 "現在の点数": "Current score",
 "球質": "Ball type",
+"球質を選ぶ": "Pick the ball type",
 "球質（強打・軟打・ブロックに当たった）を選ぶ": "Choose ball type (hard hit / tip / blocked)",
 "球質（必ず1つ）": "Ball type (choose one)",
 "球質＋ゾーン": "Ball type + zone",
@@ -7076,6 +7164,7 @@ const I18N_EN = {
 "番号": "No.",
 "登録選手がいません。": "No registered players.",
 "白抜き（点線の縁）＝誰も動けなかった失点": "Hollow (dotted edge) = point lost, nobody could move",
+"直したいところだけ押します（ほかはそのまま）": "Tap only what you want to fix (the rest stays)",
 "直したいところだけ押す（ほかはそのまま）。終わったら「閉じる」": "Tap only what to fix (the rest stays). Tap \"Close\" when done",
 "直しました": "Fixed",
 "直す": "Fix",
@@ -7087,6 +7176,7 @@ const I18N_EN = {
 "直前の記録を取り消す": "Undo last record",
 "直前の記録を直す": "Fix last record",
 "直前を直す": "Fix last",
+"直近の3本。押すとその記録を直せます": "Last 3 entries. Tap one to fix it",
 "直近のラリー": "Recent rallies",
 "直近の記録": "Recent records",
 "相手": "Opp.",
@@ -7103,6 +7193,7 @@ const I18N_EN = {
 "相手チーム得点": "Opp. team points",
 "相手ミス": "Opp. error",
 "相手ミス(獲得": "Opp. error (earned",
+"真ん中の3つの図：①相手のスパイク ②相手のサーブ ③いまのローテ。押すと大きく": "The 3 charts in the middle: ① opp. attacks ② opp. serves ③ current rotation. Tap to enlarge",
 "確定": "OK",
 "確定します": "Confirm",
 "秒で「誰も選ばず」で確定）": " sec confirms as \"nobody\")",
@@ -7122,6 +7213,7 @@ const I18N_EN = {
 "総ラリー数": "Total rallies",
 "緑×山吹": "Green × Gold",
 "編集できるセットがありません。": "No sets to edit.",
+"背番号と名前を入れ、出る選手にチェック。リベロは「L」": "Enter numbers and names, check who plays. Libero = \"L\"",
 "自": "Our",
 "自TO": "Our TO",
 "自エース": "Our ace",
@@ -7155,12 +7247,14 @@ const I18N_EN = {
 "触った": "Touched",
 "触った・反応した人": "Touched / reacted",
 "触った人": "Touched by",
+"触った人を選ぶ（選ばなくてもOK。3秒で自動で確定）": "Pick who touched it (optional; auto-confirms after 3 s)",
 "触った人（選ぶとその子のミス・「なし」で被スパイク／被エース）": "Touched by (pick = that player's error; \"None\" = Opp. kill / Opp. ace)",
 "言語 / Language": "Language / 言語",
 "記入し直す(並びを空にして、サーブのたびに聞く": "Re-enter (clear the order; ask at every serve",
 "記録しました": "Recorded",
 "記録のしかた": "How to record",
 "記録の深さ": "Record depth",
+"記録はこの端末の中だけにあります。ときどき「バックアップを保存」を": "Records live only on this device. Use \"Save backup\" now and then",
 "記録を一時停止してホームに戻りますか？ （ここまでの記録は保存されています）": "Pause recording and return to Home? (Records so far are saved)",
 "記録を直す": "Fix records",
 "記録を直す　": "Fix records ",
@@ -7169,13 +7263,17 @@ const I18N_EN = {
 "記録漏れ：相手の点": "Missed entry: Opp. point",
 "記録漏れ：自チームの点": "Missed entry: our point",
 "設定": "Settings",
+"設定（チーム名・言語・色・使い方）": "Settings (team name, language, colors, guide)",
 "評価": "Rating",
 "評価を選択": "Select rating",
 "試合": "Match",
+"試合のあとは": "After the match, open",
+"試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "After the match, open ⋯ → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "試合の状況": "Match status",
 "試合の途中です。更新するとホームに戻ります（ここまでの記録は保存されています）。更新しますか？": "Match in progress. Updating returns to Home (records so far are saved). Update?",
 "試合を中断しました。ホーム画面の保存済み試合一覧から「続きから」ボタンで再開できます。": "Match paused. Resume with the \"Resume\" button in the saved matches list on Home.",
 "試合を閉じる（集計へ。いつでも続きから再開できます）": "Close match (to Stats. You can resume anytime)",
+"試合中の1点ずつを、タップで記録するアプリです。まずチーム名・言語・色を決めましょう（あとから「設定」で変えられます）。": "Record every point of a match with a tap. First, set your team name, language and colors (you can change them later in \"Settings\").",
 "試合中もリベロを変更できます。": "You can change the libero during the match too.",
 "試合全体": "Whole match",
 "試合全体の集計を見る": "View whole-match stats",
@@ -7222,11 +7320,14 @@ const I18N_EN = {
 "選手ごと": "By player",
 "選手なし": "No player",
 "選手のみ・点なし": "Player only, no point",
+"選手は、ボタンの前でも後でも押せます": "Tap the player before or after the button",
+"選手を登録": "Add players",
 "選手を選んでください": "Select a player",
 "選手を選択": "Select player",
 "選手交代": "Substitution",
 "選択": "Select",
 "閉じる": "Close",
+"間違えたら": "Made a mistake?",
 "集計": "Stats",
 "集計.csv": "stats.csv",
 "集計CSV": "Stats CSV",
@@ -7238,6 +7339,7 @@ const I18N_EN = {
 "黄": "Yellow",
 "黒×金": "Black × Gold",
 "黒い点＝": "Black dot = ",
+"黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数": "Black dot = hit point · circle = landing · number = count per zone",
 "（6人そろいました。以降は自動）": "(All 6 set. Automatic from now on)",
 "（このラリーのみ）": "(this rally only)",
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
