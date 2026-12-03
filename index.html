@@ -6062,15 +6062,16 @@ function openToView(){ renderToView(); document.getElementById('modal-toview').c
 function setToScope(v){ toScope = v; renderToView(); }
 function setToRot(v){ toRot = v; renderToView(); }
 // 見やすさ（2026-12-01 本人「見づらい」）: 図は1枚ずつ大きく（横持ちは横向き＝記録と同じ向き）・球質で絞れる・落ちたゾーンの本数を大きく
-let toTab = 'lost', toKind = 'all', toLines = null;   // toLines: null＝本数で自動（15本までは線を出す）
-function setToTab(v){ toTab = v; toKind = 'all'; toLines = null; renderToView(); }
+let toTab = 'lost', toKind = 'all', toLines = null;   // toLines: null＝はじめの設定（線を出す）
+function setToTab(v){ toTab = v; toKind = 'all'; renderToView(); }
 function setToKind(v){ toKind = v; renderToView(); }
 function toggleToLines(){ toLines = !toLinesOn(); renderToView(); }
 // 打点（打った位置）を線とは別に出す（2026-12-03 本人「打点の位置も出せる？」）。線が多くて消したときも打点は見える
 let toFrom = true;
 function toggleToFrom(){ toFrom = !toFrom; renderToView(); }
 let toLinesCount = 0;
-function toLinesOn(){ return toLines == null ? toLinesCount <= 15 : toLines; }
+// はじめは線を出す（2026-12-03 本人「初期設定 打った線 オンにして」）。以前は16本以上で自動的にOFFだった
+function toLinesOn(){ return toLines == null ? true : toLines; }
 function renderToView(){
   const rallies = (toScope === 'set' ? (state.currentRallies || []) : getAllRallies()).filter(r => toRot === 'all' || r.rotation === toRot);
   document.getElementById('toFilters').innerHTML =
