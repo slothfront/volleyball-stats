@@ -3576,9 +3576,26 @@ function renderLsInfo(){
     <div class="sp" style="flex:1 1 auto;overflow-y:auto;"><table class="mini-tbl"><thead><tr><th>選手</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table></div>`;
   renderLsMore();
 }
+// 相手のサーブ（コース＋捕った人）。サーブコースを記録する前の被エースは、コート図の点をサーブとして使う
+function serveOf(r){
+  if (r.serve && r.serve.side === 'them' && r.serve.from && r.serve.to) return r.serve;
+  if (effectiveType(r) === 'them_ace' && r.court && r.court.from && r.court.to)
+    return { side: 'them', from: r.court.from, to: r.court.to, recv: r.type === 'us_recv_err' ? r.player : ((r.court.react || []).length === 1 ? r.court.react[0] : '') };
+  return null;
+}
+function oppServes(list){ return list.filter(serveOf).map(r => Object.assign({}, r, { serve: serveOf(r) })); }
 function setToMini(v){ state.toMini = v; if (state.matchId) saveMatch(); renderLsMore(); }
 // 真ん中のTO図を押すと、同じ範囲で大きいTO図を開く
-function openToFromMini(){ toTab = 'lost'; toKind = 'all'; toLines = null; toRot = 'all'; toScope = state.toMini === 'set' ? 'set' : 'all'; openToView(); }
+// 押した図で最初の表示を変える（2026-12-03 本人「真ん中の3つのコートどれを押すかによって開く最初の図変えて」）
+//  ①→決められた位置のスパイクだけ ②→相手のサーブ（捕った人つき） ③→このセット・いまのローテの決められた位置
+function openToFromMini(which){
+  toLines = null; toFrom = true;
+  const sc = state.toMini === 'set' ? 'set' : 'all';
+  if (which === 'serve') { toTab = 'serve'; toKind = 'all'; toRot = 'all'; toScope = sc; }
+  else if (which === 'rot') { toTab = 'lost'; toKind = 'all'; toRot = (state.rotationIndex % 6) + 1; toScope = 'set'; }
+  else { toTab = 'lost'; toKind = which === 'them' ? 'spike' : 'all'; toRot = 'all'; toScope = sc; }
+  openToView();
+}
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
 function renderLsMore(){
   const el = document.getElementById('lsMore'); if (!el) return;
@@ -3616,9 +3633,6 @@ function renderLsMore(){
   const base = bySet ? (state.currentRallies || []) : getAllRallies();
   const isLostSpike = r => { const t = effectiveType(r); return (t === 'them_kill' || t === 'them_direct') && r.court && r.court.from && r.court.to; };
   const isAce = r => effectiveType(r) === 'them_ace';
-  const serveOf = r => (r.serve && r.serve.side === 'them' && r.serve.from && r.serve.to) ? r.serve
-    : (effectiveType(r) === 'them_ace' && r.court && r.court.from && r.court.to ? { side: 'them', from: r.court.from, to: r.court.to, recv: r.type === 'us_recv_err' ? r.player : ((r.court.react || []).length === 1 ? r.court.react[0] : '') } : null);
-  const oppServes = list => list.filter(serveOf).map(r => Object.assign({}, r, { serve: serveOf(r) }));
   const spikeSvg = list => courtLinesSvg(list.filter(isLostSpike), false, 'v');
   const serveSvg = list => { const sv = oppServes(list); const P = (X, Y) => courtToSvg('v', X, Y), f = v => Math.round(v * 100) / 100;
     let g = courtLinesSvg(sv.map(r => ({ court: { from: r.serve.from, to: r.serve.to, power: null } })), false, 'v');
@@ -3630,7 +3644,7 @@ function renderLsMore(){
   // 捕った人（相手サーブ）：多い順に3人
   const rc = {}; oppServes(base).forEach(r => { if (r.serve.recv) rc[r.serve.recv] = (rc[r.serve.recv] || 0) + 1; });
   const rcTxt = Object.keys(rc).sort((a, b) => rc[b] - rc[a]).slice(0, 3).map(n => `${escapeHtml(statName(n))}${rc[n]}`).join(' ');
-  const fig = (cls, title, sub, inner, foot) => `<div><div class="lab ${cls}">${title}<small>${sub}</small></div>${courtSvgFrame('v', inner, '')}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
+  const fig = (cls, title, sub, inner, foot) => `<div onclick="event.stopPropagation();openToFromMini('${cls}')"><div class="lab ${cls}">${title}<small>${sub}</small></div>${courtSvgFrame('v', inner, '')}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
   courtPadsTight = true;
   const sel = `<div class="tosel"><button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">①② 試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">①② このセット</button></div>`;
   const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
@@ -6067,11 +6081,15 @@ function renderToView(){
   const kills = rallies.filter(r => r.type === 'us_kill');
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lost = rallies.filter(lostT);
-  const mine = toTab === 'kill';
-  const all = mine ? kills : lost;
-  const kindOf = r => { const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
-  const KINDS = mine ? [['all','全部'],['hard','強打'],['soft','軟打']] : [['all','全部'],['hard','強打'],['soft','軟打'],['block','ブロック当'],['serve','サーブ']];
-  const shown = all.filter(r => toKind === 'all' || kindOf(r) === toKind);
+  const mine = toTab === 'kill', srv = toTab === 'serve';
+  // 相手のサーブ：コースを入れた全部のサーブ（被エースでないものも）。線は打った所→落ちた所
+  const serves = oppServes(rallies).map(r => Object.assign({}, r, { court: { from: r.serve.from, to: r.serve.to, power: null }, _ace: effectiveType(r) === 'them_ace' }));
+  const all = mine ? kills : (srv ? serves : lost);
+  const kindOf = r => { if (srv) return r._ace ? 'ace' : 'recv'; const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
+  const KINDS = mine ? [['all','全部'],['hard','強打'],['soft','軟打']] : srv ? [['all','全部'],['ace','被エース'],['recv','捕った']]
+    : [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['block','ブロック当'],['serve','サーブ']];
+  const kindIs = (r, k) => k === 'all' || (k === 'spike' ? kindOf(r) !== 'serve' : kindOf(r) === k);
+  const shown = all.filter(r => kindIs(r, toKind));
   const withC = shown.filter(r => r.court && r.court.from && r.court.to);
   toLinesCount = withC.length;
   const o = isLandscapeMode() ? courtOrient() : 'v';
@@ -6088,22 +6106,25 @@ function renderToView(){
   }
   const lines = toLinesOn();
   withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y);
-    if (lines) { const a2 = P(c.from.x, c.from.y); inner += `<line x1="${f(a2.x)}" y1="${f(a2.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${mine ? 'kill' + (c.power === 'soft' ? ' dashed' : '') : (kindOf(r) === 'soft' ? 'soft' : kindOf(r) === 'serve' ? 'serve' : kindOf(r) === 'block' ? 'blockt' : 'hard')}" opacity="${withC.length > 15 ? .4 : .75}"/>`;
+    if (lines) { const a2 = P(c.from.x, c.from.y); inner += `<line x1="${f(a2.x)}" y1="${f(a2.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${mine ? 'kill' + (c.power === 'soft' ? ' dashed' : '') : srv ? 'serve' : (kindOf(r) === 'soft' ? 'soft' : kindOf(r) === 'serve' ? 'serve' : kindOf(r) === 'block' ? 'blockt' : 'hard')}" opacity="${withC.length > 15 ? .4 : .75}"/>`;
       if (!toFrom) inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from"/>`; }
   });
   // 打点：黒い点（落ちた所の白抜き＝誰も動けず と見分ける）。打った側の前衛レフト・センター・ライト／後衛（バック）で数える。サーブは別に数える
   const fromPos = { レフト: 0, センター: 0, ライト: 0, バック: 0 }; let fromServe = 0;
+  const svPos = { 左: 0, 中: 0, 右: 0 };   // サーブを打った所（打った人から見て）
   withC.forEach(r => { const c = r.court;
-    if (kindOf(r) === 'serve') { fromServe++; } else {
+    if (srv) { const z = zoneFromCourtThem(c.from.x, c.from.y); svPos[z === 5 ? '左' : z === 1 ? '右' : '中']++; }
+    else if (kindOf(r) === 'serve') { fromServe++; } else {
       const z = mine ? zoneFromCourt(c.from.x, c.from.y) : zoneFromCourtThem(c.from.x, c.from.y);
       fromPos[z === 4 ? 'レフト' : z === 3 ? 'センター' : z === 2 ? 'ライト' : 'バック']++; }
     if (toFrom) { const a2 = P(c.from.x, c.from.y); inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from to-from"/>`; }
   });
-  const fromTxt = withC.length ? `打点：${Object.keys(fromPos).filter(k => fromPos[k]).map(k => `${k} <b>${fromPos[k]}</b>`).join('・')}${fromServe ? `${Object.values(fromPos).some(v => v) ? '・' : ''}サーブ <b>${fromServe}</b>` : ''}` : '';
-  withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".3" class="ct-to ${c.noReact ? 'none' : ''} ${mine ? 'mine' : ''}" opacity=".85"/>`; });
+  const fromTxt = srv ? (withC.length ? `打った所：${Object.keys(svPos).filter(k => svPos[k]).map(k => `${k} <b>${svPos[k]}</b>`).join('・')}（相手から見て）` : '') : withC.length ? `打点：${Object.keys(fromPos).filter(k => fromPos[k]).map(k => `${k} <b>${fromPos[k]}</b>`).join('・')}${fromServe ? `${Object.values(fromPos).some(v => v) ? '・' : ''}サーブ <b>${fromServe}</b>` : ''}` : '';
+  withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".3" class="ct-to ${c.noReact ? 'none' : ''} ${mine ? 'mine' : ''}" opacity=".85"/>`;
+    if (srv && r._ace) inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".55" fill="none" stroke="var(--black)" stroke-width=".13"/>`; });
   inner += nums;   // 本数は点の上に
-  const tabs = `<div class="to-tabs"><button class="${!mine ? 'active them' : ''}" onclick="setToTab('lost')">決められた位置 ${lost.length}</button><button class="${mine ? 'active us' : ''}" onclick="setToTab('kill')">決めた位置 ${kills.length}</button></div>`;
-  const kinds = `<div class="to-kinds">${KINDS.map(([k, l]) => { const n = k === 'all' ? all.length : all.filter(r => kindOf(r) === k).length; return `<button class="${toKind === k ? 'active' : ''}" ${n || k === 'all' ? '' : 'disabled'} onclick="setToKind('${k}')">${l} ${n}</button>`; }).join('')}
+  const tabs = `<div class="to-tabs"><button class="${!mine && !srv ? 'active them' : ''}" onclick="setToTab('lost')">決められた位置 ${lost.length}</button><button class="${mine ? 'active us' : ''}" onclick="setToTab('kill')">決めた位置 ${kills.length}</button><button class="${srv ? 'active them' : ''}" onclick="setToTab('serve')">相手のサーブ ${serves.length}</button></div>`;
+  const kinds = `<div class="to-kinds">${KINDS.map(([k, l]) => { const n = all.filter(r => kindIs(r, k)).length; return `<button class="${toKind === k ? 'active' : ''}" ${n || k === 'all' ? '' : 'disabled'} onclick="setToKind('${k}')">${l} ${n}</button>`; }).join('')}
     <button class="${toFrom ? 'active' : ''}" onclick="toggleToFrom()">打点 ${toFrom ? 'ON' : 'OFF'}</button>
     <button class="${lines ? 'active' : ''}" onclick="toggleToLines()">打った線 ${lines ? 'ON' : 'OFF'}</button></div>`;
   // スパイク効果率（セッターに見せる用）
@@ -6113,13 +6134,21 @@ function renderToView(){
     const a = att[nm] || (att[nm] = { n:0, k:0, e:0 }); a.n++; if (r.type === 'us_kill') a.k++; if (r.type === 'us_spike_err') a.e++; } });
   const rows = Object.keys(att).sort((a,b) => att[b].n - att[a].n).map(n => { const a = att[n]; const eff = Math.round((a.k - a.e) / a.n * 100);
     return `<tr><td>${escapeHtml(n)}</td><td>${a.n}</td><td>${a.k}</td><td>${a.e}</td><td><b>${eff > 0 ? '+' : ''}${eff}%</b></td></tr>`; }).join('');
+  let table = `<table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
+      <div class="to-note">効果率＝（決定−ミス）÷本数</div>`;
+  if (srv) {   // 捕った人：本数・うち被エース（誰も触れなかった被エースは「（誰も）」）
+    const rc = {}; shown.forEach(r => { const n = r.serve.recv ? statName(r.serve.recv) : (r._ace ? '（誰も）' : '（未入力）'); const a = rc[n] || (rc[n] = { n: 0, ace: 0 }); a.n++; if (r._ace) a.ace++; });
+    const rr = Object.keys(rc).sort((a, b) => rc[b].n - rc[a].n).map(n => `<tr><td>${escapeHtml(n)}</td><td>${rc[n].n}</td><td>${rc[n].ace}</td></tr>`).join('');
+    table = `<table><thead><tr><th>捕った人</th><th>本数</th><th>うち被エース</th></tr></thead>
+      <tbody>${rr || '<tr><td colspan="3" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
+      <div class="to-note">サーブコースを入れたサーブだけ（入れる前の被エースも含む）</div>`;
+  }
   document.getElementById('toBody').innerHTML =
     `<div class="to-court">${tabs}${kinds}<div class="to-svg">${courtSvgFrame(o, inner, '')}</div>
       ${fromTxt ? `<div class="to-from-sum">${fromTxt}</div>` : ''}
-      <div class="to-note">黒い点＝打点・${mine ? '青' : '黄'}の丸＝落ちた所・数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
-    `<div class="to-table"><table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
-      <div class="to-note">効果率＝（決定−ミス）÷本数</div></div>`;
+      <div class="to-note">黒い点＝${srv ? '打った所' : '打点'}・${mine ? '青' : '黄'}の丸＝落ちた所${srv ? '・二重丸＝被エース' : ''}・数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
+    `<div class="to-table">${table}</div>`;
 }
 
 // 集計: 点図（打点→落下点の線）。縦向き固定（相手が上・自分が下）
