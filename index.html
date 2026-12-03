@@ -1320,6 +1320,9 @@ input[type="number"] {
 .ct-to.mine{fill:var(--blue);}
 .ct-chip.who.sel{background:var(--blue);color:#fff;}
 .ct-from{fill:var(--paper);stroke:var(--black);stroke-width:.1;}
+.ct-from.to-from{fill:var(--black);stroke:#fff;stroke-width:.07;opacity:.9;}
+.to-from-sum{font-size:13px;font-weight:700;text-align:center;margin:2px 0 0;color:var(--black);}
+.to-from-sum b{font-family:var(--f-num);font-weight:900;font-size:15px;}
 .ct-to{fill:var(--yellow);stroke:var(--black);stroke-width:.08;}
 .ct-to.none{fill:var(--paper);stroke:var(--black);stroke-width:.14;stroke-dasharray:.2 .12;}
 .ct-to.bt{stroke:var(--black);stroke-width:.2;}
@@ -6049,6 +6052,9 @@ let toTab = 'lost', toKind = 'all', toLines = null;   // toLines: null＝本数�
 function setToTab(v){ toTab = v; toKind = 'all'; toLines = null; renderToView(); }
 function setToKind(v){ toKind = v; renderToView(); }
 function toggleToLines(){ toLines = !toLinesOn(); renderToView(); }
+// 打点（打った位置）を線とは別に出す（2026-12-03 本人「打点の位置も出せる？」）。線が多くて消したときも打点は見える
+let toFrom = true;
+function toggleToFrom(){ toFrom = !toFrom; renderToView(); }
 let toLinesCount = 0;
 function toLinesOn(){ return toLines == null ? toLinesCount <= 15 : toLines; }
 function renderToView(){
@@ -6083,12 +6089,22 @@ function renderToView(){
   const lines = toLinesOn();
   withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y);
     if (lines) { const a2 = P(c.from.x, c.from.y); inner += `<line x1="${f(a2.x)}" y1="${f(a2.y)}" x2="${f(b.x)}" y2="${f(b.y)}" class="ct-shot ${mine ? 'kill' + (c.power === 'soft' ? ' dashed' : '') : (kindOf(r) === 'soft' ? 'soft' : kindOf(r) === 'serve' ? 'serve' : kindOf(r) === 'block' ? 'blockt' : 'hard')}" opacity="${withC.length > 15 ? .4 : .75}"/>`;
-      inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from"/>`; }
+      if (!toFrom) inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from"/>`; }
   });
+  // 打点：黒い点（落ちた所の白抜き＝誰も動けず と見分ける）。打った側の前衛レフト・センター・ライト／後衛（バック）で数える。サーブは別に数える
+  const fromPos = { レフト: 0, センター: 0, ライト: 0, バック: 0 }; let fromServe = 0;
+  withC.forEach(r => { const c = r.court;
+    if (kindOf(r) === 'serve') { fromServe++; } else {
+      const z = mine ? zoneFromCourt(c.from.x, c.from.y) : zoneFromCourtThem(c.from.x, c.from.y);
+      fromPos[z === 4 ? 'レフト' : z === 3 ? 'センター' : z === 2 ? 'ライト' : 'バック']++; }
+    if (toFrom) { const a2 = P(c.from.x, c.from.y); inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from to-from"/>`; }
+  });
+  const fromTxt = withC.length ? `打点：${Object.keys(fromPos).filter(k => fromPos[k]).map(k => `${k} <b>${fromPos[k]}</b>`).join('・')}${fromServe ? `${Object.values(fromPos).some(v => v) ? '・' : ''}サーブ <b>${fromServe}</b>` : ''}` : '';
   withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".3" class="ct-to ${c.noReact ? 'none' : ''} ${mine ? 'mine' : ''}" opacity=".85"/>`; });
   inner += nums;   // 本数は点の上に
   const tabs = `<div class="to-tabs"><button class="${!mine ? 'active them' : ''}" onclick="setToTab('lost')">決められた位置 ${lost.length}</button><button class="${mine ? 'active us' : ''}" onclick="setToTab('kill')">決めた位置 ${kills.length}</button></div>`;
   const kinds = `<div class="to-kinds">${KINDS.map(([k, l]) => { const n = k === 'all' ? all.length : all.filter(r => kindOf(r) === k).length; return `<button class="${toKind === k ? 'active' : ''}" ${n || k === 'all' ? '' : 'disabled'} onclick="setToKind('${k}')">${l} ${n}</button>`; }).join('')}
+    <button class="${toFrom ? 'active' : ''}" onclick="toggleToFrom()">打点 ${toFrom ? 'ON' : 'OFF'}</button>
     <button class="${lines ? 'active' : ''}" onclick="toggleToLines()">打った線 ${lines ? 'ON' : 'OFF'}</button></div>`;
   // スパイク効果率（セッターに見せる用）
   const att = {};
@@ -6099,7 +6115,8 @@ function renderToView(){
     return `<tr><td>${escapeHtml(n)}</td><td>${a.n}</td><td>${a.k}</td><td>${a.e}</td><td><b>${eff > 0 ? '+' : ''}${eff}%</b></td></tr>`; }).join('');
   document.getElementById('toBody').innerHTML =
     `<div class="to-court">${tabs}${kinds}<div class="to-svg">${courtSvgFrame(o, inner, '')}</div>
-      <div class="to-note">数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
+      ${fromTxt ? `<div class="to-from-sum">${fromTxt}</div>` : ''}
+      <div class="to-note">黒い点＝打点・${mine ? '青' : '黄'}の丸＝落ちた所・数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
     `<div class="to-table"><table><thead><tr><th>スパイク</th><th>本数</th><th>決定</th><th>ミス</th><th>効果率</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);">まだ記録なし</td></tr>'}</tbody></table>
       <div class="to-note">効果率＝（決定−ミス）÷本数</div></div>`;
