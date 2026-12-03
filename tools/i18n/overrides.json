@@ -1,0 +1,12 @@
+{
+"被スパイク失点": "Opp. kill",
+"打った線": "Lines",
+"打点": "Hit pt",
+"打点：": "Hit pt: ",
+"言語 / Language": "Language / 言語",
+"出場する選手にチェック。背番号は空でもよい。L＝リベロ、助＝助っ人（集計では「助っ人」1行にまとめる）。": "Check players who play. Number may be blank. L = Libero, Guest = guest player from another club (grouped as one \"Guest\" row in stats).",
+"助": "Guest",
+"助っ人": "Guest",
+"助っ人。集計では「助っ人」1行に合算": "Guest player. Combined into one \"Guest\" row in stats",
+"相手のサーブだった": "Was opp. serve"
+}
