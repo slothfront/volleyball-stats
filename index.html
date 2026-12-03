@@ -1012,6 +1012,19 @@ input[type="number"] {
 .rating-grid .rate-btn{font-size:26px;padding:16px 6px;width:100%;}
 
 /* ================= 横持ちレイアウト ================= */
+/* 縦持ちでは記録しない（2026-12-03 本人「縦持ちでは記録つけない！」）：スマホ・タブレットを縦にしたら「横にしてください」だけを出す */
+#rotateHint{display:none;}
+@media (orientation:portrait) and (pointer:coarse){
+  #screen-record.active > *:not(#rotateHint):not(.modal-overlay){display:none!important;}
+  #screen-record.active > #rotateHint{display:flex;}
+}
+#rotateHint{position:fixed;inset:0;z-index:100000;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:var(--blue);color:#fff;text-align:center;padding:24px;}
+#rotateHint .ph{width:64px;height:110px;border:5px solid #fff;border-radius:14px;animation:rotHint 2.4s ease-in-out infinite;}
+@keyframes rotHint{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotateHint .big{font-size:24px;font-weight:900;letter-spacing:.04em;}
+#rotateHint .sub{font-size:14px;opacity:.85;}
+#rotateHint button{margin-top:8px;background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:12px;padding:10px 22px;font-size:15px;font-weight:700;}
 #recordLandscape{display:none;}
 @media (orientation:landscape) and (min-width:640px) and (pointer:coarse){
   /* 画面全体の固定は記録画面が出ているときだけ（集計・セットアップは普通にスクロールできる） */
@@ -1730,6 +1743,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 
 <!-- ============ 記録画面 ============ -->
 <div class="screen" id="screen-record">
+  <div id="rotateHint"><div class="ph"></div><div class="big">スマホを横にしてください</div><div class="sub">記録は横向きで行います</div><button onclick="document.querySelectorAll('.modal-overlay.active').forEach(m=>m.classList.remove('active'));pauseMatch()">一時停止（ホームへ）</button></div>
   <div class="topbar">
     <div>
       <div class="score">
@@ -6816,6 +6830,7 @@ const I18N_EN = {
 "スパイク試行": "Attack att.",
 "スパイク試行(継続": "Attack att. (continued",
 "スパイク（このセット）": "Attack (this set)",
+"スマホを横にしてください": "Turn your phone sideways",
 "セッター": "Setter",
 "セッターのトス": "Setter's sets",
 "セッターの変更は": "Setter change:",
@@ -7255,6 +7270,7 @@ const I18N_EN = {
 "記録のしかた": "How to record",
 "記録の深さ": "Record depth",
 "記録はこの端末の中だけにあります。ときどき「バックアップを保存」を": "Records live only on this device. Use \"Save backup\" now and then",
+"記録は横向きで行います": "Recording works in landscape only",
 "記録を一時停止してホームに戻りますか？ （ここまでの記録は保存されています）": "Pause recording and return to Home? (Records so far are saved)",
 "記録を直す": "Fix records",
 "記録を直す　": "Fix records ",
