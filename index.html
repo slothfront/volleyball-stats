@@ -30,6 +30,12 @@
   --yellow: #F4DE4C;       /* 相手・失点（レモン）。旧名のまま使う */
   --red: #F4DE4C;          /* 旧名 */
   --ball: #1F4FC4;
+  --us-line: #4A6FD6;      /* 自チーム色の上の区切り（設定の色の見本で変わる） */
+  --us-soft: #A9BEF0;      /* 自チーム色の上の補助の文字 */
+  --us-softer: #C9D6F7;
+  --us-dash: #7F98DF;      /* 点にならないボタンの破線 */
+  --them-ink: #6E6118;     /* 相手色の上の補助の文字 */
+  --team-short: "KCVC";
   --us-tint: #E3EAFB;
   --them-tint: #FCF6D2;
   --text-secondary: #5E6A86;
@@ -1040,8 +1046,8 @@ input[type="number"] {
   #recordLandscape .ls-center > .ls-more{grid-row:-2 / -1;}
   #recordLandscape .ls-meta{flex:0 0 auto;}
   .ls-recent{display:flex;flex-direction:column;justify-content:center;flex:1 1 0;min-width:0;gap:1px;
-    border-left:1px solid #4A6FD6;padding-left:10px;align-self:stretch;}
-  .ls-recent .rr{font-size:11px;font-weight:600;line-height:1.3;color:#C9D6F7;white-space:nowrap;overflow:hidden;
+    border-left:1px solid var(--us-line);padding-left:10px;align-self:stretch;}
+  .ls-recent .rr{font-size:11px;font-weight:600;line-height:1.3;color:var(--us-softer);white-space:nowrap;overflow:hidden;
     text-overflow:ellipsis;cursor:pointer;}
   .ls-recent .rr.new{color:#fff;font-weight:800;font-size:12px;}
   .ls-recent .rr b{font-family:var(--f-num);font-weight:800;color:inherit;margin-right:2px;}
@@ -1512,27 +1518,44 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 #screen-home::before { content: ''; position: absolute; left: -20%; top: -60px; width: 140%; height: 330px; z-index: 0; transform: rotate(-7deg);
   background: var(--blue); box-shadow: inset 0 -6px 0 var(--yellow), inset 0 -9px 0 #fff, inset 0 -12px 0 var(--yellow); pointer-events: none; }
 #screen-home > * { position: relative; z-index: 1; }
+#screen-home > .home-gear { position: absolute; top: 12px; right: 12px; z-index: 3; font: 700 13px var(--f-ui); color: #fff;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+/* 設定（チーム名・言語・色の見本） */
+.set-sec { margin: 14px 0 0; }
+.set-sec > label, .set-sec > .lab { display: block; font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 5px; }
+.set-sec input[type=text] { width: 100%; font: 700 16px var(--f-ui); padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--black); }
+.set-sec small { display: block; font-size: 11px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.5; }
+.set-lang { display: flex; gap: 6px; }
+.set-lang button { flex: 1; font: 800 15px var(--f-ui); padding: 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--black); cursor: pointer; }
+.set-lang button.on { border-color: var(--black); background: var(--black); color: #fff; }
+.set-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.set-theme { border: 2px solid transparent; border-radius: 9px; padding: 3px; background: var(--paper); cursor: pointer; font-family: inherit; }
+.set-theme.on { border-color: var(--black); }
+.set-theme .sw { display: flex; height: 34px; border-radius: 6px; overflow: hidden; }
+.set-theme .sw span { flex: 1; display: flex; align-items: center; justify-content: center; font: 800 11px var(--f-ui); }
+.set-theme .nm { display: block; font-size: 10px; font-weight: 700; color: var(--sub); margin-top: 3px; line-height: 1.2; }
+@media (min-width: 700px) { .set-themes { grid-template-columns: repeat(8, 1fr); } }
 #screen-home .kc-lock text { fill: #fff; }
 #screen-home .kc-ball { background: var(--yellow); }
 #screen-home .home-new { background: var(--yellow); color: var(--black); margin-top: 18px; }
 /* 記録画面（横）：上の帯は襟の配色 */
 .ls-top { background: var(--blue); margin: -8px -10px 0; padding: 8px 10px 9px; box-shadow: inset 0 -3px 0 var(--yellow); }
 .ls-top .kc-mark, .ls-meta, .ls-meta b { color: #fff; }
-.ls-top .kc-mark { border-color: #4A6FD6; }
+.ls-top .kc-mark { border-color: var(--us-line); }
 .ls-top .kc-ball { background: var(--yellow); }
 .ls-score b { color: #fff; }
 .ls-score b:last-of-type { color: var(--yellow); }
-.ls-score i { color: #A9BEF0; }
+.ls-score i { color: var(--us-soft); }
 .ls-undo, .ls-menu { background: var(--blue-2); color: #fff; }
 .ls-center { position: relative; }
-.ls-center::after { content: 'KCVC'; position: absolute; right: 8px; bottom: 2px; font: 900 64px/1 var(--f-num); letter-spacing: .02em;
+.ls-center::after { content: var(--team-short); position: absolute; right: 8px; bottom: 2px; font: 900 64px/1 var(--f-num); letter-spacing: .02em;
   color: transparent; -webkit-text-stroke: 1.2px rgba(20, 32, 63, .14); pointer-events: none; }
 /* 記録画面（縦）：上の帯も同じ */
 .topbar { background: var(--blue); border-bottom: 0; box-shadow: inset 0 -3px 0 var(--yellow); color: #fff; }
 .score-cell.us { color: #fff; }
 .score-cell.them { color: var(--yellow); }
-.score .vs { color: #A9BEF0; }
-.meta-row { color: #DCE5FB; border-top-color: #4A6FD6; }
+.score .vs { color: var(--us-soft); }
+.meta-row { color: var(--us-softer); border-top-color: var(--us-line); }
 .meta-row .kc-mark { color: #fff; }
 .meta-row .kc-ball { background: var(--yellow); }
 .opponent-name { color: #fff; }
@@ -1542,11 +1565,11 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .topbar .actions .btn { background: var(--blue-2); color: #fff; }
 /* ボタン：得点はユニフォームの織りのような細い斜線 */
 .record-btn.us, .ls-btn.us { background: var(--blue) repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px); color: #fff; }
-.record-btn.us .sub, .ls-btn.us .s { color: #A9BEF0; }
+.record-btn.us .sub, .ls-btn.us .s { color: var(--us-soft); }
 .record-btn.them, .ls-btn.them { background: var(--yellow); color: var(--black); }
-.record-btn.them .sub, .ls-btn.them .s { color: #6E6118; }
+.record-btn.them .sub, .ls-btn.them .s { color: var(--them-ink); }
 .record-btn.us-err, .ls-btn.err { background: var(--paper); box-shadow: inset 0 -4px 0 var(--yellow); }
-.record-btn.attempt, .record-btn.timeout-btn, .ls-btn.ghost { border: 1.5px dashed #7F98DF; background: transparent; }
+.record-btn.attempt, .record-btn.timeout-btn, .ls-btn.ghost { border: 1.5px dashed var(--us-dash); background: transparent; }
 .ls-btn[disabled], .record-btn.disabled-context { background: transparent; border: 1.5px dashed var(--edge); color: #A9B2C6; box-shadow: none; }   /* 今は押せない：塗らない */
 .ls-btn[disabled] .s, .record-btn.disabled-context .sub { color: #B9C1D3; }
 #screen-home h2 { margin-top: 40px; }
@@ -1561,12 +1584,13 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 
 <!-- ============ 起動画面 ============ -->
 <div class="screen active" id="screen-home">
+  <button class="home-gear" onclick="openSettings()">設定</button>
   <!-- 部のロゴ（トレーナーの背中＝M1の文字組み）。ボールは円と円弧で描いた塗りのボール -->
   <!-- 部のロゴ（練習Tシャツの背中＝TB4の文字組み。3行目を「TRACK EVERY POINT.」に）。
        行の幅は textLength で3行そろえる。ボールは円と円弧で描いた塗りのボール -->
-  <header class="kc-lock" aria-label="KIMITSU COMMERCIAL HS VOLLEYBALL CLUB　TRACK EVERY POINT.">
+  <header class="kc-lock" id="teamLock" aria-label="VOLLEYBALL CLUB　TRACK EVERY POINT.">
     <svg viewBox="0 0 960 312" role="img" aria-hidden="true">
-      <text class="l1" x="0" y="88" textLength="960" lengthAdjust="spacingAndGlyphs">KIMITSU COMMERCIAL HS</text>
+      <text class="l1" id="teamLockName" x="0" y="88" textLength="960" lengthAdjust="spacingAndGlyphs">MY TEAM</text>
       <text class="l2" x="0" y="212" textLength="80" lengthAdjust="spacingAndGlyphs">V</text>
       <text class="l2" x="196" y="212" textLength="764" lengthAdjust="spacingAndGlyphs">LLEYBALL CLUB</text>
       <text class="l3" x="0" y="304" textLength="960" lengthAdjust="spacingAndGlyphs">TRACK EVERY POINT.</text>
@@ -1698,7 +1722,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <button class="btn small outline top-menu" onclick="openPtMenu()" aria-label="メニュー" title="集計・セット終了・リベロ・調整・一時停止">⋯</button>
     </div>
     <div class="meta-row">
-      <span class="kc-mark"><span class="kc-ball" aria-hidden="true"></span><span>KCVC</span></span>
+      <span class="kc-mark"><span class="kc-ball" aria-hidden="true"></span><span class="team-short">KCVC</span></span>
       <span class="live-indicator">
         <span class="live-dot"></span>
         <span class="live-text">記録中</span>
@@ -1792,7 +1816,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
   <!-- ============ 横持ち専用パネル ============ -->
   <div id="recordLandscape">
     <div class="ls-top">
-      <div class="kc-mark"><span class="kc-ball" aria-hidden="true"></span><span>KCVC</span></div>
+      <div class="kc-mark"><span class="kc-ball" aria-hidden="true"></span><span class="team-short">KCVC</span></div>
       <div class="ls-score"><b id="lsScoreUs">0</b><i>-</i><b id="lsScoreThem">0</b></div>
       <div class="ls-meta" onclick="openServerModal()"><span id="lsMeta"></span></div>
       <div class="ls-recent" id="lsRecent"></div>
@@ -1972,6 +1996,14 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 </div>
 
 <!-- ============ 横持ちメニュー ============ -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal">
+    <h3>設定</h3>
+    <div id="settingsBody"></div>
+    <button class="btn secondary large" style="margin-top:14px;" onclick="closeSettings()">閉じる</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-lsmenu">
   <div class="modal">
     <h3>メニュー</h3>
@@ -2210,7 +2242,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 </div>
 
 <div class="team-footer">
-  <div class="team-name">KIMISHOW TIME.</div>
+  <div class="team-name" id="teamSlogan"></div>
   <div class="team-sub">VOLLEYBALL STATS</div>
 </div>
 
@@ -6414,6 +6446,84 @@ pullToRefresh(() => {
   return Promise.resolve().then(() => navigator.serviceWorker && navigator.serviceWorker.getRegistration())
     .then((r) => r && r.update()).catch(() => {}).then(() => location.reload());
 });
+
+// ============ 設定：チーム名・言語・色の見本（2026-12-03 本人「Androidだけストアに出す」「言語選択」「色もカスタム」→色は見本から選ぶだけ） ============
+const SETTINGS_KEY = 'vb_settings';
+// 色の見本：自チーム色（白い文字が読める濃さ）×相手色（濃い文字が読める明るさ）。読みやすさは検査で確かめた組み合わせだけ
+const THEMES = [
+  { id: 'royal',  ja: 'ロイヤル×レモン', en: 'Royal / Lemon',  us: '#1F4FC4', them: '#F4DE4C' },
+  { id: 'navy',   ja: '紺×オレンジ',     en: 'Navy / Orange',  us: '#1B2A5C', them: '#F6A73B' },
+  { id: 'red',    ja: '赤×黄',           en: 'Red / Yellow',   us: '#B5162B', them: '#F4DE4C' },
+  { id: 'green',  ja: '緑×山吹',         en: 'Green / Gold',   us: '#146B45', them: '#F2C94C' },
+  { id: 'purple', ja: '紫×ミント',       en: 'Purple / Mint',  us: '#5B2A86', them: '#A8E6CF' },
+  { id: 'black',  ja: '黒×金',           en: 'Black / Gold',   us: '#1E1E24', them: '#E8C45A' },
+  { id: 'teal',   ja: '青緑×ピンク',     en: 'Teal / Pink',    us: '#0B6676', them: '#F7B6C8' },
+  { id: 'maroon', ja: 'えんじ×水色',     en: 'Maroon / Sky',   us: '#7A1F3D', them: '#A9D8F0' }
+];
+function loadSettings(){
+  let st = null; try { st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) {}
+  if (!st) {
+    // いま使っている人（記録か名簿がある）は、これまでの表示を引き継ぐ
+    let had = false; try { had = JSON.parse(localStorage.getItem('vb_matches') || '[]').length > 0 || !!localStorage.getItem(ROSTER_KEY); } catch (e) {}
+    st = had ? { teamName: 'KIMITSU COMMERCIAL HS', teamShort: 'KCVC', slogan: 'KIMISHOW TIME.', theme: 'royal', lang: 'ja', guideSeen: true }
+             : { teamName: '', teamShort: '', theme: 'royal', lang: /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en', guideSeen: false };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  return st;
+}
+let settings = loadSettings();
+function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+const teamName = () => (settings.teamName || '').trim() || 'MY TEAM';
+const teamShort = () => (settings.teamShort || '').trim() || 'TEAM';
+// 色を混ぜる（a を b へ t の割合で寄せる）
+function mixHex(a, b, t){ const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function applyTheme(){
+  const th = THEMES.find(t => t.id === settings.theme) || THEMES[0];
+  const r = document.documentElement.style, W = '#ffffff', K = '#14203f';
+  const v = { '--blue': th.us, '--ball': th.us, '--blue-2': mixHex(th.us, W, .1), '--us-tint': mixHex(th.us, W, .88),
+    '--us-line': mixHex(th.us, W, .25), '--us-soft': mixHex(th.us, W, .7), '--us-softer': mixHex(th.us, W, .8), '--us-dash': mixHex(th.us, W, .45),
+    '--yellow': th.them, '--red': th.them, '--them-tint': mixHex(th.them, W, .7), '--them-ink': mixHex(th.them, K, .7) };
+  Object.keys(v).forEach(k => r.setProperty(k, v[k]));
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', th.us);
+}
+function applyTeam(){
+  const sh = teamShort(), nm = teamName().toUpperCase();
+  document.documentElement.style.setProperty('--team-short', JSON.stringify(sh));
+  document.querySelectorAll('.team-short').forEach(e => { e.textContent = sh; });
+  const t = document.getElementById('teamLockName');
+  if (t) {   // 短い名前は真ん中に・長い名前は幅いっぱいに詰める
+    t.textContent = nm; t.removeAttribute('textLength');
+    let w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+    if (w > 960 || !w) { t.setAttribute('x', '0'); t.setAttribute('text-anchor', 'start'); t.setAttribute('textLength', '960'); }
+    else { t.setAttribute('x', '480'); t.setAttribute('text-anchor', 'middle'); }
+  }
+  const sg = document.getElementById('teamSlogan'); if (sg) { sg.textContent = (settings.slogan || '').trim(); sg.style.display = sg.textContent ? '' : 'none'; }
+  const h = document.getElementById('teamLock'); if (h) h.setAttribute('aria-label', nm + ' VOLLEYBALL CLUB　TRACK EVERY POINT.');
+}
+function openSettings(){ renderSettings(); document.getElementById('modal-settings').classList.add('active'); }
+function closeSettings(){ closeModal('modal-settings'); }
+function setSetting(k, v){ settings[k] = v; saveSettings();
+  if (k === 'theme') applyTheme(); else if (k === 'lang') { if (typeof applyLang === 'function') applyLang(); } else applyTeam();
+  if (k !== 'teamName' && k !== 'teamShort' && k !== 'slogan') renderSettings(); }
+function renderSettings(){
+  const en = settings.lang === 'en';
+  document.getElementById('settingsBody').innerHTML =
+    `<div class="set-sec"><label for="setTeamName">チーム名（ホームの大きい文字）</label>
+      <input type="text" id="setTeamName" maxlength="30" value="${escapeHtml(settings.teamName || '')}" placeholder="MY TEAM" oninput="setSetting('teamName', this.value)"></div>
+    <div class="set-sec"><label for="setTeamShort">略称（記録画面の左上・6文字まで）</label>
+      <input type="text" id="setTeamShort" maxlength="6" value="${escapeHtml(settings.teamShort || '')}" placeholder="TEAM" oninput="setSetting('teamShort', this.value)"></div>
+    <div class="set-sec"><label for="setSlogan">合言葉（ホームのいちばん下・なくてもよい）</label>
+      <input type="text" id="setSlogan" maxlength="24" value="${escapeHtml(settings.slogan || '')}" placeholder="ONE TEAM." oninput="setSetting('slogan', this.value)"></div>
+    <div class="set-sec"><span class="lab">言語 / Language</span><div class="set-lang">
+      <button class="${!en ? 'on' : ''}" onclick="setSetting('lang','ja')">日本語</button><button class="${en ? 'on' : ''}" onclick="setSetting('lang','en')">English</button></div></div>
+    <div class="set-sec"><span class="lab">色（自チーム×相手）</span><div class="set-themes">${THEMES.map(t =>
+      `<button class="set-theme ${settings.theme === t.id ? 'on' : ''}" onclick="setSetting('theme','${t.id}')"><span class="sw"><span style="background:${t.us};color:#fff;">得点</span><span style="background:${t.them};color:#14203F;">失点</span></span><span class="nm">${en ? t.en : t.ja}</span></button>`).join('')}</div>
+      <small>得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります</small></div>`;
+}
+OUTSIDE_CLOSE['modal-settings'] = () => closeSettings();
+applyTheme(); applyTeam();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyTeam);
 
 // 起動時
 renderHome();
