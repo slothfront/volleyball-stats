@@ -2771,6 +2771,18 @@ function showScreen(id, fromHistory) {
   // 引っぱって更新（2026-11-29）：記録画面では動かさない（試合中の連打・スワイプで誤って更新しないように）
   document.body.toggleAttribute('data-noptr', id === 'screen-record');
   if (id !== 'screen-record') window.scrollTo(0, 0);
+  setRecordOrientation(id === 'screen-record');
+}
+// 記録画面では横向きに固定する（2026-12-04 本人「記録のページに行ったら自動で横向きになる？」）
+// Androidアプリ（包み）では本体が固定する（window.AndroidApp.setLandscape）。ブラウザでは対応している端末だけ固定し、できないときは「横にしてください」の表示に任せる
+function setRecordOrientation(on) {
+  try { if (window.AndroidApp && window.AndroidApp.setLandscape) { window.AndroidApp.setLandscape(!!on); return; } } catch (e) {}
+  try {
+    const o = screen.orientation;
+    if (!o) return;
+    if (on && o.lock) o.lock('landscape').catch(() => {});
+    else if (!on && o.unlock) o.unlock();
+  } catch (e) {}
 }
 function goHome() { renderHome(); showScreen('screen-home'); }
 function goSetup() {
