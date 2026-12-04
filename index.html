@@ -1267,6 +1267,10 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
 .ls-info .row2{display:flex;gap:8px;font-size:13px;font-weight:800;}
 .ls-info .row2 > div{flex:1 1 0;background:var(--floor);border-radius:8px;padding:6px 8px;min-width:0;}
 .ls-info .row2 small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;}
+.ls-info .subs{flex:1 1 auto;min-height:0;overflow:auto;background:var(--floor);border-radius:8px;padding:6px 8px;}
+.ls-info .subs small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;margin-bottom:2px;}
+.ls-info .subs .sr{font-size:13px;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ls-info .subs .sr b{font-family:var(--f-num);margin-right:4px;}
 .ls-info .to-dots{letter-spacing:2px;font-size:16px;}
 .ls-info .recent{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;}
 .ls-info .recent .rr{font-size:13px;font-weight:800;padding:4px 6px;border-radius:6px;background:var(--floor);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -3808,6 +3812,14 @@ function renderLandscape(){
   renderLsPlayers();
   renderLsInfo();
 }
+// 試合の状況に交代の記録（このセット・新しい順）。2026-12-04 本人「タブレットは試合の状況に交代の記録も載せて」
+function subsInfoHtml(){
+  const list = (state.subs || []).filter(x => x.set === state.currentSet);
+  const lab = (i, name) => { const p = state.players[i]; return escapeHtml((p && p.number ? `#${p.number} ` : '') + ((p && (p.short || p.name)) || name || '?')); };
+  return `<div class="subs"><small>交代（このセット ${list.length}/6）</small>${list.length
+    ? list.slice().reverse().map(x => `<div class="sr"><b>${x.us}-${x.them}</b> ${lab(x.outIdx, x.out)} → ${lab(x.inIdx, x.in)}</div>`).join('')
+    : '<div class="sr" style="color:var(--text-tertiary);">まだなし（下の選手を長押しで交代）</div>'}</div>`;
+}
 // iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
 function renderLsInfo(){
   const A = document.getElementById('lsInfoA'), B = document.getElementById('lsInfoB'); if (!A || !B) return;
@@ -3823,6 +3835,7 @@ function renderLsInfo(){
     <div class="sets"><b class="us">${won}</b><span>－</span><b class="them">${lost}</b><span class="setlist">セット　${escapeHtml(setTxt)}</span></div>
     <div class="row2"><div><small>タイムの残り（自）</small><span class="to-dots">${dots('us')}</span></div><div><small>タイムの残り（相手）</small><span class="to-dots">${dots('them')}</span></div></div>
     <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>
+    ${subsInfoHtml()}
     <div class="recent"><div class="ih"><span>直近の記録</span><span style="font-size:10px;">押すと直せる</span></div>${
       (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(-5).reverse().map(r => `<div class="rr" onclick="openFixModal(${state.currentRallies.indexOf(r)})">${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</div>`).join('') || '<div class="rr" style="color:var(--text-tertiary);">まだ記録なし</div>'}</div>`;
   root2.classList.toggle('nodetail', !state.detailMode);
@@ -7398,6 +7411,7 @@ const I18N_EN = {
 "ひとつ戻す": "Undo one entry",
 "ふつうは変えなくて大丈夫です（試合中のライブ記録向け。前の試合と同じ設定で始まります）。": "Usually no need to change (set up for live recording; starts with the same settings as your last match).",
 "まだなし": "None yet",
+"まだなし（下の選手を長押しで交代）": "None yet (hold a player below to sub)",
 "まだサーブのコースの記録がありません（記録画面で点が決まると、次のサーブ用のコート図が開きます）": "No serve location records yet (when a point is scored on the record screen, the court diagram for the next serve opens)",
 "まだラリーが記録されていません": "No rallies recorded yet",
 "まだ記録なし": "No records yet",
@@ -7656,6 +7670,7 @@ const I18N_EN = {
 "二度押しは無視しました": "Double press ignored",
 "交代": "Sub",
 "交代を取り消しました": "Substitution undone",
+"交代（このセット": "Subs (this set",
 "人": " players",
 "人がいれば押す（": "Press if anyone (",
 "人を押すと確定（いなければ「選ばずに確定」）": "Press a player to confirm (if nobody, \"Confirm without selecting\")",

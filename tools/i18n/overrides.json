@@ -186,5 +186,7 @@
 "この試合に出る選手を押して選びます。#＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": "Tap the players in this match. # = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "背番号（この試合）": "Jersey number (this match)",
 "この試合に出る選手を押して選びます。": "Tap the players in this match.",
-"＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster."
+"＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
+"交代（このセット": "Subs (this set",
+"まだなし（下の選手を長押しで交代）": "None yet (hold a player below to sub)"
 }
