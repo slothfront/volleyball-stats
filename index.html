@@ -1196,7 +1196,8 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
 .ls-more .tosel button{flex:1 1 0;font:inherit;font-size:11px;font-weight:900;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 6px;cursor:pointer;}
 .ls-more .tosel button.on{background:var(--black);color:#fff;border-color:var(--black);}
 .ls-more .tosel button.side.on{background:var(--blue);border-color:var(--blue);}
-.ls-more .tosel i{flex:0 0 4px;}
+.ls-more .tosel.side-row{margin-top:4px;}
+.ls-more .tosel.side-row button{padding:5px 6px;font-size:12px;}
 @media (orientation:landscape) and (max-height:560px){ .ls-more .tosel button{white-space:nowrap;font-size:10px;padding:2px 4px;} }
 .ls-more .tos .lab.won{background:var(--blue);color:#fff;}
 .ls-more .tos .two{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -3779,7 +3780,7 @@ function openToFromMini(which){
   const sc = state.toMini === 'set' ? 'set' : 'all';
   if (which === 'serve') { toTab = 'serve'; toKind = 'all'; toRot = 'all'; toScope = sc; }
   else if (which === 'rot') { toTab = 'lost'; toKind = 'all'; toRot = (state.rotationIndex % 6) + 1; toScope = 'set'; }
-  else if (which === 'won') { toTab = 'kill'; toKind = 'all'; toRot = 'all'; toScope = sc; }
+  else if (which === 'won') { const k = state.toMiniWon || 'both'; toTab = 'kill'; toKind = isTabletLs() ? (k === 'spike' ? 'spike' : k === 'serve' ? 'ace' : 'all') : 'all'; toRot = 'all'; toScope = sc; }
   else if (which === 'lost') { const k = state.toMiniLost || 'both'; toTab = 'lost'; toKind = k === 'spike' ? 'spike' : k === 'serve' ? 'serve' : 'all'; toRot = 'all'; toScope = sc; }
   else { toTab = 'lost'; toKind = which === 'them' ? 'spike' : 'all'; toRot = 'all'; toScope = sc; }
   openToView();
@@ -3855,8 +3856,9 @@ function renderLsMore(){
   }
   // スマホ：決められた位置／決めた位置 を切りかえる（2026-12-04 本人「スマホも決めた位置確認できるようにするべきだった」）
   const won = state.toMiniSide === 'won';
-  const sideSel = `<button class="side ${!won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('lost')">決められた</button><button class="side ${won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('won')">決めた</button><i></i>`;
-  const sel = `<div class="tosel">${sideSel}<button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">このセット</button></div>`;
+  const sideSel = `<button class="side ${!won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('lost')">決められた</button><button class="side ${won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('won')">決めた</button>`;
+  const sideRow = `<div class="tosel side-row">${sideSel}</div>`;   // 決められた／決めたは図の下（2026-12-04 本人「ボタン下にあった方が押しやすい」）
+  const sel = `<div class="tosel"><button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">このセット</button></div>`;
   if (won) {
     const hasC = r => r.court && r.court.from && r.court.to;
     const kills = list => list.filter(r => r.type === 'us_kill' && hasC(r));
@@ -3871,13 +3873,13 @@ function renderLsMore(){
     const nAceW = list => list.filter(isMyAce).length;
     const figW = (title, sub, inner) => `<div onclick="event.stopPropagation();openToFromMini('won')"><div class="lab won">${title}<small>${sub}</small></div>${courtSvgFrame('v', inner, '')}</div>`;
     const html = `<div class="box tos" onclick="openToFromMini('won')"><div class="ih"><span>決めた位置（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
-      <div class="two three">${figW('①スパイク決定', ` ${base.filter(r => r.type === 'us_kill').length}本`, courtLinesSvg(kills(base), true, 'v'))}${figW('②自分のサーブ', ` ${mySv(base).length}本${nAceW(base) ? '・エース' + nAceW(base) : ''}`, mySvSvg(base))}${figW(`③いまR${rotNow}`, ` ${rotList.filter(r => r.type === 'us_kill').length + nAceW(rotList)}本`, courtLinesSvg(kills(rotList), true, 'v') + mySvSvg(rotList))}</div>
+      <div class="two three">${figW('①スパイク決定', ` ${base.filter(r => r.type === 'us_kill').length}本`, courtLinesSvg(kills(base), true, 'v'))}${figW('②自分のサーブ', ` ${mySv(base).length}本${nAceW(base) ? '・エース' + nAceW(base) : ''}`, mySvSvg(base))}${figW(`③いまR${rotNow}`, ` ${rotList.filter(r => r.type === 'us_kill').length + nAceW(rotList)}本`, courtLinesSvg(kills(rotList), true, 'v') + mySvSvg(rotList))}</div>${sideRow}
       <div class="tonote">①決めたスパイク　②自分のサーブのコース（◯＝エース）　③このセットのいまのローテの①＋②</div></div>`;
     courtPadsTight = false; el.innerHTML = html;
     return;
   }
   const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
-    <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・うち被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>
+    <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・うち被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>${sideRow}
     <div class="tonote">①相手に決められたスパイク　②相手のサーブ（灰の線・◯＝被エース）　③このセットのいまのローテの①＋②</div></div>`;
   courtPadsTight = false;
   el.innerHTML = flow + sp;
@@ -6332,17 +6334,19 @@ function renderToView(){
     `<button class="${toScope==='all'?'active':''}" onclick="setToScope('all')">試合全体</button>` +
     `<span style="width:8px;"></span>` +
     ['all', 1, 2, 3, 4, 5, 6].map(v => `<button class="${toRot===v?'active':''}" onclick="setToRot(${v === 'all' ? "'all'" : v})">${v === 'all' ? '全ローテ' : 'R' + v}</button>`).join('');
-  const kills = rallies.filter(r => r.type === 'us_kill');
+  // 決めた位置にサービスエースも入れる（2026-12-04）。コート図の点が無ければサーブのコースを使う
+  const kills = rallies.filter(r => r.type === 'us_kill' || r.type === 'us_ace').map(r => r.type === 'us_ace' && !(r.court && r.court.from && r.court.to) && r.serve && r.serve.side === 'us' && r.serve.from && r.serve.to
+    ? Object.assign({}, r, { court: { from: r.serve.from, to: r.serve.to, power: null } }) : r);
   const lostT = r => { const t = effectiveType(r); return t === 'them_kill' || t === 'them_direct' || t === 'them_ace'; };
   const lost = rallies.filter(lostT);
   const mine = toTab === 'kill', srv = toTab === 'serve';
   // 相手のサーブ：コースを入れた全部のサーブ（被エースでないものも）。線は打った所→落ちた所
   const serves = oppServes(rallies).map(r => Object.assign({}, r, { court: { from: r.serve.from, to: r.serve.to, power: null }, _ace: effectiveType(r) === 'them_ace' }));
   const all = mine ? kills : (srv ? serves : lost);
-  const kindOf = r => { if (srv) return r._ace ? 'ace' : 'recv'; const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
-  const KINDS = mine ? [['all','全部'],['hard','強打'],['soft','軟打']] : srv ? [['all','全部'],['ace','被エース'],['recv','捕った']]
+  const kindOf = r => { if (srv) return r._ace ? 'ace' : 'recv'; if (r.type === 'us_ace') return 'ace'; const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
+  const KINDS = mine ? [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['ace','エース']] : srv ? [['all','全部'],['ace','被エース'],['recv','捕った']]
     : [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['block','ブロック当'],['serve','サーブ']];
-  const kindIs = (r, k) => k === 'all' || (k === 'spike' ? kindOf(r) !== 'serve' : kindOf(r) === k);
+  const kindIs = (r, k) => k === 'all' || (k === 'spike' ? (kindOf(r) !== 'serve' && kindOf(r) !== 'ace') : kindOf(r) === k);
   const shown = all.filter(r => kindIs(r, toKind));
   const withC = shown.filter(r => r.court && r.court.from && r.court.to);
   toLinesCount = withC.length;
@@ -6368,14 +6372,14 @@ function renderToView(){
   const svPos = { 左: 0, 中: 0, 右: 0 };   // サーブを打った所（打った人から見て）
   withC.forEach(r => { const c = r.court;
     if (srv) { const z = zoneFromCourtThem(c.from.x, c.from.y); svPos[z === 5 ? '左' : z === 1 ? '右' : '中']++; }
-    else if (kindOf(r) === 'serve') { fromServe++; } else {
+    else if (kindOf(r) === 'serve' || kindOf(r) === 'ace') { fromServe++; } else {
       const z = mine ? zoneFromCourt(c.from.x, c.from.y) : zoneFromCourtThem(c.from.x, c.from.y);
       fromPos[z === 4 ? 'レフト' : z === 3 ? 'センター' : z === 2 ? 'ライト' : 'バック']++; }
     if (toFrom) { const a2 = P(c.from.x, c.from.y); inner += `<circle cx="${f(a2.x)}" cy="${f(a2.y)}" r=".2" class="ct-from to-from"/>`; }
   });
   const fromTxt = srv ? (withC.length ? `打った所：${Object.keys(svPos).filter(k => svPos[k]).map(k => `${k} <b>${svPos[k]}</b>`).join('・')}（相手から見て）` : '') : withC.length ? `打点：${Object.keys(fromPos).filter(k => fromPos[k]).map(k => `${k} <b>${fromPos[k]}</b>`).join('・')}${fromServe ? `${Object.values(fromPos).some(v => v) ? '・' : ''}サーブ <b>${fromServe}</b>` : ''}` : '';
   withC.forEach(r => { const c = r.court, b = P(c.to.x, c.to.y); inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".3" class="ct-to ${c.noReact ? 'none' : ''} ${mine ? 'mine' : ''}" opacity=".85"/>`;
-    if (srv && r._ace) inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".55" fill="none" stroke="var(--black)" stroke-width=".13"/>`; });
+    if ((srv && r._ace) || (mine && r.type === 'us_ace')) inner += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".55" fill="none" stroke="var(--black)" stroke-width=".13"/>`; });
   inner += nums;   // 本数は点の上に
   const tabs = `<div class="to-tabs"><button class="${!mine && !srv ? 'active them' : ''}" onclick="setToTab('lost')">決められた位置 ${lost.length}</button><button class="${mine ? 'active us' : ''}" onclick="setToTab('kill')">決めた位置 ${kills.length}</button><button class="${srv ? 'active them' : ''}" onclick="setToTab('serve')">相手のサーブ ${serves.length}</button></div>`;
   const kinds = `<div class="to-kinds">${KINDS.map(([k, l]) => { const n = all.filter(r => kindIs(r, k)).length; return `<button class="${toKind === k ? 'active' : ''}" ${n || k === 'all' ? '' : 'disabled'} onclick="setToKind('${k}')">${l} ${n}</button>`; }).join('')}
@@ -6401,7 +6405,7 @@ function renderToView(){
   document.getElementById('toBody').innerHTML =
     `<div class="to-court">${tabs}${kinds}<div class="to-svg">${courtSvgFrame(o, inner, '')}</div>
       ${fromTxt ? `<div class="to-from-sum">${fromTxt}</div>` : ''}
-      <div class="to-note">黒い点＝${srv ? '打った所' : '打点'}・${mine ? '青' : '黄'}の丸＝落ちた所${srv ? '・二重丸＝被エース' : ''}・数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
+      <div class="to-note">黒い点＝${srv ? '打った所' : '打点'}・${mine ? '青' : '黄'}の丸＝落ちた所${srv ? '・二重丸＝被エース' : mine ? '・二重丸＝エース' : ''}・数字＝落ちたゾーンの本数（濃いほど多い）${withC.length < shown.length ? `・点の記録なし ${shown.length - withC.length}本は数字だけ` : ''}</div></div>` +
     `<div class="to-table">${table}</div>`;
 }
 
@@ -7056,7 +7060,7 @@ const GUIDE = [
   { t: '横にして記録', img: 'record', li: ['点を取ったら左のボタン', '点を取られたら右のボタン', '選手は、ボタンの前でも後でも押せます', '直近の3本。押すとその記録を直せます', 'ひとつ戻す'], note: '点が決まると、次のサーブのコート図が開きます（いらなければ「飛ばす」）。' },
   { t: 'コート図', img: 'court', li: ['打った所 → 落ちた所 の順にタップ', '球質を選ぶ', '触った人を選ぶ（選ばなくてもOK。3秒で自動で確定）'] },
   { t: '間違えたら', img: 'fix', li: ['直したいところだけ押します（ほかはそのまま）'], note: 'コート図の記録は、入れた内容を選んだ状態で開きます。違うところだけ押し直して「確定」。' },
-  { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の図：①スパイク ②サーブ ③いまのローテ。上の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく', 'TO図：全部の図を大きく'] },
+  { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の図：①スパイク ②サーブ ③いまのローテ。下の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく', 'TO図：全部の図を大きく'] },
   { t: '大きいTO図', img: 'toview', li: ['決められた位置／決めた位置／相手のサーブ', '黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数', '右の表：スパイクの効果率・サーブを捕った人'], note: 'セット・ローテ（R1〜R6）・球質で絞れます。' },
   { t: '準備OK', p: '試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。' }
 ];
@@ -7461,6 +7465,7 @@ const I18N_EN = {
 "・エース": " · aces ",
 "・サ": "・Serve",
 "・ネット": "・Net",
+"・二重丸＝エース": " · double circle = ace",
 "・二重丸＝被エース": "・Double circle = Opp. ace",
 "・打った位置なし": "・No hit position",
 "・押すと確定": "・Press to confirm",
@@ -7742,7 +7747,7 @@ const I18N_EN = {
 "相手ミス": "Opp. error",
 "相手ミス(獲得": "Opp. error (earned",
 "真ん中の3つの図：①相手のスパイク ②相手のサーブ ③いまのローテ。押すと大きく": "The 3 charts in the middle: ① opp. attacks ② opp. serves ③ current rotation. Tap to enlarge",
-"真ん中の図：①スパイク ②サーブ ③いまのローテ。上の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく": "Center charts: ① attacks ② serves ③ current rotation. Switch with \"Lost / Won\" at the top (two charts on tablets). Tap to enlarge",
+"真ん中の図：①スパイク ②サーブ ③いまのローテ。下の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく": "Center charts: ① attacks ② serves ③ current rotation. Switch with \"Lost / Won\" below them (two charts on tablets). Tap to enlarge",
 "確定": "OK",
 "確定します": "Confirm",
 "秒で「誰も選ばず」で確定）": " sec confirms as \"nobody\")",
