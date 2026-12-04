@@ -1267,10 +1267,16 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
 .ls-info .row2{display:flex;gap:8px;font-size:13px;font-weight:800;}
 .ls-info .row2 > div{flex:1 1 0;background:var(--floor);border-radius:8px;padding:6px 8px;min-width:0;}
 .ls-info .row2 small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;}
-.ls-info .subs{flex:1 1 auto;min-height:0;overflow:auto;background:var(--floor);border-radius:8px;padding:6px 8px;}
-.ls-info .subs small{display:block;font-size:10px;color:var(--text-tertiary);font-weight:800;margin-bottom:2px;}
+.ls-info .subs{flex:1 1 auto;min-height:0;overflow:auto;background:var(--floor);border-radius:8px;padding:2px 8px;}
+.ls-info .subs small{display:block;font-size:10px;line-height:1.2;color:var(--text-tertiary);font-weight:800;margin-bottom:0;}
 .ls-info .subs .sr{font-size:13px;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ls-info .subs .sr b{font-family:var(--f-num);margin-right:4px;}
+.ls-info .subs .sp{display:grid;grid-template-columns:1fr 1fr;column-gap:6px;}
+.ls-info .subs .sp .sr{font-size:12px;line-height:1.2;}
+.ls-info .subs .sr b{font-family:var(--f-num);font-size:11px;color:var(--text-secondary);letter-spacing:-0.02em;}
+.ls-info .subs .sr i{font-style:normal;font-size:10px;color:var(--paper);background:var(--text-tertiary);border-radius:4px;padding:0 3px;margin-left:2px;}
+.ls-info .subs .cap{margin-left:6px;font-size:10px;color:var(--paper);background:var(--blue);border-radius:4px;padding:0 4px;}
+.sub-ex-lab{grid-column:1/-1;font-size:11px;letter-spacing:0.05em;color:var(--text-tertiary);margin:10px 0 2px;border-top:1px dashed var(--line, #ccc);padding-top:8px;}
+.player-btn.sub-ex{opacity:.45;}
 .ls-info .to-dots{letter-spacing:2px;font-size:16px;}
 .ls-info .recent{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;}
 .ls-info .recent .rr{font-size:13px;font-weight:800;padding:4px 6px;border-radius:6px;background:var(--floor);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -3813,11 +3819,21 @@ function renderLandscape(){
   renderLsInfo();
 }
 // 試合の状況に交代の記録（このセット・新しい順）。2026-12-04 本人「タブレットは試合の状況に交代の記録も載せて」
+function subPairs(set){
+  const pairs = [];
+  (state.subs || []).filter(x => x.set === set).forEach(x => {
+    const open = pairs.find(pr => pr.back === null && pr.b === x.outIdx && pr.a === x.inIdx);
+    if (open && !x.ex) { open.back = `${x.us}-${x.them}`; return; }
+    pairs.push({ a: x.outIdx, b: x.inIdx, an: x.out, bn: x.in, go: `${x.us}-${x.them}`, back: null, ex: !!x.ex });
+  });
+  return pairs;
+}
 function subsInfoHtml(){
-  const list = (state.subs || []).filter(x => x.set === state.currentSet);
-  const lab = (i, name) => { const p = state.players[i]; return escapeHtml((p && p.number ? `#${p.number} ` : '') + ((p && (p.short || p.name)) || name || '?')); };
-  return `<div class="subs"><small>交代（このセット ${list.length}/6）</small>${list.length
-    ? list.slice().reverse().map(x => `<div class="sr"><b>${x.us}-${x.them}</b> ${lab(x.outIdx, x.out)} → ${lab(x.inIdx, x.in)}</div>`).join('')
+  const n = (state.subs || []).filter(x => x.set === state.currentSet).length;
+  const pairs = subPairs(state.currentSet);
+  const lab = (i, name) => { const p = state.players[i]; return escapeHtml(p && p.number ? `#${p.number}` : ((p && (p.short || p.name)) || name || '?')); };
+  return `<div class="subs"><small>交代（このセット ${n}/6）${n >= 6 ? '<span class="cap">上限</span>' : ''}</small>${pairs.length
+    ? '<div class="sp">' + pairs.map(x => `<div class="sr${x.ex ? ' ex' : ''}">${lab(x.a, x.an)}⇄${lab(x.b, x.bn)}${x.ex ? '<i>外</i>' : ''} <b>${x.go}${x.back ? '→' + x.back : ''}</b></div>`).join('') + '</div>'
     : '<div class="sr" style="color:var(--text-tertiary);">まだなし（下の選手を長押しで交代）</div>'}</div>`;
 }
 // iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
@@ -3995,6 +4011,21 @@ function lsLongBind(el){
   el.oncontextmenu = e => { if (e.target.closest('button[data-i]')) e.preventDefault(); };
 }
 function pLabel(p){ return `${p.number ? '#' + p.number + ' ' : ''}${p.short || p.name}`; }
+// ルール（1セットの中）：スタメンは1回下がって1回だけ元の位置に戻れる／交代で入った選手は1回だけで、下がるときは元のスタメンとだけ替わる。
+// 練習試合などで自由に替えることもあるので、ルール外の選手も薄く出して選べるようにする（2026-12-04 本人「全員を薄く出す」→S1）
+function subRule(idx){
+  const list = (state.subs || []).filter(x => x.set === state.currentSet);
+  const used = new Set(); list.forEach(x => { used.add(x.outIdx); used.add(x.inIdx); });
+  let partner = null;
+  for (let k = list.length - 1; k >= 0; k--) { const x = list[k]; if (x.inIdx === idx || x.outIdx === idx) { if (x.inIdx === idx && !x.ex && !list.slice(0, k).some(y => y.outIdx === idx)) partner = x.outIdx; break; } }
+  const leftBefore = list.some(x => x.outIdx === idx), cameIn = list.some(x => x.inIdx === idx);
+  if (list.length >= 6) return { ok: () => false, why: 'このセットの交代は6回の上限です' };
+  if (partner !== null) return { ok: q => q === partner, why: '' };                 // 交代で入った選手 → 元のスタメンだけ
+  if (leftBefore && cameIn) return { ok: () => false, why: 'このセットはもう交代できません（戻ったスタメン）' };
+  if (cameIn) return { ok: () => false, why: 'このセットはもう交代できません（ルール外で入った選手）' };
+  return { ok: q => !used.has(q), why: '' };                                          // スタメン → このセットにまだ出ていない選手
+}
+function subBtn(outIdx, q, cls){ return `<button class="player-btn${cls}" onclick="doSub(${outIdx}, ${q.idx})">${escapeHtml(q.short || q.name)}${q.number ? '<span class="num">#' + escapeHtml(q.number) + '</span>' : ''}</button>`; }
 function openSubFor(idx){
   const p = state.players[idx]; if (!p) return;
   if (p.libero) { showToast('リベロは交代に数えません。そのまま押して記録できます'); return; }
@@ -4003,16 +4034,19 @@ function openSubFor(idx){
   const on = new Set(state.startingLineup);
   const bench = sortByNumber(state.players.map((q, i) => ({...q, idx: i})).filter(q => q.active && q.name && !q.libero && !on.has(q.idx)));
   if (!bench.length) { showToast('ベンチの選手がいません（選手の登録で増やせます）'); return; }
+  const rule = subRule(idx), ok = bench.filter(q => rule.ok(q.idx)), out = bench.filter(q => !rule.ok(q.idx));
   const n = subsInSet();
   document.getElementById('modalSubTitle').textContent = `${pLabel(p)} と交代`;
-  document.getElementById('modalSubDesc').innerHTML = `入る選手を選んでください<br><span style="font-size:12px;">このセットの交代 ${n}/6${n >= 6 ? '（6回を超えます）' : ''}</span>`;
-  document.getElementById('modalSubGrid').innerHTML = bench.map(q => `<button class="player-btn" onclick="doSub(${idx}, ${q.idx})">${escapeHtml(q.short || q.name)}${q.number ? '<span class="num">#' + escapeHtml(q.number) + '</span>' : ''}</button>`).join('');
+  document.getElementById('modalSubDesc').innerHTML = `${ok.length ? '入る選手を選んでください' : escapeHtml(rule.why || 'ルールで入れる選手がいません')}<br><span style="font-size:12px;">このセットの交代 ${n}/6${n >= 6 ? '（上限です）' : ''}</span>`;
+  document.getElementById('modalSubGrid').innerHTML = ok.map(q => subBtn(idx, q, '')).join('') +
+    (out.length ? `<div class="sub-ex-lab">ルール外（練習試合・けがなど）</div>` + out.map(q => subBtn(idx, q, ' sub-ex')).join('') : '');
   document.getElementById('modal-substitute').classList.add('active');
 }
 function logSub(outIdx, inIdx){
   const o = state.players[outIdx], i = state.players[inIdx];
-  (state.subs = state.subs || []).push({ set: state.currentSet, out: o ? o.name : '', in: i ? i.name : '', outIdx, inIdx,
-    us: state.scoreUs, them: state.scoreThem, total: state.scoreUs + state.scoreThem, ts: new Date().toISOString() });
+  const ex = !subRule(outIdx).ok(inIdx);
+  (state.subs = state.subs || []).push(Object.assign({ set: state.currentSet, out: o ? o.name : '', in: i ? i.name : '', outIdx, inIdx,
+    us: state.scoreUs, them: state.scoreThem, total: state.scoreUs + state.scoreThem, ts: new Date().toISOString() }, ex ? { ex: true } : {}));
 }
 function doSub(outIdx, inIdx){
   const slot = state.startingLineup.indexOf(outIdx); if (slot < 0) return;
@@ -7345,7 +7379,10 @@ const I18N_EN = {
 "お願い": "Request",
 "このセット": "This set",
 "このセットの交代": "Subs this set",
+"このセットの交代は6回の上限です": "6 substitutions used — the limit for this set",
 "このセットの集計": "This set's stats",
+"このセットはもう交代できません（ルール外で入った選手）": "No more subs for this player this set (entered outside the rules)",
+"このセットはもう交代できません（戻ったスタメン）": "No more subs for this player this set (starter already returned)",
 "このセットを編集": "Edit this set",
 "このチームには試合が": "This team has ",
 "このチームを消す": "Delete this team",
@@ -7621,6 +7658,8 @@ const I18N_EN = {
 "リベロにマークするとローテーションには参加しません(後衛のみ・スパイクミスの候補にも出ません)。": "A libero does not join the rotation (back row only; not a candidate for attack err.).",
 "リベロは交代に数えません。そのまま押して記録できます": "Liberos don't count as subs. Just tap to record",
 "リベロ設定": "Libero setup",
+"ルールで入れる選手がいません": "No one can come in under the rules",
+"ルール外（練習試合・けがなど）": "Outside the rules (practice match, injury, etc.)",
 "レシーブ": "Reception",
 "レシーブミス": "Reception err.",
 "レシーブミスは「被サービスエース」、ディグミスは「被スパイク失点」に集計しています。": "Reception err. is counted as Opp. ace, dig err. as Opp. kill point.",
@@ -7662,6 +7701,7 @@ const I18N_EN = {
 "上げた率": "Set-up rate",
 "上げた率＝上げた": "Set-up rate = set up",
 "上げた＝「ディグ↑」の記録数。反応して失点＝失点した球に反応した回数（複数人なら全員に数える）。": "Set up = number of \"Dig↑\" records. Reacted & lost = times reacted to a lost ball (counted for every player if several).",
+"上限": "Limit",
 "下に寄せる": "Lower part",
 "不明": "Unknown",
 "両方": "Both",
@@ -7770,6 +7810,7 @@ const I18N_EN = {
 "図を押すと大きく": "Tap a chart to enlarge",
 "場所": "Place",
 "変える": "Change",
+"外": "Ex",
 "外す": "Clear",
 "大きいTO図": "Full TO chart",
 "失点": "Point lost",
@@ -8128,6 +8169,7 @@ const I18N_EN = {
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
 "（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）": "(Error/fault type, first-contact rating ◎○△×, free balls returned, who set. For recording while pausing video)",
 "（上げた＋反応して失点）。": "(set + reacted, point lost).",
+"（上限です）": " (limit reached)",
 "（不明）": "(unknown)",
 "（今回のみ）": "(this time only)",
 "（位置を移動）": "(move position)",

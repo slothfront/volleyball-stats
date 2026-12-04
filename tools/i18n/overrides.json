@@ -188,5 +188,13 @@
 "この試合に出る選手を押して選びます。": "Tap the players in this match.",
 "＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "交代（このセット": "Subs (this set",
-"まだなし（下の選手を長押しで交代）": "None yet (hold a player below to sub)"
+"まだなし（下の選手を長押しで交代）": "None yet (hold a player below to sub)",
+"このセットの交代は6回の上限です": "6 substitutions used — the limit for this set",
+"このセットはもう交代できません（ルール外で入った選手）": "No more subs for this player this set (entered outside the rules)",
+"このセットはもう交代できません（戻ったスタメン）": "No more subs for this player this set (starter already returned)",
+"ルールで入れる選手がいません": "No one can come in under the rules",
+"ルール外（練習試合・けがなど）": "Outside the rules (practice match, injury, etc.)",
+"上限": "Limit",
+"外": "Ex",
+"（上限です）": " (limit reached)"
 }
