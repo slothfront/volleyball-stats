@@ -124,5 +124,20 @@
 "決めた位置（①②＝": "Where we scored (①② = ",
 "決められた": "Lost",
 "真ん中の図：①スパイク ②サーブ ③いまのローテ。下の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく": "Center charts: ① attacks ② serves ③ current rotation. Switch with \"Lost / Won\" below them (two charts on tablets). Tap to enlarge",
-"・二重丸＝エース": " · double circle = ace"
+"・二重丸＝エース": " · double circle = ace",
+"サーブコース": "Serve path",
+"ボタンの左右": "Button sides",
+"ボタンの高さ": "Button height",
+"下に寄せる": "Lower part",
+"全体": "Full height",
+"左＝失点": "Left = lost",
+"左＝得点": "Left = won",
+"点数・ローテの調整": "Fix score / rotation",
+"画面と記録のしかた": "Screen & recording",
+"自コートの向き": "Our court side",
+"自動確定": "Auto-confirm",
+"試合の調整": "Match adjustments",
+"→「試合の調整」→「点数・ローテの調整」）": "→ \"Match adjustments\" → \"Fix score / rotation\")",
+"→「試合の調整」→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "→ \"Match adjustments\" → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
+"の「画面と記録のしかた」から変えられます。": " → \"Screen & recording\"."
 }

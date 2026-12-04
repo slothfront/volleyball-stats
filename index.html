@@ -1103,6 +1103,13 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
   .ls-recent .rr.new{color:#fff;font-weight:800;font-size:12px;}
   .ls-recent .rr b{font-family:var(--f-num);font-weight:800;color:inherit;margin-right:2px;}
 }
+.menu-fold{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;}
+.menu-fold summary{cursor:pointer;font-weight:900;font-size:14px;padding:6px 2px;list-style:none;color:var(--text-secondary);}
+.menu-fold summary::-webkit-details-marker{display:none;}
+.menu-fold summary::before{content:'▸ ';}
+.menu-fold[open] summary::before{content:'▾ ';}
+.menu-fold .player-grid{margin-top:6px;}
+#modal-lsmenu .player-btn small{display:block;font-size:11px;font-weight:700;opacity:.65;margin-top:2px;}
 .ls-undo,.ls-menu{font-family:inherit;font-weight:900;border:0;border-radius:var(--r);background:var(--paper);color:var(--black);padding:6px 14px;font-size:15px;cursor:pointer;}
 .ls-undo{background:var(--paper);}
 .ls-menu{padding:6px 13px;font-size:16px;}
@@ -1772,7 +1779,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <p class="setup-note">ライブ用＝点（打点→落下点）・自動確定・詳細なし。映像分析用＝点＋反応・確定ボタン・詳細あり。押したあと下で1つずつ変えられます。</p>
 
     <h4 class="setup-h">コート図にどこまで残すか</h4>
-    <p class="setup-note">失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も ⋯ の「調整」から変えられます。</p>
+    <p class="setup-note">失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も ⋯ の「画面と記録のしかた」から変えられます。</p>
     <div class="level-grid" id="courtLevelBtns"></div>
     <label class="chk-row" id="autoConfirmWrap" style="display:none;">
       <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked;renderCourtLevelBtns()">
@@ -2130,30 +2137,40 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 </div>
 
 <div class="modal-overlay" id="modal-lsmenu">
+  <!-- メニューは試合中によく使う6つだけを出し、残りは2つにたたむ（2026-12-04 本人「menu多いからシンプルにしたい」→M1）。
+       TO図・タイムは記録画面にボタンがあるので外した -->
   <div class="modal">
     <h3>メニュー</h3>
     <div class="player-grid" style="grid-template-columns:1fr 1fr;">
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');showStats()">集計</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openLiberoModal()">リベロ</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openAdjustModal()">調整</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleSwapSides()">左右入れ替え</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');cycleCourtLevel()">記録の深さ</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定 ON/OFF</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース ON/OFF</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleLsLow()">ボタンの高さ（iPad）</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');openFixModal()">直前の記録を直す</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('us_unk')">記録漏れ：自チームの点</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');recordPoint('them_unk')">記録漏れ：相手の点</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openToView()">TO図</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');flipCourtSide()">コート左右</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openServerModal()">サーバー記入</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');overrideSetter()">セッター変更</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');recordTimeout()">タイム</button>
+      <button class="player-btn" onclick="closeModal('modal-lsmenu');openLiberoModal()">リベロ</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');endSetConfirm()">セット終了</button>
       <button class="player-btn" onclick="closeModal('modal-lsmenu');pauseMatch()">一時停止</button>
-      <button class="player-btn" onclick="closeModal('modal-lsmenu');openGuide(3)">使い方</button>
     </div>
+    <details class="menu-fold">
+      <summary>試合の調整</summary>
+      <div class="player-grid" style="grid-template-columns:1fr 1fr;">
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');showStats()">集計</button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');openAdjustModal()">点数・ローテの調整</button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');openServeModal()">サーブを入れ直す</button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');openServerModal()">サーバー記入</button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');overrideSetter()">セッター変更</button>
+      </div>
+    </details>
+    <details class="menu-fold">
+      <summary>画面と記録のしかた</summary>
+      <div class="player-grid" style="grid-template-columns:1fr 1fr;">
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleSwapSides()">ボタンの左右<small id="mvSwap"></small></button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');flipCourtSide()">自コートの向き<small id="mvSide"></small></button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');cycleCourtLevel()">記録の深さ<small id="mvLevel"></small></button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleAutoConfirm()">自動確定<small id="mvAuto"></small></button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');toggleServeCourse()">サーブコース<small id="mvServe"></small></button>
+        <button class="player-btn" id="mvLowBtn" onclick="closeModal('modal-lsmenu');toggleLsLow()">ボタンの高さ<small id="mvLow"></small></button>
+        <button class="player-btn" onclick="closeModal('modal-lsmenu');openGuide(3)">使い方</button>
+      </div>
+    </details>
     <button class="btn secondary large" style="margin-top:12px;" onclick="closeModal('modal-lsmenu')">閉じる</button>
   </div>
 </div>
@@ -4002,7 +4019,19 @@ function openOtherModal(){
   document.getElementById('modal-other').classList.add('active');
 }
 
-function openLsMenu(){ document.getElementById('modal-lsmenu').classList.add('active'); }
+function openLsMenu(){
+  // たたんだ所のボタンに、いまの状態を小さく出す
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('mvSwap', state.swapSides ? '左＝失点' : '左＝得点');
+  set('mvSide', state.courtSide === 'right' ? '右' : '左');
+  const l = COURT_LEVELS[state.courtLevel | 0]; set('mvLevel', l ? l.t : '');
+  set('mvAuto', state.autoConfirm === false ? 'OFF' : 'ON');
+  set('mvServe', serveCourseOn() ? 'ON' : 'OFF');
+  set('mvLow', state.lsLow === false ? '全体' : '下に寄せる');
+  const lb = document.getElementById('mvLowBtn'); if (lb) lb.style.display = isTabletLs() ? '' : 'none';
+  document.querySelectorAll('#modal-lsmenu details').forEach(d => d.open = false);
+  document.getElementById('modal-lsmenu').classList.add('active');
+}
 // メニューなど（選ぶだけの窓）は、外を触ったら閉じる（2026-12-02 本人）。記録の途中の窓（コート図・サーブ図・選手・調整）は閉じない
 const OUTSIDE_CLOSE = { 'modal-lsmenu': () => closeModal('modal-lsmenu'), 'modal-toview': () => closeModal('modal-toview'), 'modal-other': () => closeModal('modal-other'), 'modal-fix': () => closeFix() };
 document.addEventListener('click', (e) => {
@@ -6282,7 +6311,7 @@ function svFlipSide(){
   state.serving = state.serving === 'us' ? 'them' : 'us';
   state.serveRec = null; sv = null; closeModal('modal-serve');
   saveMatch(); renderRecord(); openServeModal();
-  showFixBar(`サーブ権を${state.serving === 'us' ? '自チーム' : '相手'}にしました（ローテがずれたら ⋯ の「調整」）`, []);
+  showFixBar(`サーブ権を${state.serving === 'us' ? '自チーム' : '相手'}にしました（ローテがずれたら ⋯ →「試合の調整」→「点数・ローテの調整」）`, []);
 }
 // サーブを飛ばしたあとでも入れ直せるように、帯に出す
 function svSkipped(){
@@ -7063,7 +7092,7 @@ const GUIDE = [
   { t: '間違えたら', img: 'fix', li: ['直したいところだけ押します（ほかはそのまま）'], note: 'コート図の記録は、入れた内容を選んだ状態で開きます。違うところだけ押し直して「確定」。' },
   { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の図：①スパイク ②サーブ ③いまのローテ。下の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく', 'TO図：全部の図を大きく'] },
   { t: '大きいTO図', img: 'toview', li: ['決められた位置／決めた位置／相手のサーブ', '黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数', '右の表：スパイクの効果率・サーブを捕った人'], note: 'セット・ローテ（R1〜R6）・球質で絞れます。' },
-  { t: '準備OK', p: '試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。' }
+  { t: '準備OK', p: '試合のあとは ⋯ →「試合の調整」→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。' }
 ];
 let guideAt = 0;
 function openGuide(i){ guideAt = i || 0; renderGuide(); document.getElementById('modal-guide').classList.add('active'); }
@@ -7125,6 +7154,8 @@ const I18N_EN = {
 "× はサーブミス・レシーブミス・被エースの記録から自動で入ります（エースは ◎）": "× is filled in automatically from Serve err., Reception err. and Opp. ace records (Ace is ◎)",
 "← 戻る": "← Back",
 "→ 自動で確定": "→ Auto-confirm",
+"→「試合の調整」→「点数・ローテの調整」）": "→ \"Match adjustments\" → \"Fix score / rotation\")",
+"→「試合の調整」→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "→ \"Match adjustments\" → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "→ \"Stats\" shows numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "↓ 引っぱって更新": "↓ Pull to refresh",
 "↶ 取り消す": "↶ Undo",
@@ -7233,6 +7264,7 @@ const I18N_EN = {
 "に入っています。 リベロにマークするとスタメンから外れます。続けますか?": " is in the lineup. Marking as Libero removes them from the starters. Continue?",
 "に入ります。 リベロは通常前衛でプレーできませんが、続行しますか?": " will be placed there. A Libero normally can't play front row. Continue?",
 "に配置されます。 リベロは通常前衛でプレーできませんが、続行しますか?": " will be placed there. A Libero normally can't play front row. Continue?",
+"の「画面と記録のしかた」から変えられます。": " → \"Screen & recording\".",
 "の「調整」から変えられます。": " can be changed from \"Adjust\".",
 "の「調整」）": " \"Adjust\")",
 "のみ": " only",
@@ -7299,6 +7331,7 @@ const I18N_EN = {
 "サーブを直しました": "Serve fixed",
 "サーブを記録しました（点が決まったら、いつものボタンで）": "Serve recorded (when the point is decided, use the usual buttons)",
 "サーブを飛ばしました": "Serve skipped",
+"サーブコース": "Serve path",
 "サーブコース ON/OFF": "Serve location ON/OFF",
 "サーブコースを入れたサーブだけ（入れる前の被エースも含む）": "Only serves with location entered (incl. Opp. aces before entry)",
 "サーブミス": "Serve err.",
@@ -7422,6 +7455,8 @@ const I18N_EN = {
 "ベンチから見て自コートは": "Our court as seen from the bench is",
 "ホーム": "Home",
 "ホームに戻る": "Back to Home",
+"ボタンの左右": "Button sides",
+"ボタンの高さ": "Button height",
 "ボタンの高さ（iPad）": "Button height (iPad)",
 "ボタンを下に寄せました（iPad）": "Buttons moved to the bottom (iPad)",
 "ボタンを画面の高さいっぱいにしました": "Buttons set to full screen height",
@@ -7483,6 +7518,7 @@ const I18N_EN = {
 "上げた率": "Set-up rate",
 "上げた率＝上げた": "Set-up rate = set up",
 "上げた＝「ディグ↑」の記録数。反応して失点＝失点した球に反応した回数（複数人なら全員に数える）。": "Set up = number of \"Dig↑\" records. Reacted & lost = times reacted to a lost ball (counted for every player if several).",
+"下に寄せる": "Lower part",
 "不明": "Unknown",
 "両方": "Both",
 "中": "Mid",
@@ -7533,6 +7569,7 @@ const I18N_EN = {
 "入力する": "Enter",
 "入力中の試合の設定が消えます。更新しますか？": "Current match settings will be lost. Update?",
 "全ローテ": "All rotations",
+"全体": "Full height",
 "全試合": "All matches",
 "全試合バックアップ": "Backup all matches",
 "全部": "All",
@@ -7601,6 +7638,8 @@ const I18N_EN = {
 "左右を入れ替えました（左＝失点）": "Sides swapped (left = point lost)",
 "左右を戻しました（左＝得点）": "Sides restored (left = point)",
 "左右入れ替え": "Swap sides",
+"左＝失点": "Left = lost",
+"左＝得点": "Left = won",
 "強": "Hard",
 "強打": "Hard hit",
 "強打 拾われた": "Hard hit dug",
@@ -7698,6 +7737,7 @@ const I18N_EN = {
 "点を取ったら左のボタン": "We scored → buttons on the left",
 "点を取られたら右のボタン": "They scored → buttons on the right",
 "点図": "Point chart",
+"点数・ローテの調整": "Fix score / rotation",
 "点（打点→落下点・強打/軟打）": "Points (hit point → landing, hard/soft)",
 "点＋反応": "Point + reaction",
 "点＋捕った人": "Point + passer",
@@ -7713,6 +7753,7 @@ const I18N_EN = {
 "球質＋点＋触った人": "Ball type + point + touched by",
 "用語": "Terms",
 "画像で送る": "Share as image",
+"画面と記録のしかた": "Screen & recording",
 "略称（記録画面の左上・6文字まで）": "Short name (top left of record screen, max 6 chars)",
 "番号": "No.",
 "登録選手がいません。": "No registered players.",
@@ -7772,6 +7813,7 @@ const I18N_EN = {
 "自": "Our",
 "自TO": "Our TO",
 "自エース": "Our ace",
+"自コートの向き": "Our court side",
 "自コートの左右を入れ替え": "Swap left/right of our court",
 "自コートを": "Our court:",
 "自サーブ": "Our serve",
@@ -7786,6 +7828,7 @@ const I18N_EN = {
 "自チーム得点": "Our points",
 "自分で調整": "Custom",
 "自動でバックアップしています": "Backing up automatically",
+"自動確定": "Auto-confirm",
 "自動確定 ON/OFF": "Auto-confirm ON/OFF",
 "自反則": "Our fault",
 "自／相手": "Our / Opp.",
@@ -7830,6 +7873,7 @@ const I18N_EN = {
 "試合のあとは": "After the match, open",
 "試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "After the match, open ⋯ → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "試合の状況": "Match status",
+"試合の調整": "Match adjustments",
 "試合の途中です。更新するとホームに戻ります（ここまでの記録は保存されています）。更新しますか？": "Match in progress. Updating returns to Home (records so far are saved). Update?",
 "試合の通算": "-match total",
 "試合の通算（": "-match total (",
