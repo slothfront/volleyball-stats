@@ -1118,11 +1118,12 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
   #recordLandscape.low.scoreLeft #lsInfoA,#recordLandscape.low:not(.scoreLeft) #lsInfoB{height:calc(55% - 10px);}
   /* 直近の記録は左上へ移したので、真ん中には出さない（詳細モードのときは1本目などを出すので残す） */
   #recordLandscape.low.nodetail .ls-center > .ls-detail{display:none;}
-  #recordLandscape.low.nodetail .ls-center{grid-template-rows:minmax(0,1fr) auto;}
-  #recordLandscape.low.nodetail .ls-center > .ls-rot{grid-template-rows:1fr 1fr;min-height:0;}
+  /* ローテの枠は高さを決めて残し、TO図のほうを縮める（2026-12-04 本人「pが切れてる」＝TO図が枠を押しつぶしていた） */
+  #recordLandscape.low.nodetail .ls-center{grid-template-rows:auto minmax(0,1fr);}
+  #recordLandscape.low.nodetail .ls-center > .ls-rot{grid-template-rows:50px 50px;min-height:0;}
   #recordLandscape.low.nodetail .ls-center > .ls-rot div{display:flex;flex-direction:column;justify-content:center;font-size:20px;font-weight:900;}
   #recordLandscape.low.nodetail .ls-center > .ls-rot div b{font-size:12px;}
-  #recordLandscape.low.nodetail .ls-center > .ls-more .tos{flex:0 0 auto;}
+  #recordLandscape.low.nodetail .ls-center > .ls-more .tos{flex:0 1 auto;min-height:0;}
   #recordLandscape .ls-more .tos .two.three svg{width:100%;height:auto;flex:0 0 auto;}
   /* 直近の記録は上の帯へ（2026-12-04 本人「直近の記録は上のバーに移して」） */
   .ls-recent{display:flex;flex-direction:column;justify-content:center;flex:1 1 0;min-width:0;gap:1px;border-left:1px solid var(--us-line);padding-left:14px;align-self:stretch;}
@@ -1130,11 +1131,11 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
   .ls-recent .rr.new{color:#fff;font-weight:800;font-size:14px;}
   .ls-recent .rr b{font-family:var(--f-num);font-weight:800;color:inherit;margin-right:3px;}
   #lsInfoA .recent{display:none;}
-  .ls-more .tos.tab2 .two{grid-template-columns:1fr 1fr;gap:10px;}
+  .ls-more .tos.tab2 .two{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:10px;flex:0 1 auto;min-height:0;}
   .ls-more .tos.tab2 .two > div > svg{width:100%;height:auto;flex:0 1 auto;min-height:0;}
   .ls-more .tos.tab2 .lab.won{background:var(--blue);color:#fff;} .ls-more .tos.tab2 .lab.lost{background:var(--yellow);color:var(--black);}
   .ls-more .tokind{display:flex;gap:4px;margin-top:4px;flex:0 0 auto;}
-  .ls-more .tokind button{flex:1 1 0;font:inherit;font-size:13px;font-weight:900;border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 4px;cursor:pointer;color:var(--black);}
+  .ls-more .tokind button{flex:1 1 0;min-width:0;white-space:nowrap;font:inherit;font-size:clamp(11px,1.25vw,13px);font-weight:900;border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 4px;cursor:pointer;color:var(--black);}
   .ls-more .tokind button.on{background:var(--black);color:#fff;border-color:var(--black);}
   /* 下寄せで空いた上：左＝試合の状況／右＝小さいTO図（2026-12-02 本人選択） */
   #recordLandscape.low .ls-info{display:flex;}
