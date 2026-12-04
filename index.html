@@ -967,7 +967,7 @@ input[type="number"] {
 
 /* メンバー選び（登録した選手から） */
 .mem-count{font-size:13px;font-weight:800;color:var(--text-secondary);margin:4px 0 6px;}
-.mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;}
+.mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;}
 .mem{display:flex;align-items:stretch;border:2px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden;}
 .mem.on{border-color:var(--blue);background:var(--us-tint);}
 .mem .pick{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-weight:800;font-size:15px;padding:10px 8px;cursor:pointer;color:var(--black);text-align:left;}
@@ -975,6 +975,8 @@ input[type="number"] {
 .mem.on .pick .ck{background:var(--blue);border-color:var(--blue);}
 .mem .pick .no{font-size:12px;opacity:.6;}
 .mem .pick .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mem .no-in{flex:0 0 auto;display:flex;align-items:center;gap:1px;padding:0 4px;border-left:1px solid var(--line);margin:0;font-size:12px;font-weight:800;color:var(--text-tertiary);}
+.mem .no-in input{width:38px;height:30px;padding:0 4px;font:inherit;font-size:14px;font-weight:800;text-align:center;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--black);}
 .mem .lb{flex:0 0 40px;border:0;border-left:1px solid var(--line);background:none;font:inherit;font-weight:900;font-size:13px;color:var(--text-tertiary);cursor:pointer;}
 .mem .lb.on{background:var(--yellow);color:var(--black);}
 .mem-empty{padding:14px;border:2px dashed var(--line);border-radius:10px;text-align:center;font-size:14px;color:var(--text-secondary);}
@@ -1498,8 +1500,6 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
   .modal-court .ct-side .ct-shot3 .ct-tog{min-height:0;height:100%;}
   .modal-court .ct-side .ct-tog .full{display:none;}
   .modal-court .ct-side .ct-tog .short{display:inline;}
-  .modal-court .ct-side .ct-tog .short.two{white-space:normal;line-height:1.2;}
-  .modal-court .ct-side .ct-shot3 .ct-tog:has(.two){white-space:normal;}
   .modal-court .ct-side .ct-lab{font-size:9px;margin-top:0;}
   /* 確定・やり直す・キャンセルは見出し行（小さい画面でも列があふれない） */
   .modal-court .ct-head-actions{display:flex;gap:6px;flex:0 0 auto;}
@@ -1773,7 +1773,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
   <div class="card">
     <h2>メンバー</h2>
     <!-- チームに登録した選手から、この試合に出る選手を選ぶ（2026-12-04 本人「事前に登録した選手から選ぶ仕様にしたい」） -->
-    <p class="setup-note">この試合に出る選手を押して選びます。L＝リベロ。選手はチームに登録しておけます。</p>
+    <p class="setup-note">この試合に出る選手を押して選びます。#＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。</p>
     <div id="memCount" class="mem-count"></div>
     <div id="playerList"></div>
     <div class="setup-btns">
@@ -2001,7 +2001,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <div class="player-grid shot3">
       <button class="player-btn" onclick="pickShot('hard')">強打</button>
       <button class="player-btn" onclick="pickShot('soft')">軟打<span class="num">フェイントなど</span></button>
-      <button class="player-btn" onclick="pickShot('block')">ブロックに当たって<br>自コートに落ちた</button>
+      <button class="player-btn" onclick="pickShot('block')">ブロックタッチ<span class="num">自ブロックに当たって落ちた</span></button>
     </div>
     <button class="btn secondary large" style="margin-top:12px;" onclick="cancelShot()">キャンセル</button>
   </div>
@@ -3345,7 +3345,7 @@ function syncPlayersFromRoster(){
   const old = state.players || [], byName = {}; old.forEach(p => { if (p.name) byName[p.name] = p; });
   const lineupNames = (state.startingLineup || []).map(i => (i != null && old[i]) ? old[i].name : null);
   const setterName = state.defaultSetter != null && old[state.defaultSetter] ? old[state.defaultSetter].name : null;
-  const reg = roster.map(r => { const o = byName[r.name]; return { number: r.number || '', name: r.name, short: r.short || r.name, reg: true,
+  const reg = roster.map(r => { const o = byName[r.name]; return { number: o && o.numSet ? o.number : (r.number || ''), numSet: !!(o && o.numSet), name: r.name, short: r.short || r.name, reg: true,
     active: o ? !!o.active : true, libero: o ? !!o.libero : !!r.libero, guest: false }; });   // 新しく登録した人は「出る」で入れる
   const extra = old.filter(p => !p.reg && !(p.name && roster.some(r => r.name === p.name)));
   state.players = [...reg, ...extra.map(p => ({ ...p, reg: false }))];
@@ -3401,7 +3401,8 @@ function renderPlayerList() {
   if (cnt) cnt.textContent = on.length ? `出る選手 ${on.length}人${nL ? `（うちリベロ ${nL}人）` : ''}` : '';
   let html = '';
   if (reg.length) html += `<div class="mem-grid">${sortByNumber(reg).map(p => `<div class="mem ${p.active ? 'on' : ''}">
-      <button class="pick" onclick="toggleMem(${p.idx})"><span class="ck">${p.active ? '✓' : ''}</span>${p.number ? `<span class="no">#${escapeHtml(p.number)}</span>` : ''}<span class="nm">${escapeHtml(p.name)}</span></button>
+      <button class="pick" onclick="toggleMem(${p.idx})"><span class="ck">${p.active ? '✓' : ''}</span><span class="nm">${escapeHtml(p.name)}</span></button>
+      <label class="no-in"><span>#</span><input type="text" inputmode="numeric" maxlength="3" value="${escapeHtml(p.number || '')}" onchange="setMemNo(${p.idx}, this.value)" aria-label="背番号（この試合）"></label>
       <button class="lb ${p.libero ? 'on' : ''}" onclick="toggleMemL(${p.idx})" aria-label="リベロ">L</button></div>`).join('')}</div>
     <div class="setup-btns" style="margin-top:6px;"><button class="btn outline small" onclick="memAll(true)">全員を選ぶ</button><button class="btn outline small" onclick="memAll(false)">全員はずす</button></div>`;
   else if (!getSavedRoster()) html += `<div class="mem-empty">チームの選手がまだ登録されていません<br><button class="btn success" onclick="openRoster()">選手を登録する</button></div>`;
@@ -3431,6 +3432,8 @@ function toggleMem(i){ const p = state.players[i]; if (!p) return; p.active = !p
 function toggleMemL(i){ const p = state.players[i]; if (!p) return; p.libero = !p.libero; if (p.libero) p.active = true;
   if (p.libero) { const k = state.startingLineup.indexOf(i); if (k >= 0) state.startingLineup[k] = null; }
   renderPlayerList(); renderStartingLineup(); }
+// 背番号は試合ごとに変えられる（名簿はそのまま）。2026-12-04 本人「試合ごとに背番号が変わる可能性がある」
+function setMemNo(i, v){ const p = state.players[i]; if (!p) return; p.number = String(v || '').trim(); p.numSet = true; }
 function memAll(v){ state.players.forEach((p, i) => { if (p.reg) { p.active = v; if (!v) { const k = state.startingLineup.indexOf(i); if (k >= 0) state.startingLineup[k] = null; } } }); renderPlayerList(); renderStartingLineup(); }
 
 function updatePlayer(i, field, value) {
@@ -5470,7 +5473,7 @@ function renderDetailStats() {
         <th>選手</th><th>上げた</th><th>反応して失点</th><th>上げた率</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
       <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 0;line-height:1.6;">
         誰も動けなかった失点: <b>${none}</b>本 ／ 反応の記録がある失点: ${withReact.length}本<br>
-        失点した球の球質: 強打 <b>${hard}</b> ／ 軟打・フェイント <b>${soft}</b> ／ ブロックに当たって自コートに落ちた <b>${rallies.filter(r => lostBlock(r)).length}</b>
+        失点した球の球質: 強打 <b>${hard}</b> ／ 軟打・フェイント <b>${soft}</b> ／ ブロックタッチ <b>${rallies.filter(r => lostBlock(r)).length}</b>
       </p></div>`;
   }
 
@@ -5728,8 +5731,8 @@ function courtBadge(r){
   if (!r) return '';
   const pw = r.power || (r.court && r.court.power);
   let b = pw === 'hard' ? ' 強' : (pw === 'soft' ? ' 軟' : '');
-  if (!r.court) return b + (r.blockTouch ? ' ブロック→自コート' : '');
-  if (r.court.blockTouch) b += ' ブロック→自コート';
+  if (!r.court) return b + (r.blockTouch ? ' ブロックタッチ' : '');
+  if (r.court.blockTouch) b += ' ブロックタッチ';
   if (r.court.noReact) b += ' 無反応';
   else if (r.court.react && r.court.react.length) {
     const others = r.court.react.filter(n => n !== r.player);
@@ -5972,12 +5975,12 @@ function renderCourtPanel(){
     power = `<span class="ct-lab">球質（必ず1つ）</span><div class="ct-shot3">
       <button class="ct-tog ${ct.shot==='hard'?'sel':''}" onclick="ctSetShot('hard')">強打</button>
       <button class="ct-tog ${ct.shot==='soft'?'sel':''}" onclick="ctSetShot('soft')"><span class="full">軟打・フェイント</span><span class="short">軟打</span></button>
-      <button class="ct-tog ${ct.shot==='block'?'sel':''}" onclick="ctSetShot('block')"><span class="full">ブロックに当たって自コートに落ちた</span><span class="short two">ブロックに<br>当たって<br>自コートへ</span></button></div>`;
+      <button class="ct-tog ${ct.shot==='block'?'sel':''}" onclick="ctSetShot('block')">ブロックタッチ</button></div>`;
   } else if (spec.power) {
     power = `<span class="ct-lab">球質${spec.power === 'optional' ? '（訂正できます）' : ''}</span><div class="ct-pow">
       <button class="ct-tog ${ct.power==='hard'?'sel':''}" onclick="ctSetPower('hard')">強打</button>
       <button class="ct-tog ${ct.power==='soft'?'sel':''}" onclick="ctSetPower('soft')"><span class="full">軟打・フェイント</span><span class="short">軟打</span></button></div>` +
-      (spec.side === 'them' ? `<button class="ct-tog bt ${ct.blockTouch?'sel':''}" onclick="ctToggleBlockTouch()">ブロックに当たって自コートへ</button>` : '');
+      (spec.side === 'them' ? `<button class="ct-tog bt ${ct.blockTouch?'sel':''}" onclick="ctToggleBlockTouch()">ブロックタッチ</button>` : '');
   }
   if (touch) {
     const cands = defenseCandidates();
@@ -5992,7 +5995,7 @@ function renderCourtPanel(){
       (allowNone ? `<button class="ct-chip none ${ct.noReact?'sel':''}" onclick="ctToggleNoReact()">誰も動けず</button>` : '');
   }
   const noteTxt = (ct.from && ct.to && !ready)
-    ? `${shot3 && !ct.shot ? '球質（強打・軟打・ブロックに当たって自コート）を選ぶ' : (ct.needPlayer && !ct.player ? '「誰が」を選ぶ' : (allowNone ? '反応した人を選ぶ（複数可）か「誰も動けず」を押す' : '反応した人を選ぶ（複数可）'))}と確定できます。` : '';
+    ? `${shot3 && !ct.shot ? '球質（強打・軟打・ブロックタッチ）を選ぶ' : (ct.needPlayer && !ct.player ? '「誰が」を選ぶ' : (allowNone ? '反応した人を選ぶ（複数可）か「誰も動けず」を押す' : '反応した人を選ぶ（複数可）'))}と確定できます。` : '';
   const note = noteTxt ? `<p class="ct-note">${noteTxt}</p>` : '';
   if (noteTxt) document.getElementById('ctStep').textContent = '③ ' + noteTxt;
   const L = document.getElementById('ctLeft'), R = document.getElementById('ctRight'), P = document.getElementById('ctPanel');
@@ -6123,7 +6126,7 @@ const FIX_TYPES = [
 // 種類だけ／球質だけ／打った所・落ちた所だけ／サーブだけ／選手・触った人だけ。前の記録の種類を変えたり消したりしたら、あとの点数・サーブ権・ローテを計算し直す
 const TOUCH_BASE = { us_dig_err: 'them_kill', us_recv_err: 'them_ace' };
 const POWER_TYPES = { us_kill: ['hard','soft'], spike_attempt: ['hard','soft'], them_kill: ['hard','soft','block'], us_dig_err: ['hard','soft','block'], them_direct: ['hard','soft','block'] };
-const POWER_LABEL = { hard: '強打', soft: '軟打', block: 'ブロック→自コート' };
+const POWER_LABEL = { hard: '強打', soft: '軟打', block: 'ブロックタッチ' };
 function rallyPower(r){ const c = r.court || {}; if (c.blockTouch || r.blockTouch) return 'block'; return c.power || r.power || null; }
 // このセットの点数・サーブ権・ローテを最初から数え直す（記録の並びはそのまま）
 function recomputeSetFromRallies(){
@@ -6481,7 +6484,7 @@ function renderToView(){
   const all = mine ? kills : (srv ? serves : lost);
   const kindOf = r => { if (srv) return r._ace ? 'ace' : 'recv'; if (r.type === 'us_ace') return 'ace'; const c = r.court || {}; const t = effectiveType(r); if (t === 'them_ace') return 'serve'; const pw = c.power || r.power; return pw === 'soft' ? 'soft' : (pw === 'hard' ? 'hard' : (c.blockTouch || r.blockTouch ? 'block' : 'hard')); };
   const KINDS = mine ? [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['ace','エース']] : srv ? [['all','全部'],['ace','被エース'],['recv','捕った']]
-    : [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['block','ブロック→自コート'],['serve','サーブ']];
+    : [['all','全部'],['spike','スパイク'],['hard','強打'],['soft','軟打'],['block','ブロックタッチ'],['serve','サーブ']];
   const kindIs = (r, k) => k === 'all' || (k === 'spike' ? (kindOf(r) !== 'serve' && kindOf(r) !== 'ace') : kindOf(r) === k);
   const shown = all.filter(r => kindIs(r, toKind));
   const withC = shown.filter(r => r.court && r.court.from && r.court.to);
@@ -6573,7 +6576,7 @@ function renderCourtChart(list){
     withC.forEach(r => (r.court.react || []).forEach(n => { rc[n] = (rc[n] || 0) + 1; }));
     const rcTxt = Object.keys(rc).sort((a,b) => rc[b]-rc[a]).map(n => `${escapeHtml(n)} ${rc[n]}`).join('、');
     legend = `小さな白丸＝打点 → 線 → 丸＝落下点。黒の実線＝強打 ${nHard} ／ 黒の破線＝軟打・フェイント ${nSoft} ／ 灰＝サーブ ${nServe}<br>灰の丸＝落下点<br>` +
-      `白抜き（点線の縁）＝誰も動けなかった失点 ${nNone} ／ 黒い縁＝ブロックに当たって自コートに落ちた ${withC.filter(r => r.court.blockTouch).length}${rcTxt ? '<br>反応した人: ' + rcTxt : ''}`;
+      `白抜き（点線の縁）＝誰も動けなかった失点 ${nNone} ／ 黒い縁＝ブロックタッチ ${withC.filter(r => r.court.blockTouch).length}${rcTxt ? '<br>反応した人: ' + rcTxt : ''}`;
   }
   return `<div class="ct-chart">${courtSvgFrame(o, inner, 'chartSvg')}</div>
     <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin:8px 0 0;line-height:1.6;">
@@ -6956,7 +6959,7 @@ function aiCourtTxt(r){
   const tz = mine ? zoneFromCourtThem(c.to.x, c.to.y) : zoneFromCourt(c.to.x, c.to.y);
   const pos = z => z === 4 ? 'レフト' : z === 3 ? 'センター' : z === 2 ? 'ライト' : 'バック';
   const serve = ct && ct.cls === 'serve' || r.type === 'us_ace';
-  return `${serve ? 'サーブ' : pos(fz)}→${mine ? '相手' : '自'}Z${tz}${c.power === 'soft' ? ' 軟打' : c.power === 'hard' ? ' 強打' : ''}${c.blockTouch ? ' ブロックに当たって自コートに落ちた' : ''}`;
+  return `${serve ? 'サーブ' : pos(fz)}→${mine ? '相手' : '自'}Z${tz}${c.power === 'soft' ? ' 軟打' : c.power === 'hard' ? ' 強打' : ''}${c.blockTouch ? ' ブロックタッチ（自チームのブロックに当たって落ちた）' : ''}`;
 }
 function buildAiText(anon){
   const en = settings.lang === 'en', L = x => TR(x), nm = n => aiName(n, anon), hd = reportTitle(), rallies = getAllRallies(), rep = reportOf(rallies);
@@ -7340,7 +7343,8 @@ const I18N_EN = {
 "この記録を消します。あとの点数・サーブ権・ローテは数え直します。よいですか？": "Delete this entry? Later scores, serve and rotation will be recalculated. OK?",
 "この記録を消す": "Delete this entry",
 "この試合だけの選手": "Players for this match only",
-"この試合に出る選手を押して選びます。L＝リベロ。選手はチームに登録しておけます。": "Tap the players in this match. L = libero. Keep your team's players in the roster.",
+"この試合に出る選手を押して選びます。": "Tap the players in this match.",
+"この試合に出る選手を押して選びます。#＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": "Tap the players in this match. # = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "この試合に出る選手を押して選ぶ。リベロは「L」": "Tap the players in this match. Libero = \"L\"",
 "この試合のJSON": "This match's JSON",
 "この試合を書き出す": "Export this match",
@@ -7560,19 +7564,16 @@ const I18N_EN = {
 "ブレイク率": "Break %",
 "ブレイク率(PS%": "Break rate (PS%",
 "ブロック": "Block",
-"ブロック→自コート": "Off block → our court",
 "ブロックされた": "Blocked",
 "ブロックで": "Block",
 "ブロックで返した": "Block → back to opp.",
 "ブロックで返した(継続": "Block → back to opp. (cont.",
-"ブロックに": "Off",
+"ブロックに": "On block",
 "ブロックに当たった": "Hit block",
-"ブロックに当たって": "Off our block,",
-"ブロックに当たって自コートに落ちた": "Off our block, landed on our court",
-"ブロックに当たって自コートへ": "Off our block → our court",
 "ブロックアウト": "Blocked out",
 "ブロックタッチ": "Block touch",
 "ブロックタッチ(継続": "Block touch (cont.",
+"ブロックタッチ（自チームのブロックに当たって落ちた）": "Block touch (off our block)",
 "ブロックミス": "Block err.",
 "ブロックミス（ブロックアウト）": "Block err. (Blocked out)",
 "ブロック当": "Block touch",
@@ -7785,7 +7786,6 @@ const I18N_EN = {
 "強打・選手+ゾーン": "Hard hit · player+zone",
 "強打・選手＋点": "Hard hit · player+dot",
 "当たった": "Touched",
-"当たって": "our block",
 "得点": "Point",
 "得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります": "Point button / our team's bar takes the left color; point-lost button / opponent takes the right color",
 "得点の内訳": "Points won by type",
@@ -7888,7 +7888,7 @@ const I18N_EN = {
 "球質": "Ball type",
 "球質を選ぶ": "Pick the ball type",
 "球質（強打・軟打・ブロックに当たった）を選ぶ": "Choose ball type (hard hit / tip / blocked)",
-"球質（強打・軟打・ブロックに当たって自コート）を選ぶ": "choose the ball type (hard / tip / off our block)",
+"球質（強打・軟打・ブロックタッチ）を選ぶ": "choose the ball type (hard / tip / block touch)",
 "球質（必ず1つ）": "Ball type (choose one)",
 "球質＋ゾーン": "Ball type + zone",
 "球質＋点＋触った人": "Ball type + point + touched by",
@@ -7953,13 +7953,12 @@ const I18N_EN = {
 "緑×山吹": "Green × Gold",
 "編集できるセットがありません。": "No sets to edit.",
 "背番号と名前を入れ、出る選手にチェック。リベロは「L」": "Enter numbers and names, check who plays. Libero = \"L\"",
+"背番号（この試合）": "Jersey number (this match)",
 "自": "Our",
 "自TO": "Our TO",
 "自エース": "Our ace",
-"自コートに落ちた": "landed on our court",
 "自コートの向き": "Our court side",
 "自コートの左右を入れ替え": "Swap left/right of our court",
-"自コートへ": "→ our court",
 "自コートを": "Our court:",
 "自サーブ": "Our serve",
 "自サーブで自得点した率": "Rate we scored on our serve",
@@ -7971,6 +7970,7 @@ const I18N_EN = {
 "自チームのローテ位置": "Our rotation",
 "自チームの次のサーバー": "Our next server",
 "自チーム得点": "Our points",
+"自ブロックに当たって落ちた": "off our block",
 "自分で調整": "Custom",
 "自動でバックアップしています": "Backing up automatically",
 "自動確定": "Auto-confirm",
@@ -8127,6 +8127,7 @@ const I18N_EN = {
 "（相手から見て）": "(from opp.'s view)",
 "（確定ボタンを押さない。間違えたら ↶ 戻す。点＋反応の失点は反応を選んでから確定）": "(No OK button. If wrong, ↶ Undo. For point + reaction losses, pick the reaction, then confirm)",
 "（継続記録・点は動かない）": "(ongoing record, score unchanged)",
+"（自チームのブロックに当たって落ちた）": " (off our block)",
 "（訂正できます）": "(can be corrected)",
 "（設定しない）": "(don't set)",
 "（誰も）": "(nobody)",
@@ -8138,15 +8139,16 @@ const I18N_EN = {
 "＋ この試合だけの選手（助っ人など）": "+ Player for this match only (guest etc.)",
 "＋ チームを追加": "+ Add team",
 "＋ 選手を追加": "+ Add player",
-"／ ブロックに当たって自コートに落ちた": "/ Off our block, landed on our court",
 "／ ブロックに当たって落ちた": "/ Landed off block",
+"／ ブロックタッチ": "/ Block touch",
 "／ 灰＝サーブ": "/ Gray = serve",
 "／ 球質なし": "/ No ball type",
 "／ 破線＝軟打・フェイント": "/ Dashed = tip / feint",
 "／ 軟打・フェイント": "/ Tip / Feint",
-"／ 黒い縁＝ブロックに当たって自コートに落ちた": "/ Black edge = off our block, landed on our court",
 "／ 黒い縁＝ブロックに当たって落ちた": "/ Black edge = landed off block",
+"／ 黒い縁＝ブロックタッチ": "/ Black edge = block touch",
 "／ 黒の破線＝軟打・フェイント": "/ Black dashed = tip / feint",
+"＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "？ タップで記入": "? Tap to enter"
 };
 const I18N_PATTERNS = [[/第\s*(\d+)\s*セット/g, 'Set $1'], [/(\d+)\s*セット目/g, 'Set $1'], [/(\d+)\s*連続/g, '$1-pt run'], [/助(?=\s*[＝=])/g, 'Guest']];   // [正規表現, 置きかえ]：語順が変わるもの（例：第1セット→Set 1）
