@@ -1024,6 +1024,22 @@ input[type="number"] {
 .rating-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .rating-grid .rate-btn{font-size:26px;padding:16px 6px;width:100%;}
 
+/* 送る・書き出す */
+details.more-exp { margin-top: 12px; }
+details.more-exp > summary { font-size: 13px; color: var(--sub); cursor: pointer; }
+.multi-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.multi-quick button { font: 700 13px var(--f-ui); padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper); color: var(--black); cursor: pointer; }
+.multi-list { max-height: 50vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.multi-list label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.multi-list label:last-child { border-bottom: none; }
+.multi-list label small { margin-left: auto; color: var(--sub); font-weight: 700; }
+.ai-note { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px; line-height: 1.6; }
+.ai-text { width: 100%; height: 34vh; font: 12px/1.5 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box; background: var(--floor); color: var(--black); }
+.setend-chip { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top,0px)); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  z-index: 960; display: flex; align-items: center; gap: 10px; background: var(--black); color: #fff; border-radius: 999px; padding: 6px 6px 6px 16px; font: 800 14px var(--f-ui); box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
+.setend-chip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.setend-chip button { font: 800 14px var(--f-ui); border: 0; border-radius: 999px; padding: 8px 14px; background: var(--yellow); color: var(--black); cursor: pointer; }
+.setend-chip button.x { background: transparent; color: #fff; padding: 8px 10px; }
 /* 記録のしかた（たたむ） */
 details.rec-fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
 details.rec-fold > summary::-webkit-details-marker { display: none; }
@@ -1178,6 +1194,10 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
 .ls-more .tosel{display:flex;gap:4px;}
 .ls-more .tosel button{flex:1 1 0;font:inherit;font-size:11px;font-weight:900;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 6px;cursor:pointer;}
 .ls-more .tosel button.on{background:var(--black);color:#fff;border-color:var(--black);}
+.ls-more .tosel button.side.on{background:var(--blue);border-color:var(--blue);}
+.ls-more .tosel i{flex:0 0 4px;}
+@media (orientation:landscape) and (max-height:560px){ .ls-more .tosel button{white-space:nowrap;font-size:10px;padding:2px 4px;} }
+.ls-more .tos .lab.won{background:var(--blue);color:#fff;}
 .ls-more .tos .two{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .ls-more .tos .two.three{grid-template-columns:1fr 1fr 1fr;gap:3px;}
 .ls-more .tos{padding:6px 4px;}
@@ -2069,6 +2089,30 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 </div>
 
 <!-- ============ 横持ちメニュー ============ -->
+<div class="modal-overlay" id="modal-multi">
+  <div class="modal">
+    <h3>何試合分かをまとめて集計</h3>
+    <div class="multi-quick"><button onclick="multiPick('all')">全部</button><button onclick="multiPick(5)">最近5試合</button><button onclick="multiPick(10)">最近10試合</button><button onclick="multiPick('none')">外す</button></div>
+    <div id="multiList" class="multi-list"></div>
+    <button class="btn success large" style="margin-top:12px;" onclick="runMultiStats()">集計を見る</button>
+    <button class="btn secondary large" style="margin-top:8px;" onclick="closeModal('modal-multi')">閉じる</button>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-ai">
+  <div class="modal">
+    <h3>AIに分析させる</h3>
+    <p class="ai-note">記録を文章にまとめました。下の「コピー」を押して、ChatGPT・Gemini・Claude などのAIに貼りつけると、分析とアドバイスが返ってきます。</p>
+    <label class="chk-row"><input type="checkbox" id="aiAnon" checked onchange="renderAiText()"><span><b>選手の名前を背番号にする</b>（AIに名前を送らない）</span></label>
+    <textarea id="aiText" class="ai-text" readonly></textarea>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn success" onclick="copyAiText()">コピー</button>
+      <button class="btn" onclick="shareAiText()">ファイルで送る</button>
+    </div>
+    <button class="btn secondary large" style="margin-top:8px;" onclick="closeModal('modal-ai')">閉じる</button>
+  </div>
+</div>
+<div id="setEndChip" class="setend-chip"><span id="setEndMsg"></span><button onclick="hideSetEndChip();endSetConfirm()">セット終了</button><button class="x" onclick="hideSetEndChip()">✕</button></div>
+
 <div class="modal-overlay" id="modal-guide">
   <div class="guide" id="guideBox"></div>
 </div>
@@ -2245,15 +2289,18 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <div id="statsTabContent"></div>
     <div id="statsDetail"></div>
     <div class="card" style="margin-top:18px;">
-      <h2>この試合を書き出す</h2>
+      <h2>送る・書き出す</h2>
       <div class="row">
-        <button class="btn" onclick="exportRallyCSV()">ラリーログCSV</button>
-        <button class="btn" onclick="exportSummaryCSV()">集計CSV</button>
+        <button class="btn" onclick="shareReportImage()">画像で送る</button>
+        <button class="btn" onclick="openAiExport()">AIに分析させる</button>
       </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn" onclick="exportMatchJSON()">この試合のJSON</button>
-        <button class="btn outline" onclick="exportBackup()">全試合バックアップ</button>
-      </div>
+      <details class="more-exp"><summary>そのほか（CSV・JSON）</summary>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn outline small" onclick="exportRallyCSV()">ラリーログCSV</button>
+          <button class="btn outline small" onclick="exportSummaryCSV()">集計CSV</button>
+          <button class="btn outline small" id="statsJsonBtn" onclick="exportMatchJSON()">この試合のJSON</button>
+        </div>
+      </details>
     </div>
   </div>
 </div>
@@ -2295,18 +2342,19 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <div id="finalSetActions"></div>
   </div>
   <div class="card">
-    <h2>書き出す</h2>
-    <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">
-      ※ デバイスのキャッシュが消えてもデータが残るよう、必ず書き出してください。
-    </p>
+    <h2>送る・残す</h2>
     <div class="row">
-      <button class="btn large" onclick="exportRallyCSV()">ラリーログCSV</button>
-      <button class="btn large" onclick="exportSummaryCSV()">集計CSV</button>
+      <button class="btn large" onclick="shareReportImage()">画像で送る</button>
+      <button class="btn large" onclick="openAiExport()">AIに分析させる</button>
     </div>
-    <div class="row" style="margin-top:8px;">
-      <button class="btn large" onclick="exportMatchJSON()">この試合のJSON</button>
-      <button class="btn outline large" onclick="exportBackup()">全試合バックアップ</button>
-    </div>
+    <button class="btn outline large" style="margin-top:8px;" id="finishBackupBtn" onclick="exportBackup()">バックアップを保存</button>
+    <details class="more-exp"><summary>そのほか（CSV・JSON）</summary>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn outline small" onclick="exportRallyCSV()">ラリーログCSV</button>
+        <button class="btn outline small" onclick="exportSummaryCSV()">集計CSV</button>
+        <button class="btn outline small" onclick="exportMatchJSON()">この試合のJSON</button>
+      </div>
+    </details>
   </div>
   <div class="card">
     <h2>続ける</h2>
@@ -3737,6 +3785,7 @@ function openToFromMini(which){
 }
 // タブレット：真ん中のTO図は「決められた位置」「決めた位置」の2枚。それぞれ スパイク／サーブ／両方 を選ぶ（2026-12-04 本人）
 function isTabletLs(){ return window.matchMedia('(orientation:landscape) and (min-height:561px)').matches; }
+function setToMiniSide(v){ state.toMiniSide = v; if (state.matchId) saveMatch(); renderLsMore(); }
 function setToMiniKind(which, v){ state[which === 'won' ? 'toMiniWon' : 'toMiniLost'] = v; if (state.matchId) saveMatch(); renderLsMore(); }
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
 function renderLsMore(){
@@ -3803,7 +3852,29 @@ function renderLsMore(){
       <div class="two">${fig2('lost', '決められた位置', lostL, false)}${fig2('won', '決めた位置', wonL, true)}</div></div>`;
     return;
   }
-  const sel = `<div class="tosel"><button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">①② 試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">①② このセット</button></div>`;
+  // スマホ：決められた位置／決めた位置 を切りかえる（2026-12-04 本人「スマホも決めた位置確認できるようにするべきだった」）
+  const won = state.toMiniSide === 'won';
+  const sideSel = `<button class="side ${!won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('lost')">決められた</button><button class="side ${won ? 'on' : ''}" onclick="event.stopPropagation();setToMiniSide('won')">決めた</button><i></i>`;
+  const sel = `<div class="tosel">${sideSel}<button class="${!bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('all')">試合全体</button><button class="${bySet ? 'on' : ''}" onclick="event.stopPropagation();setToMini('set')">このセット</button></div>`;
+  if (won) {
+    const hasC = r => r.court && r.court.from && r.court.to;
+    const kills = list => list.filter(r => r.type === 'us_kill' && hasC(r));
+    const mySv = list => list.filter(r => r.serve && r.serve.side === 'us' && r.serve.from && r.serve.to);
+    const isMyAce = r => r.type === 'us_ace';
+    const mySvSvg = list => { const sv = mySv(list); const P = (X, Y) => courtToSvg('v', X, Y), f = v => Math.round(v * 100) / 100;
+      let g = courtLinesSvg(sv.map(r => ({ court: { from: r.serve.from, to: r.serve.to, power: null } })), true, 'v');
+      sv.filter(isMyAce).forEach(r => { const b = P(r.serve.to.x, r.serve.to.y); g += `<circle cx="${f(b.x)}" cy="${f(b.y)}" r=".62" fill="none" stroke="var(--black)" stroke-width=".16"/>`; });
+      // サーブのコースを入れる前のエースは、コート図の点で
+      list.filter(r => isMyAce(r) && !(r.serve && r.serve.side === 'us' && r.serve.to) && hasC(r)).forEach(r => { g += courtLinesSvg([r], true, 'v'); });
+      return g; };
+    const nAceW = list => list.filter(isMyAce).length;
+    const figW = (title, sub, inner) => `<div onclick="event.stopPropagation();openToFromMini('won')"><div class="lab won">${title}<small>${sub}</small></div>${courtSvgFrame('v', inner, '')}</div>`;
+    const html = `<div class="box tos" onclick="openToFromMini('won')"><div class="ih"><span>決めた位置（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
+      <div class="two three">${figW('①スパイク決定', ` ${base.filter(r => r.type === 'us_kill').length}本`, courtLinesSvg(kills(base), true, 'v'))}${figW('②自分のサーブ', ` ${mySv(base).length}本${nAceW(base) ? '・エース' + nAceW(base) : ''}`, mySvSvg(base))}${figW(`③いまR${rotNow}`, ` ${rotList.filter(r => r.type === 'us_kill').length + nAceW(rotList)}本`, courtLinesSvg(kills(rotList), true, 'v') + mySvSvg(rotList))}</div>
+      <div class="tonote">①決めたスパイク　②自分のサーブのコース（◯＝エース）　③このセットのいまのローテの①＋②</div></div>`;
+    courtPadsTight = false; el.innerHTML = html;
+    return;
+  }
   const sp = `<div class="box tos" onclick="openToFromMini()"><div class="ih"><span>TO図（①②＝${bySet ? 'このセット' : '試合全体'}・③＝このセットのR${rotNow}）</span><span>押すと大きく</span></div>${sel}
     <div class="two three">${fig('them', '①スパイク', ` ${nSpike(base)}本`, spikeSvg(base), '')}${fig('serve', '②サーブ', ` ${oppServes(base).length}本${nAce(base) ? '・うち被エ' + nAce(base) : ''}`, serveSvg(base), rcTxt ? '捕った人 ' + rcTxt : '')}${fig('rot', `③いまR${rotNow}`, ` ス${nSpike(rotList)}・サ${oppServes(rotList).length}`, spikeSvg(rotList) + serveSvg(rotList), '')}</div>
     <div class="tonote">①相手に決められたスパイク　②相手のサーブ（灰の線・◯＝被エース）　③このセットのいまのローテの①＋②</div></div>`;
@@ -3984,7 +4055,13 @@ function showToast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
-function buzz(){ try { if (navigator.vibrate) navigator.vibrate(10); } catch(e){} }
+// 押したときの手ごたえ（2026-12-04 本人「手ごたえあるといいね」）。点が入ったときは少し長く。設定で止められる。Androidアプリは本体の振動を使う
+function buzz(kind){
+  try { if (typeof settings !== 'undefined' && settings.vibrate === false) return; } catch (e) {}
+  const ms = kind === 'point' ? 30 : 12;
+  try { if (window.AndroidApp && window.AndroidApp.vibrate) { window.AndroidApp.vibrate(ms); return; } } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'point' ? [20, 40, 20] : 10); } catch(e){}
+}
 
 // ---- 記録中のスリープ防止 ----
 let wakeLock = null;
@@ -4676,8 +4753,13 @@ function renderStats() {
   // セット選択UIを構築
   renderStatsSetSelector();
 
+  const jb = document.getElementById('statsJsonBtn'); if (jb) jb.style.display = state.aggregate ? 'none' : '';
   // 表示対象に応じてメタ情報を更新
-  if (statsFilterSet != null) {
+  if (state.aggregate) {
+    document.getElementById('statsScoreUs').textContent = state.aggWins;
+    document.getElementById('statsScoreThem').textContent = state.aggLosses;
+    document.getElementById('statsMeta').textContent = `${state.aggCount}試合の通算（${state.aggRange}）`;
+  } else if (statsFilterSet != null) {
     // 特定セットの集計
     const target = state.sets.find(s => s.set === statsFilterSet);
     if (target) {
@@ -4715,6 +4797,7 @@ function renderStats() {
 function renderStatsSetSelector() {
   const el = document.getElementById('statsSetSelector');
   if (!el) return;
+  if (state.aggregate) { el.innerHTML = ''; return; }
 
   const buttons = [];
   // 「全試合」ボタン: 完了セットがあるときだけ意味があるので、それがあれば表示
@@ -6606,6 +6689,210 @@ pullToRefresh(() => {
 });
 
 // ============ 設定：チーム名・言語・色の見本（2026-12-03 本人「Androidだけストアに出す」「言語選択」「色もカスタム」→色は見本から選ぶだけ） ============
+// ============ 何試合分かをまとめた集計（2026-12-04 本人「3」） ============
+function teamMatches(){ return JSON.parse(localStorage.getItem('vb_matches') || '[]').filter(m => teamOf(m) === settings.team).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.matchId || '').localeCompare(a.matchId || '')); }
+function matchWL(m){ const w = (m.sets || []).filter(s => s.winner === 'us').length; return [w, (m.sets || []).length - w]; }
+function openMultiStats(){
+  const ms = teamMatches();
+  document.getElementById('multiList').innerHTML = ms.map((m, i) => { const [w, l] = matchWL(m); const md = (m.date || '').replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2');
+    return `<label><input type="checkbox" value="${m.matchId}" checked><span>${md}　${escapeHtml(m.opponent || '')}</span><small>${w}-${l}</small></label>`; }).join('');
+  document.getElementById('modal-multi').classList.add('active');
+}
+function multiPick(v){ document.querySelectorAll('#multiList input').forEach((c, i) => { c.checked = v === 'all' ? true : v === 'none' ? false : i < v; }); }
+function runMultiStats(){
+  const ids = [...document.querySelectorAll('#multiList input:checked')].map(c => c.value);
+  if (!ids.length) { alert('試合を1つ以上選んでください'); return; }
+  const ms = teamMatches().filter(m => ids.includes(m.matchId)).reverse();
+  const players = [], seen = new Set();
+  ms.forEach(m => (m.players || []).forEach(p => { if (p.name && !seen.has(p.name)) { seen.add(p.name); players.push(Object.assign({}, p, { active: true })); } }));
+  const sets = []; let n = 0, wins = 0, losses = 0;
+  ms.forEach(m => { const [w, l] = matchWL(m); if (w > l) wins++; else if (l > w) losses++;
+    (m.sets || []).forEach(s => sets.push(Object.assign({}, s, { set: ++n, match: m.matchId })));
+    if ((m.currentRallies || []).length) sets.push({ set: ++n, match: m.matchId, rallies: m.currentRallies, scoreUs: m.scoreUs, scoreThem: m.scoreThem, winner: null }); });
+  const dates = ms.map(m => m.date).filter(Boolean).sort(), md = d => (d || '').replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2');
+  state = { aggregate: true, aggMatches: ms, aggCount: ms.length, aggWins: wins, aggLosses: losses,
+    aggRange: dates.length ? (dates[0] === dates[dates.length - 1] ? md(dates[0]) : `${md(dates[0])}〜${md(dates[dates.length - 1])}`) : '',
+    matchId: '__agg', date: dates[dates.length - 1] || '', opponent: `${ms.length}試合`, players, startingLineup: [], sets, currentRallies: [],
+    currentSet: n + 1, scoreUs: 0, scoreThem: 0, rotationIndex: 0, teamId: settings.team };
+  closeModal('modal-multi');
+  showStats('screen-home', null);
+}
+
+// ============ 報告のもと（画像・AI用の文章が使う数字） ============
+function reportOf(rallies){
+  const pts = scoringRallies(rallies), side = r => POINT_TYPES[r.type] && POINT_TYPES[r.type].side;
+  const c = {}; pts.forEach(r => { const t = effectiveType(r); c[t] = (c[t] || 0) + 1; });
+  const usSv = pts.filter(r => r.servingSide === 'us'), thSv = pts.filter(r => r.servingSide === 'them');
+  const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+  const team = { us: pts.filter(r => side(r) === 'us').length, them: pts.filter(r => side(r) === 'them').length, c,
+    so: pct(thSv.filter(r => side(r) === 'us').length, thSv.length), ps: pct(usSv.filter(r => side(r) === 'us').length, usSv.length) };
+  const gn = guestNames();
+  const units = state.players.filter(p => p.active && p.name && !p.guest).map(p => ({ name: p.name, number: p.number, names: [p.name] }))
+    .concat(state.players.some(p => p.guest && p.name) ? [{ name: GUEST_LABEL, number: '', names: gn }] : []);
+  const ERR = ['us_other_err', 'us_recv_err', 'us_dig_err', 'us_cover_err', 'us_toss_err', 'us_return_err', 'us_violation', 'us_block_err'];
+  const players = units.map(u => { const is = n => u.names.includes(n), cnt = f => rallies.filter(r => f(r) && is(r.player)).length;
+    const kills = cnt(r => r.type === 'us_kill'), spErr = cnt(r => r.type === 'us_spike_err'), spCont = cnt(r => r.type === 'spike_attempt');
+    const aces = cnt(r => r.type === 'us_ace'), svErr = cnt(r => r.type === 'us_serve_err'), svAtt = rallies.filter(r => r.servingSide === 'us' && is(r.server)).length;
+    const blocks = cnt(r => r.type === 'us_block'), errs = cnt(r => ERR.includes(r.type));
+    const spAtt = kills + spErr + spCont;
+    return { name: u.name, number: u.number, kills, spErr, spAtt, spEff: spAtt ? Math.round((kills - spErr) / spAtt * 100) : null, aces, svErr, svAtt, blocks, errs, pts: kills + aces + blocks };
+  }).filter(p => p.spAtt || p.svAtt || p.blocks || p.errs || p.aces);
+  const rots = [1, 2, 3, 4, 5, 6].map(n => { const rr = pts.filter(r => r.rotation === n), u = rr.filter(r => r.servingSide === 'us'), t = rr.filter(r => r.servingSide === 'them');
+    return { r: n, n: rr.length, so: pct(t.filter(r => side(r) === 'us').length, t.length), ps: pct(u.filter(r => side(r) === 'us').length, u.length), won: rr.filter(r => side(r) === 'us').length, lost: rr.filter(r => side(r) === 'them').length }; });
+  return { team, players, rots };
+}
+const TR = x => (typeof trText === 'function') ? trText(x) : x;
+function reportTitle(){
+  const md = d => (d || '').replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1/$2/$3');
+  if (state.aggregate) return { title: `${teamShort()}　${state.aggCount}試合の通算`, sub: state.aggRange, big: `${state.aggWins} - ${state.aggLosses}`, bigLab: '勝ち - 負け',
+    sets: state.aggMatches.map(m => { const [w, l] = matchWL(m); return `${(m.date || '').replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2')} ${m.opponent || ''} ${w}-${l}`; }) };
+  const w = state.sets.filter(x => x.winner === 'us').length, l = state.sets.length - w;
+  const sets = state.sets.map(x => `${x.scoreUs}-${x.scoreThem}`); if ((state.currentRallies || []).length) sets.push(`${state.scoreUs}-${state.scoreThem}（途中）`);
+  return { title: `${teamShort()}　vs　${state.opponent || ''}`, sub: md(state.date), big: `${w} - ${l}`, bigLab: 'セット', sets };
+}
+
+// ============ 画像で送る（2026-12-04 本人「2」） ============
+async function shareReportImage(){
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  const rep = reportOf(getAllRallies()), hd = reportTitle(), th = THEMES.find(t => t.id === curTeam().theme) || THEMES[0];
+  const W = 1080, F = "'Zen Kaku Gothic New', system-ui, sans-serif", N = "'Saira', 'Zen Kaku Gothic New', sans-serif";
+  const rowsP = rep.players.slice().sort((a, b) => b.pts - a.pts || b.spAtt - a.spAtt).slice(0, 14);
+  const H = 350 + (state.aggregate ? 34 * Math.min(hd.sets.length, 10) : 30) + 30 + 170 + 90 + 100 + 20 + 64 * rowsP.length + 70 + 90;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const txt = (t, x, y, font, color, align) => { g.font = font; g.fillStyle = color; g.textAlign = align || 'left'; g.fillText(TR(String(t)), x, y); };
+  g.fillStyle = '#EDF0F7'; g.fillRect(0, 0, W, H);
+  g.fillStyle = th.us; g.fillRect(0, 0, W, 300); g.fillStyle = th.them; g.fillRect(0, 300, W, 10);
+  txt(hd.title, 60, 92, `900 44px ${F}`, '#fff');
+  txt(hd.sub, 60, 140, `700 28px ${F}`, 'rgba(255,255,255,.8)');
+  txt(hd.big, 60, 262, `800 120px ${N}`, '#fff'); txt(hd.bigLab, 60 + g.measureText(hd.big).width + 20, 262, `700 26px ${F}`, 'rgba(255,255,255,.8)');
+  let y = 350;
+  if (!state.aggregate) { txt(hd.sets.map((x, i) => `${i + 1}: ${x}`).join('　'), 60, y, `800 30px ${N}`, '#14203F'); y += 30; }
+  else { hd.sets.slice(-10).forEach(x => { txt(x, 60, y, `700 24px ${F}`, '#14203F'); y += 34; }); }
+  y += 30;
+  // チームの数字
+  const T = rep.team, c = t => T.c[t] || 0;
+  const box = (x, label, val, sub, bg, fg) => { g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, 300, 130, 18) : g.rect(x, y, 300, 130); g.fill();
+    txt(label, x + 24, y + 42, `800 24px ${F}`, fg); txt(val, x + 24, y + 108, `800 56px ${N}`, fg); if (sub) txt(sub, x + 280, y + 108, `700 20px ${F}`, fg, 'right'); };
+  box(60, '得点', T.us, '', th.us, '#fff'); box(390, '失点', T.them, '', th.them, '#14203F');
+  box(720, 'サイドアウト率', T.so == null ? '-' : T.so + '%', T.ps == null ? '' : `ブレイク ${T.ps}%`, '#fff', '#14203F');
+  y += 170;
+  const brk = [['スパイク決定', c('us_kill')], ['ブロック決定', c('us_block')], ['サービスエース', c('us_ace')], ['相手ミス', c('them_err')]];
+  const lost = [['被スパイク', c('them_kill') + c('them_direct')], ['被エース', c('them_ace')], ['サーブミス', c('us_serve_err')], ['スパイクミス', c('us_spike_err')]];
+  brk.forEach(([k, v], i) => { txt(`${k}`, 60 + i * 250, y, `700 22px ${F}`, '#5E6A86'); txt(v, 60 + i * 250, y + 44, `800 40px ${N}`, th.us === '#1E1E24' ? '#14203F' : th.us); });
+  y += 90;
+  lost.forEach(([k, v], i) => { txt(`${k}`, 60 + i * 250, y, `700 22px ${F}`, '#5E6A86'); txt(v, 60 + i * 250, y + 44, `800 40px ${N}`, '#14203F'); });
+  y += 100;
+  // 選手
+  const cols = [['選手', 60, 'left'], ['得点', 430, 'right'], ['決定', 550, 'right'], ['効果率', 700, 'right'], ['エース', 820, 'right'], ['ブロック', 940, 'right'], ['ミス', 1030, 'right']];
+  g.fillStyle = '#14203F'; g.fillRect(40, y - 40, W - 80, 56);
+  cols.forEach(([t, x, a]) => txt(t, x, y - 3, `800 24px ${F}`, '#fff', a));
+  y += 20;
+  rowsP.forEach((p, i) => { y += 64; if (i % 2 === 0) { g.fillStyle = '#fff'; g.fillRect(40, y - 44, W - 80, 64); }
+    const nm = (p.number ? '#' + p.number + ' ' : '') + statName(p.name);
+    txt(nm.length > 14 ? nm.slice(0, 13) + '…' : nm, 60, y, `800 28px ${F}`, '#14203F');
+    [[p.pts, 430], [p.kills, 550], [p.spEff == null ? '-' : (p.spEff > 0 ? '+' : '') + p.spEff + '%', 700], [p.aces, 820], [p.blocks, 940], [p.errs + p.spErr + p.svErr, 1030]]
+      .forEach(([v, x]) => txt(v, x, y, `800 30px ${N}`, '#14203F', 'right')); });
+  y += 70;
+  txt('効果率＝（決定−ミス）÷本数　ミス＝スパイク・サーブ・その他', 60, y, `600 20px ${F}`, '#5E6A86');
+  txt('Track every point', W - 60, H - 30, `800 24px ${N}`, '#8590A8', 'right');
+  cv.toBlob(b => { const fn = `${(state.aggregate ? 'summary' : (state.date || 'match'))}_${teamShort()}_${state.aggregate ? state.aggCount + 'matches' : (state.opponent || '')}.png`.replace(/[\\/:*?"<>|\s]+/g, '_');
+    deliverFile(b, fn); }, 'image/png');
+}
+
+// ============ AIに分析させる（2026-12-04 本人「AIに分析させることを進めたい」）：記録を文章にして、AIのアプリに貼る ============
+function openAiExport(){ renderAiText(); document.getElementById('modal-ai').classList.add('active'); }
+function aiName(n, anon){
+  if (!n) return '';
+  if (n === UNKNOWN_PLAYER) return TR('不明');
+  if (guestNames().includes(n)) return TR(GUEST_LABEL);
+  if (!anon) return n;
+  const p = state.players.find(x => x.name === n); return p && p.number ? '#' + p.number : TR('選手') + (state.players.findIndex(x => x.name === n) + 1);
+}
+function aiCourtTxt(r){
+  const c = r.court; if (!c || !c.from || !c.to) return r.zone ? `Z${r.zone}` : '';
+  const ct = COURT_TYPES[effectiveType(r)] || COURT_TYPES[r.type]; const mine = ct && ct.side === 'us';
+  const fz = mine ? zoneFromCourt(c.from.x, c.from.y) : zoneFromCourtThem(c.from.x, c.from.y);
+  const tz = mine ? zoneFromCourtThem(c.to.x, c.to.y) : zoneFromCourt(c.to.x, c.to.y);
+  const pos = z => z === 4 ? 'レフト' : z === 3 ? 'センター' : z === 2 ? 'ライト' : 'バック';
+  const serve = ct && ct.cls === 'serve' || r.type === 'us_ace';
+  return `${serve ? 'サーブ' : pos(fz)}→${mine ? '相手' : '自'}Z${tz}${c.power === 'soft' ? ' 軟打' : c.power === 'hard' ? ' 強打' : ''}${c.blockTouch ? ' ブロック当' : ''}`;
+}
+function buildAiText(anon){
+  const en = settings.lang === 'en', L = x => TR(x), nm = n => aiName(n, anon), hd = reportTitle(), rallies = getAllRallies(), rep = reportOf(rallies);
+  const out = [];
+  out.push(L('# バレーボールの記録（AIに分析してもらう用）'), '');
+  out.push(L('## お願い'));
+  out.push(en ? 'You are an experienced volleyball coach. Analyze the record below for our team (the coach is the reader). Answer in English.\n1. Three strengths and three problems, with numbers as evidence.\n2. Which rotations and which situations (our serve / their serve) lose points, and why.\n3. Patterns in where the opponent scores (attack position → landing zone, serve course).\n4. Concrete practice ideas for next week (drills, priorities).\n5. Anything that looks like a recording gap; say so instead of guessing.'
+    : 'あなたは経験豊富なバレーボールのコーチです。下の記録から、自チームの分析をしてください（読むのは監督です）。日本語で答えてください。\n1. 良かった点と課題を3つずつ（数字を根拠に）\n2. どのローテ・どの場面（自分のサーブ／相手のサーブ）で点を落としているか、その理由\n3. 相手の得点のかたより（打ってきた位置→落ちたゾーン、サーブのコース）\n4. 来週の練習で優先すること（具体的なメニュー）\n5. 記録が足りなくて分からないところは、推測せずにそう書く', '');
+  out.push(L('## 用語'));
+  out.push(en ? '- Zones Z1–Z9: Z1 right back, Z2 right front, Z3 middle front, Z4 left front, Z5 left back, Z6 middle back, Z7–Z9 the middle band (left/middle/right), seen from the team that is receiving.\n- R1–R6: our rotation (R1 = starting P1 player is serving).\n- Side-out % = points won when the opponent serves. Break % = points won on our serve.\n- Efficiency = (kills − errors) ÷ attempts.'
+    : '- ゾーン Z1〜Z9：Z1右後・Z2右前・Z3中央前・Z4左前・Z5左後・Z6中央後・Z7〜Z9は中ほど（左・中央・右）。落とされた側のチームから見た位置\n- R1〜R6：自チームのローテ（R1＝スタメンのP1がサーブ）\n- サイドアウト率＝相手サーブのときに点を取った率／ブレイク率＝自チームのサーブで点を取った率\n- 効果率＝（決定−ミス）÷本数', '');
+  out.push(L('## 試合'));
+  out.push(`- ${L('チーム')}: ${teamName()}`);
+  if (state.aggregate) { out.push(`- ${L('期間')}: ${hd.sub}`, `- ${L('勝ち - 負け')}: ${state.aggWins}-${state.aggLosses}`); state.aggMatches.forEach(m => { const [w, l] = matchWL(m); out.push(`  - ${m.date} vs ${m.opponent || ''}: ${w}-${l}（${(m.sets || []).map(s => `${s.scoreUs}-${s.scoreThem}`).join(', ')}）`); }); }
+  else { out.push(`- ${L('日付')}: ${state.date}`, `- ${L('相手')}: ${state.opponent}`, `- ${L('セット')}: ${hd.big}（${hd.sets.join(', ')}）`); }
+  out.push('');
+  const T = rep.team, c = t => T.c[t] || 0;
+  out.push(L('## チームの数字'));
+  out.push(`- ${L('得点')} ${T.us} / ${L('失点')} ${T.them}`, `- ${L('サイドアウト率')} ${T.so == null ? '-' : T.so + '%'} / ${L('ブレイク率')} ${T.ps == null ? '-' : T.ps + '%'}`);
+  out.push(`- ${L('得点の内訳')}: ${L('スパイク決定')} ${c('us_kill')}, ${L('ブロック決定')} ${c('us_block')}, ${L('サービスエース')} ${c('us_ace')}, ${L('相手ミス')} ${c('them_err')}, ${L('得点（記録漏れ）')} ${c('us_unk')}`);
+  out.push(`- ${L('失点の内訳')}: ${L('被スパイク失点')} ${c('them_kill')}, ${L('被ダイレクト')} ${c('them_direct')}, ${L('被サービスエース')} ${c('them_ace')}, ${L('サーブミス')} ${c('us_serve_err')}, ${L('スパイクミス')} ${c('us_spike_err')}, ${L('ブロックミス')} ${c('us_block_err')}, ${L('その他ミス')} ${c('us_other_err') + c('us_cover_err') + c('us_toss_err') + c('us_return_err')}, ${L('自反則')} ${c('us_violation')}, ${L('失点（記録漏れ）')} ${c('them_unk')}`, '');
+  out.push(L('## 選手ごと'));
+  out.push(`| ${L('選手')} | ${L('得点')} | ${L('スパイク本数')} | ${L('決定')} | ${L('スパイクミス')} | ${L('効果率')} | ${L('サーブ')} | ${L('エース')} | ${L('サーブミス')} | ${L('ブロック')} | ${L('その他ミス')} |`, '|---|---|---|---|---|---|---|---|---|---|---|');
+  rep.players.forEach(p => out.push(`| ${nm(p.name)} | ${p.pts} | ${p.spAtt} | ${p.kills} | ${p.spErr} | ${p.spEff == null ? '-' : p.spEff + '%'} | ${p.svAtt} | ${p.aces} | ${p.svErr} | ${p.blocks} | ${p.errs} |`));
+  out.push('', L('## ローテごと'));
+  out.push(`| ${L('ローテ')} | ${L('得点')} | ${L('失点')} | ${L('サイドアウト率')} | ${L('ブレイク率')} |`, '|---|---|---|---|---|');
+  rep.rots.forEach(r => out.push(`| R${r.r} | ${r.won} | ${r.lost} | ${r.so == null ? '-' : r.so + '%'} | ${r.ps == null ? '-' : r.ps + '%'} |`));
+  // 相手のサーブ：捕った人
+  const rc = {}; oppServes(rallies).forEach(r => { if (r.serve.recv) { const k = nm(r.serve.recv); rc[k] = rc[k] || { n: 0, ace: 0 }; rc[k].n++; if (effectiveType(r) === 'them_ace') rc[k].ace++; } });
+  if (Object.keys(rc).length) { out.push('', L('## 相手のサーブを捕った人'), ...Object.keys(rc).sort((a, b) => rc[b].n - rc[a].n).map(k => `- ${k}: ${rc[k].n}${L('本')}（${L('うち被エース')} ${rc[k].ace}）`)); }
+  // ラリーの流れ（1試合のときだけ・長すぎないように）
+  if (!state.aggregate) {
+    out.push('', L('## ラリーの流れ'), L('（点数 | サーブ側・ローテ | 何が起きたか | 選手 | 位置）'));
+    let lastSet = null;
+    rallies.forEach(r => { if (r.type === 'timeout') { out.push(`- ${L('タイム')}（${r.side === 'us' ? L('自') : L('相手')}）`); return; }
+      if (!POINT_TYPES[r.type]) return;
+      if (r.set !== lastSet) { lastSet = r.set; out.push(`### ${L('第' + (r.set || 1) + 'セット')}`); }
+      const who = [r.player ? nm(r.player) : '', r.court && r.court.react && r.court.react.length ? `${L('触った人')}:${r.court.react.map(nm).join('・')}` : '', r.serve && r.serve.recv ? `${L('捕った人')}:${nm(r.serve.recv)}` : ''].filter(Boolean).join(' ');
+      out.push(`- ${r.scoreUsAfter ?? ''}-${r.scoreThemAfter ?? ''} | ${r.servingSide === 'us' ? L('自サーブ') : L('相手サーブ')} R${r.rotation || '-'} | ${L(r.typeLabel || POINT_TYPES[r.type].label)}${r.detail ? '（' + L(r.detail) + '）' : ''} | ${who} | ${aiCourtTxt(r)}`); });
+  }
+  out.push('', `— Track every point`);
+  return out.join('\n');
+}
+function renderAiText(){ const a = document.getElementById('aiAnon'); document.getElementById('aiText').value = buildAiText(!a || a.checked); }
+function copyAiText(){
+  const t = document.getElementById('aiText'), v = t.value;
+  const done = () => showToast('コピーしました。AIのアプリに貼りつけてください');
+  try { if (window.AndroidApp && window.AndroidApp.copyText) { window.AndroidApp.copyText(v); done(); return; } } catch (e) {}
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(done, () => { t.select(); try { document.execCommand('copy'); done(); } catch (e) {} }); return; }
+  t.select(); try { document.execCommand('copy'); done(); } catch (e) {}
+}
+function shareAiText(){
+  const v = document.getElementById('aiText').value;
+  const fn = `${state.aggregate ? 'summary_' + state.aggCount + 'matches' : (state.date || 'match') + '_' + (state.opponent || '')}_AI.md`.replace(/[\\/:*?"<>|\s]+/g, '_');
+  deliverFile(new Blob([v], { type: 'text/markdown' }), fn);
+}
+
+// ============ セットの終わりを知らせる（2026-12-04 本人「毎回はいやかも」→ じゃまにならない小さい知らせ・1セット1回・設定で消せる） ============
+let setEndShown = '', setEndTimer = null;
+function hideSetEndChip(){ const el = document.getElementById('setEndChip'); if (el) el.classList.remove('show'); if (setEndTimer) { clearTimeout(setEndTimer); setEndTimer = null; } }
+function checkSetEnd(){
+  if (settings.setEndHint === false || state.aggregate) return;
+  const a = state.scoreUs, b = state.scoreThem, hi = Math.max(a, b), lead = Math.abs(a - b);
+  const won = (state.sets || []).filter(x => x.winner === 'us').length, lost = (state.sets || []).length - won;
+  const deciding = state.currentSet >= 5 || (state.currentSet === 3 && won === 1 && lost === 1);
+  const target = (hi >= 25 && lead >= 2) ? 25 : (deciding && hi >= 15 && lead >= 2 ? 15 : 0);
+  if (!target) { hideSetEndChip(); return; }
+  const key = `${state.matchId}-${state.currentSet}-${target}`;
+  const el0 = document.getElementById('setEndChip');
+  if (setEndShown === key) { if (el0.classList.contains('show')) document.getElementById('setEndMsg').textContent = TR(`${a}-${b}　セット終了？`); return; }
+  setEndShown = key;
+  document.getElementById('setEndMsg').textContent = TR(`${a}-${b}　セット終了？`);
+  const el = document.getElementById('setEndChip'); el.classList.add('show');
+  if (setEndTimer) clearTimeout(setEndTimer); setEndTimer = setTimeout(hideSetEndChip, 8000);
+}
+if (typeof finalizePoint === 'function') { const _fp = finalizePoint; finalizePoint = function(){ const r = _fp.apply(this, arguments); try { buzz('point'); checkSetEnd(); } catch (e) {} return r; }; }
+
 // ============ チームの切り替え（ホーム） ============
 function renderTeamSwitch(){
   const el = document.getElementById('teamSwitch'); if (!el) return;
@@ -6752,7 +7039,10 @@ function settingsHtml(inGuide){
       <button class="${!en ? 'on' : ''}" onclick="setSetting('lang','ja')">日本語</button><button class="${en ? 'on' : ''}" onclick="setSetting('lang','en')">English</button></div></div>
     <div class="set-sec"><span class="lab">色（自チーム×相手）</span><div class="set-themes">${THEMES.map(t =>
       `<button class="set-theme ${curTeam().theme === t.id ? 'on' : ''}" onclick="setSetting('theme','${t.id}')"><span class="sw"><span style="background:${t.us};color:#fff;">得点</span><span style="background:${t.them};color:#14203F;">失点</span></span><span class="nm">${en ? t.en : t.ja}</span></button>`).join('')}</div>
-      <small>得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります</small></div>`;
+      <small>得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります</small></div>${inGuide ? '' : `
+    <div class="set-sec"><span class="lab">記録中</span>
+      <label class="chk-row"><input type="checkbox" ${settings.vibrate !== false ? 'checked' : ''} onchange="settings.vibrate=this.checked;saveSettings();buzz('point')"><span><b>押したら震える</b>（点が入ると長めに。iPhone・iPadは震えません）</span></label>
+      <label class="chk-row"><input type="checkbox" ${settings.setEndHint !== false ? 'checked' : ''} onchange="settings.setEndHint=this.checked;saveSettings()"><span><b>セットの終わりを知らせる</b>（25点・最終セット15点で2点差がついたら、上に小さく「セット終了？」。8秒で消えます）</span></label></div>`}`;
 }
 OUTSIDE_CLOSE['modal-settings'] = () => closeSettings();
 
@@ -6765,7 +7055,7 @@ const GUIDE = [
   { t: '横にして記録', img: 'record', li: ['点を取ったら左のボタン', '点を取られたら右のボタン', '選手は、ボタンの前でも後でも押せます', '直近の3本。押すとその記録を直せます', 'ひとつ戻す'], note: '点が決まると、次のサーブのコート図が開きます（いらなければ「飛ばす」）。' },
   { t: 'コート図', img: 'court', li: ['打った所 → 落ちた所 の順にタップ', '球質を選ぶ', '触った人を選ぶ（選ばなくてもOK。3秒で自動で確定）'] },
   { t: '間違えたら', img: 'fix', li: ['直したいところだけ押します（ほかはそのまま）'], note: 'コート図の記録は、入れた内容を選んだ状態で開きます。違うところだけ押し直して「確定」。' },
-  { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の3つの図：①相手のスパイク ②相手のサーブ ③いまのローテ。押すと大きく', 'TO図：全部の図を大きく'] },
+  { t: 'タイムアウトで見る', img: 'to', li: ['真ん中の図：①スパイク ②サーブ ③いまのローテ。上の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく', 'TO図：全部の図を大きく'] },
   { t: '大きいTO図', img: 'toview', li: ['決められた位置／決めた位置／相手のサーブ', '黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数', '右の表：スパイクの効果率・サーブを捕った人'], note: 'セット・ローテ（R1〜R6）・球質で絞れます。' },
   { t: '準備OK', p: '試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。' }
 ];
@@ -6807,6 +7097,7 @@ const I18N_EN = {
 "6人 記入済み。": "6 players entered.",
 "9ゾーン": "9 zones",
 "9面から選ぶ（従来どおり）。被スパイク・被エースはどの段階でもコート図（触った人も選べる）": "Pick from 9 zones (as before). Opp. kills/aces use the court diagram at any stage (can also pick who touched)",
+"AIに分析させる": "Analyze with AI",
 "P1(右後/サーブ": "P1 (right back/serve",
 "P1＝サーブ（右後）・P2＝右前・P3＝中央前・P4＝左前・P5＝左後・P6＝中央後。サーブは P1→P6→P5": "P1=serve (right back), P2=right front, P3=middle front, P4=left front, P5=left back, P6=middle back. Serve order P1→P6→P5",
 "P2(右前": "P2 (right front",
@@ -6821,6 +7112,7 @@ const I18N_EN = {
 "R5: P1の選手がP3(中央前": "R5: P1 player is at P3 (middle front",
 "R6: P1の選手がP2(右前": "R6: P1 player is at P2 (right front",
 "TO図": "TO chart",
+"TO図（": "TO chart (",
 "TO図（①②＝": "TO chart (①②=",
 "TO図：全部の図を大きく": "TO chart: all charts, full size",
 "renderSetup エラー": "renderSetup error",
@@ -6840,11 +7132,14 @@ const I18N_EN = {
 "①は相手コート側（ネットの向こう）をタップしてください": "Tap the opponent's side (beyond the net) for ①",
 "①は自コート側（打った位置）をタップしてください": "Tap our side (where it was hit from) for ①",
 "①スパイク": "① Attack",
+"①スパイク決定": "① Kills",
+"①決めたスパイク　②自分のサーブのコース（◯＝エース）　③このセットのいまのローテの①＋②": "① our kills  ② our serve courses (◯ = ace)  ③ ①+② in the current rotation this set",
 "①相手に決められたスパイク　②相手のサーブ（灰の線・◯＝被エース）　③このセットのいまのローテの①＋②": "① Spikes killed by opp.  ② Opp. serves (gray line, ◯=Opp. ace)  ③ ①+② for the current rotation this set",
 "② 落ちた所をタップ（コート外もOK）": "② Tap where it landed (out of court OK)",
 "②は相手コート側（決まった位置）をタップしてください": "Tap the opponent's side (where it scored) for ②",
 "②は自コート側をタップしてください（コート外もOK）": "Tap our side for ② (out of court OK)",
 "②サーブ": "② Serve",
+"②自分のサーブ": "② Our serve",
 "③ 「誰が」を選ぶと確定": "③ Pick \"who\" to confirm",
 "③ 下で確定（落下点はタップで置き直せる）": "③ Confirm below (tap to re-place the landing point)",
 "③ 捕った選手を押すと閉じる（分からなければ「選ばない」）": "③ Tap the passer to close (\"None\" if unsure)",
@@ -6861,6 +7156,7 @@ const I18N_EN = {
 "◎の数": "◎ count",
 "　サーバー": "　Server",
 "　サーブ": "　Serve",
+"　セット終了？": " End of set?",
 "　第": "　Set",
 "、ベンチの選手を選ぶと": ", pick a bench player to",
 "「この顔ぶれを保存」で、次の試合から読み込めます": "\"Save this lineup\" lets you load it in the next match",
@@ -6873,15 +7169,21 @@ const I18N_EN = {
 "」は既に存在します。上書きしますか?": "\" already exists. Overwrite?",
 "」を保存しました": "\" saved",
 "」を削除しますか?": "\" - delete it?",
+"」を消しますか？（選手の名簿・保存したスタメンも消えます）": "\"? (Its roster and saved lineups are deleted too)",
 "あとで": "Later",
+"あなたは経験豊富なバレーボールのコーチです。下の記録から、自チームの分析をしてください（読むのは監督です）。日本語で答えてください。 1. 良かった点と課題を3つずつ（数字を根拠に） 2. どのローテ・どの場面（自分のサーブ／相手のサーブ）で点を落としているか、その理由 3. 相手の得点のかたより（打ってきた位置→落ちたゾーン、サーブのコース） 4. 来週の練習で優先すること（具体的なメニュー） 5. 記録が足りなくて分からないところは、推測せずにそう書く": "You are an experienced volleyball coach.",
 "いつものセッター": "Usual setter",
 "いま": "Now",
 "いまのサーブ": "Current serve",
+"いま保存": "Save now",
 "うち被エース": "of which Opp. ace",
 "えんじ×水色": "Maroon × light blue",
+"お願い": "Request",
 "このセット": "This set",
 "このセットの集計": "This set's stats",
 "このセットを編集": "Edit this set",
+"このチームには試合が": "This team has ",
+"このチームを消す": "Delete this team",
 "このラリー": "This rally",
 "このラリーのセッター": "Setter this rally",
 "この交代を確定しますか?": "Confirm this sub?",
@@ -6894,6 +7196,7 @@ const I18N_EN = {
 "この選手で": "With this player",
 "この顔ぶれを保存": "Save this lineup",
 "さらに被スパイク・被エースで「誰も動けず」、被ダイレクトで「反応した人」も記録": "Also record \"nobody could move\" on Opp. kill/ace, and \"who reacted\" on Opp. direct",
+"そのほか（CSV・JSON）": "More (CSV, JSON)",
 "そのまま": "As is",
 "そのセッターのトスから打たれた本数。効率＝(決定−ミス": "Attacks hit off that setter's sets. Efficiency = (kills − errors",
 "そのラリーを取った": "Won that rally",
@@ -6935,6 +7238,7 @@ const I18N_EN = {
 "は既に": " is already",
 "は現在スタメン(P": " is currently a starter (P",
 "ひとつ戻す": "Undo one entry",
+"ふつうは変えなくて大丈夫です（試合中のライブ記録向け。前の試合と同じ設定で始まります）。": "Usually no need to change (set up for live recording; starts with the same settings as your last match).",
 "まだなし": "None yet",
 "まだサーブのコースの記録がありません（記録画面で点が決まると、次のサーブ用のコート図が開きます）": "No serve location records yet (when a point is scored on the record screen, the court diagram for the next serve opens)",
 "まだラリーが記録されていません": "No rallies recorded yet",
@@ -6963,6 +7267,8 @@ const I18N_EN = {
 "キル": "Kill",
 "キル + ミス + 「スパイク試行」ボタン記録数": "Kills + errors + \"Attack att.\" button count",
 "キル − ミス": "Kills − errors",
+"コピー": "Copy",
+"コピーしました。AIのアプリに貼りつけてください": "Copied. Paste it into your AI app.",
 "コート上の選手": "Court players",
 "コート図": "Court diagram",
 "コート図で 打点→落下点 をタップ（失点は強打／軟打も）。自チームの決定球も「どこから打ってどこに決まったか」。ゾーンは自動で決まる": "Tap hit point → landing point on the court diagram (for points lost, also hard hit/tip). Our kills too: from where, where it scored. Zone is set automatically",
@@ -6971,6 +7277,7 @@ const I18N_EN = {
 "コート図は最後のタップで自動確定します": "Court diagram auto-confirms on the last tap",
 "コート図は確定ボタンで確定します": "Court diagram confirms with the OK button",
 "コート左右": "Court sides",
+"サイドアウト率": "Side-out %",
 "サイドアウト率(SO%": "Side-out rate (SO%",
 "サーバー": "Server",
 "サーバー自動": "Server auto",
@@ -6989,6 +7296,7 @@ const I18N_EN = {
 "サーブコース ON/OFF": "Serve location ON/OFF",
 "サーブコースを入れたサーブだけ（入れる前の被エースも含む）": "Only serves with location entered (incl. Opp. aces before entry)",
 "サーブミス": "Serve err.",
+"サーブ側・ローテ": "serving side, rotation",
 "サーブ効果率": "Serve efficiency",
 "サーブ権": "Serve",
 "サーブ権がずれていたとき": "If serve is off",
@@ -7013,6 +7321,7 @@ const I18N_EN = {
 "スパイクの記録に自動で入ります。ツーアタックや別の人が上げたときは、記録画面の「別の人」で変えます。": "Filled into attack records automatically. For a 2-hit attack or when someone else sets, change via \"Other player\" on the record screen.",
 "スパイクミス": "Attack err.",
 "スパイク効果率": "Attack efficiency",
+"スパイク本数": "Attacks",
 "スパイク決定": "Kill",
 "スパイク決定（強打）": "Kill (hard hit)",
 "スパイク試行": "Attack att.",
@@ -7030,6 +7339,7 @@ const I18N_EN = {
 "セットが見つかりません。": "Set not found.",
 "セットごと": "By set",
 "セットのサーブ順を試合中に記入し直しますか?": "Re-enter this set's serve order during the match?",
+"セットの終わりを知らせる": "Remind me at the end of a set",
 "セットを始めます。  サーブ権はどちらですか?  OK": "Starting set.  Who has serve?  OK",
 "セットを終了しますか?": "End this set?",
 "セットアップ画面の描画でエラーが発生しました": "Error while drawing the setup screen",
@@ -7041,6 +7351,7 @@ const I18N_EN = {
 "センター": "Middle",
 "センターライン": "Center line",
 "ゾーン": "Zone",
+"ゾーン Z1〜Z9：Z1右後・Z2右前・Z3中央前・Z4左前・Z5左後・Z6中央後・Z7〜Z9は中ほど（左・中央・右）。落とされた側のチームから見た位置 - R1〜R6：自チームのローテ（R1＝スタメンのP1がサーブ） - サイドアウト率＝相手サーブのときに点を取った率／ブレイク率＝自チームのサーブで点を取った率 - 効果率＝（決定−ミス）": "Zones Z1–Z9",
 "ゾーン（9面から選ぶ）": "Zone (pick from 9)",
 "タイム": "Timeout",
 "タイムの残り（相手）": "Timeouts left (Opp.)",
@@ -7058,8 +7369,11 @@ const I18N_EN = {
 "チャンスボール処理（旧）": "Free ball handling (old)",
 "チャンスボール（": "Free ball (",
 "チーム": "Team",
+"チーム「": "Delete team \"",
+"チームの数字": "Team numbers",
 "チームスタッツ": "Team stats",
 "チーム名（ホームの大きい文字）": "Team name (large text on Home)",
+"チーム（試合・名簿・色はチームごと）": "Teams (matches, roster and colors are per team)",
 "ディグ": "Dig",
 "ディグ↑": "Dig↑",
 "ディグ↑ 上げた": "Dig↑ Set up",
@@ -7075,11 +7389,16 @@ const I18N_EN = {
 "ハンドリング": "Handling",
 "バック": "Back",
 "バックアップから戻す": "Restore from backup",
+"バックアップしていない試合が": "Matches not backed up:",
 "バックアップを保存": "Save backup",
+"バレーボールの記録（AIに分析してもらう用）": "Volleyball record (for AI analysis)",
+"ファイルで送る": "Send as file",
 "フェイントなど": "Tip etc.",
 "フェイント・プッシュ・ロール": "Tip/Push/Roll",
 "フェイント・ロール": "Tip/Roll",
 "フットフォルト": "Foot fault",
+"ブレイク": "Break",
+"ブレイク率": "Break %",
 "ブレイク率(PS%": "Break rate (PS%",
 "ブロック": "Block",
 "ブロックされた": "Blocked",
@@ -7106,8 +7425,10 @@ const I18N_EN = {
 "メニューから": "From menu",
 "メンバー": "Members",
 "ライト": "Right",
+"ライブ用": "Live",
 "ライブ用（マネージャー）": "Live (manager)",
 "ライブ用＝点（打点→落下点）・自動確定・詳細なし。映像分析用＝点＋反応・確定ボタン・詳細あり。押したあと下で1つずつ変えられます。": "Live = dots (hit point→landing), auto-confirm, no details. Video analysis = dots + reaction, OK button, details. You can change each item below after pressing.",
+"ラリーの流れ": "Rally by rally",
 "ラリーログ.csv": "rally_log.csv",
 "ラリーログCSV": "Rally log CSV",
 "ラリー数": "Rallies",
@@ -7136,6 +7457,7 @@ const I18N_EN = {
 "・": "・",
 "・③＝このセットのR": "・③ = R of this set",
 "・うち被エ": "・incl. Opp. ace",
+"・エース": " · aces ",
 "・サ": "・Serve",
 "・ネット": "・Net",
 "・二重丸＝被エース": "・Double circle = Opp. ace",
@@ -7155,6 +7477,7 @@ const I18N_EN = {
 "上げた率＝上げた": "Set-up rate = set up",
 "上げた＝「ディグ↑」の記録数。反応して失点＝失点した球に反応した回数（複数人なら全員に数える）。": "Set up = number of \"Dig↑\" records. Reacted & lost = times reacted to a lost ball (counted for every player if several).",
 "不明": "Unknown",
+"両方": "Both",
 "中": "Mid",
 "主な数字": "Key numbers",
 "二度押しは無視しました": "Double press ignored",
@@ -7167,12 +7490,16 @@ const I18N_EN = {
 "他の選手のトス": "Other players' sets",
 "以下の変更を適用します": "The following changes will be applied",
 "件": " items",
+"件あります。先にホームで試合を削除してください。": " matches. Delete them on Home first.",
 "件のプリセット": " presets",
 "件の試合データと": " matches and",
 "件追加": " added",
 "件追加 プリセット": " added presets",
 "件（ゾーンだけの記録は「9ゾーン」で見る）": "(zone-only records appear in \"9 zones\")",
 "位置を入れ替え": "Swap positions",
+"位置）": "location)",
+"何が起きたか": "what happened",
+"何試合分かをまとめて集計": "Combine several matches",
 "使い方": "Guide",
 "使い方を見る": "Open the guide",
 "例: ○○高校": "e.g. ○○ High School",
@@ -7220,6 +7547,7 @@ const I18N_EN = {
 "効果率＝（決定−ミス）": "Efficiency = (kills − err.)",
 "効率": "Eff.",
 "勝": "W",
+"勝ち - 負け": "Won - Lost",
 "反応した人": "Player who reacted",
 "反応した人を選ぶ（複数可）": "Select who reacted (multiple OK)",
 "反応した人を選ぶ（複数可）か「誰も動けず」を押す": "Select who reacted (multiple OK) or press \"Nobody could move\"",
@@ -7240,11 +7568,15 @@ const I18N_EN = {
 "名上書き": " overwritten",
 "名前": "Name",
 "回数": "Count",
+"図を押すと大きく": "Tap a chart to enlarge",
 "場所": "Place",
+"変える": "Change",
+"外す": "Clear",
 "大きいTO図": "Full TO chart",
 "失点": "Point lost",
 "失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も": "How to keep lost balls and our Kills/Aces. Also during the match",
 "失点した球の球質: 強打": "Ball type of lost ball: Hard hit",
+"失点の内訳": "Points lost by type",
 "失点の記録": "Lost point log",
 "失点（不明）": "Point lost (unknown)",
 "失点（記録漏れ）": "Point lost (missed entry)",
@@ -7270,6 +7602,7 @@ const I18N_EN = {
 "当たった": "Touched",
 "得点": "Point",
 "得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります": "Point button / our team's bar takes the left color; point-lost button / opponent takes the right color",
+"得点の内訳": "Points won by type",
 "得点（不明）": "Point (unknown)",
 "得点（記録漏れ）": "Point (missed entry)",
 "戦": "Match",
@@ -7287,6 +7620,7 @@ const I18N_EN = {
 "打つ位置は前回と同じ（違えば押し直す）→ 落ちた所をタップ": "Same hit position as last time (re-press if different) → tap landing",
 "打点": "Hit pt",
 "打点：": "Hit pt: ",
+"押したら震える": "Vibrate on tap",
 "押すと大きく": "Press to enlarge",
 "押すと直せる": "Press to fix",
 "押すのは「チャンスボールを攻めずにチャンスで返した」ときだけ。攻めた分は攻撃の記録（決定・拾われた・ミス）で分かる。": "Press only when you returned a free ball without attacking. Attacks show up in attack records (Kill, dug, err.).",
@@ -7308,12 +7642,16 @@ const I18N_EN = {
 "最初のサーブを選択してください": "Select the first serve",
 "最大連続 自": "Max streak: our",
 "最後のタップで自動確定": "Auto-confirm on last tap",
+"最近10試合": "Last 10",
+"最近5試合": "Last 5",
+"期間": "Period",
 "未入力": "Not entered",
 "未設定": "Not set",
 "本": " att.",
 "本 ／ 反応の記録がある失点": " att. / Points lost with a reaction recorded",
 "本は数字だけ": "Att. = numbers only",
 "本数": "Att.",
+"本数　ミス＝スパイク・サーブ・その他": "attempts  Errors = attack, serve and other",
 "本数。": "Att.",
 "本数＝決定＋つながれた（＋球質を付けたミス）。球質を付けなかった本数は含まない。": "Att. = kills + continued (+ errors with ball type). Errors without ball type are not counted.",
 "本）": " att.)",
@@ -7325,8 +7663,11 @@ const I18N_EN = {
 "次のプレー": "Next play",
 "次へ": "Next",
 "残り1枠・候補1人なら自動で埋めます。": "If 1 slot and 1 candidate remain, it fills automatically.",
+"決めた": "Won",
 "決めた位置": "Where we scored",
 "決めた位置・決められた位置・スパイク効果率": "Where we scored / Where they scored / Attack efficiency",
+"決めた位置（①②＝": "Where we scored (①② = ",
+"決められた": "Lost",
 "決められた位置": "Where they scored",
 "決められた位置／決めた位置／相手のサーブ": "Where they scored / Where we scored / Opp. serves",
 "決定": "Kills",
@@ -7363,6 +7704,8 @@ const I18N_EN = {
 "球質（必ず1つ）": "Ball type (choose one)",
 "球質＋ゾーン": "Ball type + zone",
 "球質＋点＋触った人": "Ball type + point + touched by",
+"用語": "Terms",
+"画像で送る": "Share as image",
 "略称（記録画面の左上・6文字まで）": "Short name (top left of record screen, max 6 chars)",
 "番号": "No.",
 "登録選手がいません。": "No registered players.",
@@ -7389,6 +7732,7 @@ const I18N_EN = {
 "相手がどこから打ったか（返球を直接）": "Where opp. hit from (direct return)",
 "相手のサーブ": "Opp. serve",
 "相手のサーブだった": "Was opp. serve",
+"相手のサーブを捕った人": "Who received the opponent's serve",
 "相手サーブ": "Opp. serve",
 "相手サーブの1本目。◎＝そのままトスに入れた／×＝ミス。": "First contact on opp. serve. ◎ = went straight to set / × = error.",
 "相手サーブを取って自得点した率 / PS%": "Rate we scored after receiving opp. serve / PS%",
@@ -7397,6 +7741,7 @@ const I18N_EN = {
 "相手ミス": "Opp. error",
 "相手ミス(獲得": "Opp. error (earned",
 "真ん中の3つの図：①相手のスパイク ②相手のサーブ ③いまのローテ。押すと大きく": "The 3 charts in the middle: ① opp. attacks ② opp. serves ③ current rotation. Tap to enlarge",
+"真ん中の図：①スパイク ②サーブ ③いまのローテ。上の「決められた／決めた」で切りかえ（タブレットは2枚）。押すと大きく": "Center charts: ① attacks ② serves ③ current rotation. Switch with \"Lost / Won\" at the top (two charts on tablets). Tap to enlarge",
 "確定": "OK",
 "確定します": "Confirm",
 "秒で「誰も選ばず」で確定）": " sec confirms as \"nobody\")",
@@ -7432,6 +7777,8 @@ const I18N_EN = {
 "自チームのローテ位置": "Our rotation",
 "自チームの次のサーバー": "Our next server",
 "自チーム得点": "Our points",
+"自分で調整": "Custom",
+"自動でバックアップしています": "Backing up automatically",
 "自動確定 ON/OFF": "Auto-confirm ON/OFF",
 "自反則": "Our fault",
 "自／相手": "Our / Opp.",
@@ -7458,8 +7805,10 @@ const I18N_EN = {
 "記録のしかた": "How to record",
 "記録の深さ": "Record depth",
 "記録はこの端末の中だけにあります。ときどき「バックアップを保存」を": "Records live only on this device. Use \"Save backup\" now and then",
+"記録はこの端末の中だけにあります。アプリを消す・機種を替えると消えるので、ときどき「バックアップを保存」をしてください。": "Records live only on this device. Uninstalling or changing phones erases them, so tap \"Save backup\" from time to time.",
 "記録は横向きで行います": "Recording works in landscape only",
 "記録を一時停止してホームに戻りますか？ （ここまでの記録は保存されています）": "Pause recording and return to Home? (Records so far are saved)",
+"記録を文章にまとめました。下の「コピー」を押して、ChatGPT・Gemini・Claude などのAIに貼りつけると、分析とアドバイスが返ってきます。": "The record is turned into text. Tap \"Copy\" and paste it into an AI such as ChatGPT, Gemini or Claude to get analysis and advice.",
 "記録を直す": "Fix records",
 "記録を直す　": "Fix records ",
 "記録中": "Recording",
@@ -7475,6 +7824,9 @@ const I18N_EN = {
 "試合のあとは ⋯ →「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "After the match, open ⋯ → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
 "試合の状況": "Match status",
 "試合の途中です。更新するとホームに戻ります（ここまでの記録は保存されています）。更新しますか？": "Match in progress. Updating returns to Home (records so far are saved). Update?",
+"試合の通算": "-match total",
+"試合の通算（": "-match total (",
+"試合を1つ以上選んでください": "Pick at least one match",
 "試合を中断しました。ホーム画面の保存済み試合一覧から「続きから」ボタンで再開できます。": "Match paused. Resume with the \"Resume\" button in the saved matches list on Home.",
 "試合を閉じる（集計へ。いつでも続きから再開できます）": "Close match (to Stats. You can resume anytime)",
 "試合中の1点ずつを、タップで記録するアプリです。まずチーム名・言語・色を決めましょう（あとから「設定」で変えられます）。": "Record every point of a match with a tap. First, set your team name, language and colors (you can change them later in \"Settings\").",
@@ -7514,6 +7866,8 @@ const I18N_EN = {
 "返球を打たれた": "Return hit back",
 "返球を直接打たれた": "Return hit straight back",
 "返球ミス": "Return err.",
+"送る・書き出す": "Share / export",
+"送る・残す": "Share / keep",
 "連続": "Streak",
 "進める(時計回り": "Advance (clockwise",
 "進行中": "In progress",
@@ -7524,6 +7878,7 @@ const I18N_EN = {
 "選手ごと": "By player",
 "選手なし": "No player",
 "選手のみ・点なし": "Player only, no point",
+"選手の名前を背番号にする": "Replace player names with jersey numbers",
 "選手は、ボタンの前でも後でも押せます": "Tap the player before or after the button",
 "選手を登録": "Add players",
 "選手を選んでください": "Select a player",
@@ -7535,6 +7890,7 @@ const I18N_EN = {
 "集計": "Stats",
 "集計.csv": "stats.csv",
 "集計CSV": "Stats CSV",
+"集計を見る": "Show stats",
 "集計・セット終了・リベロ・調整・一時停止": "Stats / End set / Libero / Adjust / Pause",
 "青": "Blue",
 "青緑×ピンク": "Teal × Pink",
@@ -7544,7 +7900,9 @@ const I18N_EN = {
 "黒×金": "Black × Gold",
 "黒い点＝": "Black dot = ",
 "黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数": "Black dot = hit point · circle = landing · number = count per zone",
+"（25点・最終セット15点で2点差がついたら、上に小さく「セット終了？」。8秒で消えます）": " (At 25 — 15 in a deciding set — with a 2-point lead, a small \"End of set?\" appears at the top for 8 seconds)",
 "（6人そろいました。以降は自動）": "(All 6 set. Automatic from now on)",
+"（AIに名前を送らない）": " (names are not sent to the AI)",
 "（このラリーのみ）": "(this rally only)",
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
 "（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）": "(Error/fault type, first-contact rating ◎○△×, free balls returned, who set. For recording while pausing video)",
@@ -7552,8 +7910,11 @@ const I18N_EN = {
 "（不明）": "(unknown)",
 "（今回のみ）": "(this time only)",
 "（位置を移動）": "(move position)",
+"（最後：": " (last: ",
 "（未入力）": "(not entered)",
+"（点が入ると長めに。iPhone・iPadは震えません）": " (longer when a point is scored; iPhone/iPad do not vibrate)",
 "（点が決まると次のサーブ用のコート図が開く。打つ位置→落ちた所→相手サーブなら捕った選手。「飛ばす」で閉じる）": "(When a point is decided, the court diagram for the next serve opens. Hit from → landed → passer if opp. serve. \"Skip\" closes it)",
+"（点数": "(score",
 "（点数を数え直しました）": "(Score recounted)",
 "（現在": "(current",
 "（球質は先でも後でも。必ず選ぶ）": "(Ball type before or after. Must choose one)",
@@ -7564,9 +7925,11 @@ const I18N_EN = {
 "（設定しない）": "(don't set)",
 "（誰も）": "(nobody)",
 "（軟打・ブロック当たりなら先に押す）": "(if tip or blocked, tap first)",
+"（途中）": " (in progress)",
 "（選ばず）": "(none chosen)",
 "（選ばなくてもOK": "(OK to skip",
 "（間違えたら ↶ 戻す）": "(If wrong, ↶ Undo)",
+"＋ チームを追加": "+ Add team",
 "＋ 選手を追加": "+ Add player",
 "／ ブロックに当たって落ちた": "/ Landed off block",
 "／ 灰＝サーブ": "/ Gray = serve",
