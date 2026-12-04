@@ -902,8 +902,9 @@ input[type="number"] {
 .backup-note.ok { background: transparent; border-color: var(--line); color: var(--sub); font-weight: 500; }
 .team-switch { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
 .team-switch:empty { display: none; }
-.team-switch button { font: 800 14px var(--f-ui); padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--edge); background: var(--paper); color: var(--black); cursor: pointer; }
-.team-switch button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.team-switch { position: relative; z-index: 2; }
+.team-switch button { font: 800 14px var(--f-ui); padding: 8px 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; cursor: pointer; }
+.team-switch button.on { background: #fff; border-color: #fff; color: var(--blue); }
 .set-teams { display: flex; gap: 6px; flex-wrap: wrap; }
 .set-teams button { font: 800 14px var(--f-ui); padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--black); cursor: pointer; }
 .set-teams button.on { border-color: var(--black); background: var(--black); color: #fff; }
