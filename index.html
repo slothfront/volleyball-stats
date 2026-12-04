@@ -896,6 +896,19 @@ input[type="number"] {
 .sm-empty { font-size: 14px; color: var(--sub); background: var(--paper); border-radius: var(--r); padding: 16px; }
 .home-new { margin: 0 0 28px; min-height: 60px; }
 .home-backup { margin-top: 26px; }
+.home-multi { width: 100%; margin-top: 10px; }
+.backup-note { display: flex; align-items: center; gap: 10px; background: var(--them-tint); border: 1.5px solid var(--yellow); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--black); }
+.backup-note .btn { margin-left: auto; flex: 0 0 auto; }
+.backup-note.ok { background: transparent; border-color: var(--line); color: var(--sub); font-weight: 500; }
+.team-switch { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.team-switch:empty { display: none; }
+.team-switch button { font: 800 14px var(--f-ui); padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--edge); background: var(--paper); color: var(--black); cursor: pointer; }
+.team-switch button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.set-teams { display: flex; gap: 6px; flex-wrap: wrap; }
+.set-teams button { font: 800 14px var(--f-ui); padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--black); cursor: pointer; }
+.set-teams button.on { border-color: var(--black); background: var(--black); color: #fff; }
+.set-teams button.add { border-style: dashed; color: var(--sub); }
+.set-del { margin-top: 8px; background: none; border: none; color: var(--sub); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0; }
 .home-backup-btns { display: flex; gap: 8px; }
 .home-backup-btns .btn { flex: 1; background: transparent; }
 .home-backup p { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; line-height: 1.6; }
@@ -1011,6 +1024,14 @@ input[type="number"] {
 .rating-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .rating-grid .rate-btn{font-size:26px;padding:16px 6px;width:100%;}
 
+/* 記録のしかた（たたむ） */
+details.rec-fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+details.rec-fold > summary::-webkit-details-marker { display: none; }
+details.rec-fold > summary h2 { margin: 0; }
+details.rec-fold #recModeNow { font-weight: 700; color: var(--blue); }
+details.rec-fold .rf-open { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--sub); border: 1.5px solid var(--edge); border-radius: 8px; padding: 4px 10px; }
+details.rec-fold[open] .rf-open { visibility: hidden; }
+details.rec-fold[open] > summary { margin-bottom: 10px; }
 /* ================= 横持ちレイアウト ================= */
 /* 縦持ちでは記録しない（2026-12-03 本人「縦持ちでは記録つけない！」）：スマホ・タブレットを縦にしたら「横にしてください」だけを出す */
 #rotateHint{display:none;}
@@ -1632,16 +1653,19 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     </svg>
     <span class="kc-ball kc-ball-o" aria-hidden="true"></span>
   </header>
+  <div id="teamSwitch" class="team-switch"></div>
   <button class="btn success large home-new" onclick="goSetup()">新しい試合をはじめる</button>
   <h2>保存した試合</h2>
   <div id="savedMatches"></div>
+  <button id="multiStatsBtn" class="btn outline home-multi" onclick="openMultiStats()" style="display:none">何試合分かをまとめて集計</button>
   <div class="home-backup">
+    <div id="backupNote"></div>
     <div class="home-backup-btns">
       <button class="btn small outline" onclick="exportBackup()">バックアップを保存</button>
       <button class="btn small outline" onclick="document.getElementById('importFile').click()">バックアップから戻す</button>
     </div>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-    <p>端末のデータが消えると記録も消えます。試合が終わったら書き出しておくと安全です。</p>
+    <p id="backupHelp">記録はこの端末の中だけにあります。アプリを消す・機種を替えると消えるので、ときどき「バックアップを保存」をしてください。</p>
   </div>
 </div>
 
@@ -1666,6 +1690,14 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <div class="row setup-two">
       <button class="btn outline" id="firstServeUs" onclick="setFirstServe('us')">自チームから</button>
       <button class="btn outline" id="firstServeThem" onclick="setFirstServe('them')">相手から</button>
+    </div>
+    <div id="courtSideWrap" style="margin-top:12px; display:none;">
+      <label>ベンチから見て自コートは</label>
+      <div class="row setup-two">
+        <button class="btn outline" id="courtSideLeft" onclick="setCourtSide('left')">左</button>
+        <button class="btn outline" id="courtSideRight" onclick="setCourtSide('right')">右</button>
+      </div>
+      <p class="setup-note">横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。</p>
     </div>
   </div>
 
@@ -1695,8 +1727,9 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     </label>
   </div>
 
-  <div class="card">
-    <h2>記録のしかた</h2>
+  <details class="card rec-fold" id="recFold">
+    <summary><h2>記録のしかた</h2><span id="recModeNow"></span><span class="rf-open">変える</span></summary>
+    <p class="setup-note">ふつうは変えなくて大丈夫です（試合中のライブ記録向け。前の試合と同じ設定で始まります）。</p>
     <div class="row setup-two">
       <button class="btn outline" onclick="applyModePreset('live')">ライブ用（マネージャー）</button>
       <button class="btn outline" onclick="applyModePreset('video')">映像分析用</button>
@@ -1707,25 +1740,17 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <p class="setup-note">失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も ⋯ の「調整」から変えられます。</p>
     <div class="level-grid" id="courtLevelBtns"></div>
     <label class="chk-row" id="autoConfirmWrap" style="display:none;">
-      <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked">
+      <input type="checkbox" id="autoConfirm" onchange="state.autoConfirm=this.checked;renderCourtLevelBtns()">
       <span><b>最後のタップで自動確定</b>（確定ボタンを押さない。間違えたら ↶ 戻す。点＋反応の失点は反応を選んでから確定）</span>
     </label>
     <label class="chk-row">
       <input type="checkbox" id="serveCourse" checked onchange="state.serveCourse=this.checked">
       <span><b>サーブのコースを記録</b>（点が決まると次のサーブ用のコート図が開く。打つ位置→落ちた所→相手サーブなら捕った選手。「飛ばす」で閉じる）</span>
     </label>
-    <div id="courtSideWrap" style="margin-top:12px; display:none;">
-      <label>ベンチから見て自コートは</label>
-      <div class="row setup-two">
-        <button class="btn outline" id="courtSideLeft" onclick="setCourtSide('left')">左</button>
-        <button class="btn outline" id="courtSideRight" onclick="setCourtSide('right')">右</button>
-      </div>
-      <p class="setup-note">横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。</p>
-    </div>
 
     <h4 class="setup-h">詳細</h4>
     <label class="chk-row">
-      <input type="checkbox" id="detailMode" onchange="renderDefaultSetterSelect()">
+      <input type="checkbox" id="detailMode" onchange="state.detailMode=this.checked;renderDefaultSetterSelect();renderCourtLevelBtns()">
       <span><b>詳細を記録する</b>（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）</span>
     </label>
     <div id="defaultSetterWrap" style="margin-top:12px; display:none;">
@@ -1733,7 +1758,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <select id="defaultSetterSelect" onchange="setDefaultSetter(this.value)"></select>
       <p class="setup-note">スパイクの記録に自動で入ります。ツーアタックや別の人が上げたときは、記録画面の「別の人」で変えます。</p>
     </div>
-  </div>
+  </details>
 
   <div class="row setup-go">
     <button class="btn secondary large" onclick="goHome()">戻る</button>
@@ -2655,11 +2680,11 @@ function confirmSub(targetPlayerIdx, type, otherPos) {
 const PRESET_KEY = 'vb_lineup_presets';
 
 function getPresets() {
-  return JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+  return JSON.parse(localStorage.getItem(presetKey()) || '[]');
 }
 
 function savePresets(presets) {
-  localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
+  localStorage.setItem(presetKey(), JSON.stringify(presets));
 }
 
 function renderPresetSelect() {
@@ -2804,13 +2829,17 @@ function goSetup() {
     detailMode: false,
     defaultSetter: null,
     swapSides: false,
-    courtLevel: 0,
+    courtLevel: 1,
     courtSide: 'left',
     lineupLater: false,
     autoConfirm: true,
+    serveCourse: true,
     finished: false,
     currentSetStartServe: null,
+    teamId: settings.team,
   };
+  // 記録のしかたは前の試合と同じ（はじめはライブ用）。2026-12-04 本人「最初に決めること確かに多い」
+  const rp = settings.recPrefs; if (rp) ['courtLevel', 'autoConfirm', 'serveCourse', 'detailMode', 'swapSides', 'lsLow'].forEach(k => { if (rp[k] !== undefined) state[k] = rp[k]; });
   // 画面遷移を最優先(描画でエラー出ても画面は切り替わるように)
   showScreen('screen-setup');
   try {
@@ -2906,7 +2935,10 @@ function renderHome() {
   // すべての保存済み試合データに対して重複セットをクリーンアップ
   cleanupAllMatchesSets();
 
-  const list = JSON.parse(localStorage.getItem('vb_matches') || '[]');
+  renderTeamSwitch();
+  renderBackupNote();
+  const list = JSON.parse(localStorage.getItem('vb_matches') || '[]').filter(m => teamOf(m) === settings.team);
+  const multi = document.getElementById('multiStatsBtn'); if (multi) multi.style.display = list.length >= 2 ? '' : 'none';
   // 新しい順に
   list.sort((a, b) => (b.matchId || '').localeCompare(a.matchId || ''));
   const div = document.getElementById('savedMatches');
@@ -3015,7 +3047,7 @@ function resumeMatch(id) {
 
 function pauseMatch() {
   // 既にsaveMatch()は記録時に都度呼ばれているのでデータは保存済み
-  saveMatch();
+  saveMatch(); autoBackup();
   alert('試合を中断しました。ホーム画面の保存済み試合一覧から「続きから」ボタンで再開できます。');
   goHome();
 }
@@ -3147,6 +3179,11 @@ function reopenMatch(targetSet) {
 
 // ============ ロスター保存(チーム設定) ============
 const ROSTER_KEY = 'vb_team_roster';
+// チームごとの置き場（2026-12-04 本人「チームを複数持つ」）。はじめのチーム（t1）はこれまでの置き場のまま
+function teamKeyOf(base, id){ id = id || (typeof settings !== 'undefined' ? settings.team : 't1') || 't1'; return id === 't1' ? base : base + '_' + id; }
+function rosterKey(id){ return teamKeyOf(ROSTER_KEY, id); }
+function presetKey(id){ return teamKeyOf(PRESET_KEY, id); }
+function teamOf(m){ return (m && m.teamId) || 't1'; }
 
 function saveRoster() {
   // active かどうかは保存しない（出場チェックは試合ごとに変わるので）
@@ -3164,12 +3201,12 @@ function saveRoster() {
     alert('保存する選手がいません。先に名前を入力してください。');
     return;
   }
-  localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
+  localStorage.setItem(rosterKey(), JSON.stringify(roster));
   alert(`${roster.length}名のロスターを保存しました。次回の試合作成時に自動で読み込まれます。`);
 }
 
 function loadSavedRoster() {
-  const raw = localStorage.getItem(ROSTER_KEY);
+  const raw = localStorage.getItem(rosterKey());
   if (!raw) {
     alert('保存済みのロスターがありません。\n先に「このロスターを保存」を押してください。');
     return;
@@ -3197,7 +3234,7 @@ function loadSavedRoster() {
 }
 
 function getSavedRoster() {
-  const raw = localStorage.getItem(ROSTER_KEY);
+  const raw = localStorage.getItem(rosterKey());
   if (!raw) return null;
   try {
     const roster = JSON.parse(raw);
@@ -3388,6 +3425,8 @@ function startMatch() {
   if (!state.firstServe) { alert('最初のサーブを選択してください'); return; }
   state.detailMode = document.getElementById('detailMode').checked;
   state.matchId = state.matchId || ('m_' + Date.now());
+  if (!state.teamId) state.teamId = settings.team;
+  saveRecPrefs();
 
   // 初回(試合開始)のみ初期化。セット間のスタメン変更時はstateを保持
   // 判定: matchIdが既に発行済み かつ セットが進行中(currentSet > 1 または sets.length > 0)
@@ -4545,7 +4584,7 @@ function confirmEndSet() {
   }
   serverPromptShownFor = null;
 
-  saveMatch();
+  saveMatch(); autoBackup();
   goRecord();
 }
 
@@ -4561,7 +4600,7 @@ function confirmEndMatch() {
   });
   state.currentRallies = [];
   state.finished = true; // 試合完了フラグ
-  saveMatch();
+  saveMatch(); autoBackup();
   renderFinishScreen();
   showScreen('screen-finish');
 }
@@ -5372,6 +5411,18 @@ function renderCourtLevelBtns(){
   if (ac) ac.checked = state.autoConfirm !== false;
   const sc = document.getElementById('serveCourse'); if (sc) sc.checked = state.serveCourse !== false;
   updateCourtSideButtons();
+  const now = document.getElementById('recModeNow');
+  if (now) {
+    const live = !state.detailMode && (state.courtLevel|0) === 1 && state.autoConfirm !== false;
+    const video = state.detailMode && (state.courtLevel|0) === 2;
+    now.textContent = live ? 'ライブ用' : video ? '映像分析用' : '自分で調整';
+  }
+}
+// 記録のしかたを覚える（次の試合も同じで始まる）
+function saveRecPrefs(){
+  settings.recPrefs = { courtLevel: state.courtLevel|0, autoConfirm: state.autoConfirm !== false, serveCourse: state.serveCourse !== false,
+    detailMode: !!state.detailMode, swapSides: !!state.swapSides, lsLow: state.lsLow };
+  saveSettings();
 }
 // ライブ用／映像分析用の一括設定
 function applyModePreset(kind){
@@ -6361,6 +6412,8 @@ function pickServer(idx){
 
 // ============ 保存 / バックアップ ============
 function saveMatch() {
+  if (state.aggregate) return;   // まとめた集計（何試合分か）は保存しない
+  state.updatedAt = Date.now();
   let list = JSON.parse(localStorage.getItem('vb_matches') || '[]');
   const idx = list.findIndex(m => m.matchId === state.matchId);
   const snapshot = JSON.parse(JSON.stringify(state));
@@ -6377,15 +6430,25 @@ function exportMatchJSON() {
   deliverFile(blob, `${state.date || 'match'}_${state.opponent || '試合'}_volleyball-stats.json`);
 }
 
-function exportBackup() {
-  const data = {
+// 全部のバックアップ（チームごとの名簿・スタメンと設定も）。古い形（matches/presets/roster）もそのまま読める
+function backupData() {
+  const rosters = {}, presetsBy = {};
+  settings.teams.forEach(t => {
+    try { rosters[t.id] = JSON.parse(localStorage.getItem(rosterKey(t.id)) || 'null'); } catch (e) {}
+    try { presetsBy[t.id] = JSON.parse(localStorage.getItem(presetKey(t.id)) || '[]'); } catch (e) {}
+  });
+  return {
     matches: JSON.parse(localStorage.getItem('vb_matches') || '[]'),
     presets: JSON.parse(localStorage.getItem(PRESET_KEY) || '[]'),
     roster: JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'),
-    exportedAt: new Date().toISOString()
+    teams: settings.teams, rosters, presetsBy,
+    exportedAt: new Date().toISOString(), app: 'Track every point'
   };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  deliverFile(blob, `volleyball_backup_${new Date().toISOString().slice(0,10)}.json`);
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' });
+  deliverFile(blob, `TrackEveryPoint_backup_${new Date().toISOString().slice(0,10)}.json`);
+  settings.lastBackupAt = Date.now(); saveSettings(); renderBackupNote();
 }
 
 function importBackup(event) {
@@ -6398,6 +6461,13 @@ function importBackup(event) {
 
       // 旧形式(配列のみ)と新形式(オブジェクト)の両対応
       let matches, presets, roster;
+      // チームつきのバックアップ：チーム・名簿・スタメンを足す（同じチームの名簿は上書きしない）
+      if (data && Array.isArray(data.teams)) {
+        data.teams.forEach(t => { if (t && t.id && !settings.teams.some(x => x.id === t.id)) settings.teams.push(t); });
+        saveSettings();
+        Object.keys(data.rosters || {}).forEach(id => { if (id !== 't1' && data.rosters[id] && !localStorage.getItem(rosterKey(id))) localStorage.setItem(rosterKey(id), JSON.stringify(data.rosters[id])); });
+        Object.keys(data.presetsBy || {}).forEach(id => { if (id !== 't1' && !localStorage.getItem(presetKey(id))) localStorage.setItem(presetKey(id), JSON.stringify(data.presetsBy[id] || [])); });
+      }
       if (Array.isArray(data)) {
         matches = data;
         presets = [];
@@ -6417,21 +6487,23 @@ function importBackup(event) {
       // 試合のマージ
       const existing = JSON.parse(localStorage.getItem('vb_matches') || '[]');
       const ids = new Set(existing.map(m => m.matchId));
+      // チームの印が無い試合（古いバックアップ）は、いま選んでいるチームへ
+      matches.forEach(m => { if (!m.teamId || !settings.teams.some(t => t.id === m.teamId)) m.teamId = settings.team; });
       const mergedMatches = [...existing, ...matches.filter(m => !ids.has(m.matchId))];
       localStorage.setItem('vb_matches', JSON.stringify(mergedMatches));
 
       // プリセットのマージ
-      const existingPresets = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+      const existingPresets = JSON.parse(localStorage.getItem(presetKey()) || '[]');
       const presetNames = new Set(existingPresets.map(p => p.name));
       const mergedPresets = [...existingPresets, ...presets.filter(p => !presetNames.has(p.name))];
-      localStorage.setItem(PRESET_KEY, JSON.stringify(mergedPresets));
+      localStorage.setItem(presetKey(), JSON.stringify(mergedPresets));
 
       // ロスターは上書き(あれば)
       let rosterImported = 0;
       if (roster && Array.isArray(roster) && roster.length > 0) {
         const existingRoster = getSavedRoster();
         if (!existingRoster || confirm('既存のロスターをインポートのロスターで置き換えますか?')) {
-          localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
+          localStorage.setItem(rosterKey(), JSON.stringify(roster));
           rosterImported = roster.length;
         }
       }
@@ -6502,6 +6574,36 @@ pullToRefresh(() => {
 });
 
 // ============ 設定：チーム名・言語・色の見本（2026-12-03 本人「Androidだけストアに出す」「言語選択」「色もカスタム」→色は見本から選ぶだけ） ============
+// ============ チームの切り替え（ホーム） ============
+function renderTeamSwitch(){
+  const el = document.getElementById('teamSwitch'); if (!el) return;
+  el.innerHTML = settings.teams.length < 2 ? '' : settings.teams.map(t =>
+    `<button class="${t.id === settings.team ? 'on' : ''}" onclick="switchTeam('${t.id}')">${escapeHtml(teamLabel(t))}</button>`).join('');
+}
+// ============ 記録が消えないように（2026-12-04 本人「1」） ============
+// ①ブラウザに「消さないで」と頼む ②バックアップしていない試合があればホームで知らせる
+// ③Androidアプリでは、セット・試合の区切りごとに本体が自動でファイルに残す（window.AndroidApp.autoBackup）
+function hasNativeBackup(){ try { return !!(window.AndroidApp && window.AndroidApp.autoBackup); } catch (e) { return false; } }
+function unbackedCount(){
+  const at = settings.lastBackupAt || 0;
+  try { return JSON.parse(localStorage.getItem('vb_matches') || '[]').filter(m => (m.updatedAt || 1) > at).length; } catch (e) { return 0; }
+}
+function renderBackupNote(){
+  const el = document.getElementById('backupNote'); if (!el) return;
+  if (hasNativeBackup()) {
+    const at = settings.lastBackupAt;
+    el.innerHTML = `<div class="backup-note ok">自動でバックアップしています${at ? `（最後：${new Date(at).toLocaleString(settings.lang === 'en' ? 'en-US' : 'ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}）` : ''}</div>`;
+    return;
+  }
+  const n = unbackedCount();
+  el.innerHTML = n ? `<div class="backup-note"><span>バックアップしていない試合が ${n} 件</span><button class="btn small" onclick="exportBackup()">いま保存</button></div>` : '';
+}
+function autoBackup(){
+  if (!hasNativeBackup()) return;
+  try { if (window.AndroidApp.autoBackup(JSON.stringify(backupData())) !== false) { settings.lastBackupAt = Date.now(); saveSettings(); } } catch (e) {}
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+
 const SETTINGS_KEY = 'vb_settings';
 // 色の見本：自チーム色（白い文字が読める濃さ）×相手色（濃い文字が読める明るさ）。読みやすさは検査で確かめた組み合わせだけ
 const THEMES = [
@@ -6523,17 +6625,30 @@ function loadSettings(){
              : { teamName: '', teamShort: '', theme: 'royal', lang: /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en', guideSeen: false };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (e) {}
   }
+  // チームを複数持つ（2026-12-04）：これまでの1チーム分を「t1」に移し、いまの試合をt1に付ける
+  if (!Array.isArray(st.teams) || !st.teams.length) {
+    st.teams = [{ id: 't1', name: st.teamName || '', short: st.teamShort || '', slogan: st.slogan || '', theme: st.theme || 'royal' }];
+    st.team = 't1';
+    try {
+      const ms = JSON.parse(localStorage.getItem('vb_matches') || '[]');
+      if (ms.some(m => !m.teamId)) { ms.forEach(m => { if (!m.teamId) m.teamId = 't1'; }); localStorage.setItem('vb_matches', JSON.stringify(ms)); }
+    } catch (e) {}
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  if (!st.teams.some(t => t.id === st.team)) st.team = st.teams[0].id;
   return st;
 }
 let settings = loadSettings();
 function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
-const teamName = () => (settings.teamName || '').trim() || 'MY TEAM';
-const teamShort = () => (settings.teamShort || '').trim() || 'TEAM';
+function curTeam(){ return settings.teams.find(t => t.id === settings.team) || settings.teams[0]; }
+const teamName = () => (curTeam().name || '').trim() || 'MY TEAM';
+const teamShort = () => (curTeam().short || '').trim() || 'TEAM';
+const TEAM_FIELD = { teamName: 'name', teamShort: 'short', slogan: 'slogan', theme: 'theme' };
 // 色を混ぜる（a を b へ t の割合で寄せる）
 function mixHex(a, b, t){ const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b);
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 function applyTheme(){
-  const th = THEMES.find(t => t.id === settings.theme) || THEMES[0];
+  const th = THEMES.find(t => t.id === curTeam().theme) || THEMES[0];
   const r = document.documentElement.style, W = '#ffffff', K = '#14203f';
   const v = { '--blue': th.us, '--ball': th.us, '--blue-2': mixHex(th.us, W, .1), '--us-tint': mixHex(th.us, W, .88),
     '--us-line': mixHex(th.us, W, .25), '--us-soft': mixHex(th.us, W, .7), '--us-softer': mixHex(th.us, W, .8), '--us-dash': mixHex(th.us, W, .45),
@@ -6552,30 +6667,59 @@ function applyTeam(){
     if (w > 960 || !w) { t.setAttribute('x', '0'); t.setAttribute('text-anchor', 'start'); t.setAttribute('textLength', '960'); }
     else { t.setAttribute('x', '480'); t.setAttribute('text-anchor', 'middle'); }
   }
-  const sg = document.getElementById('teamSlogan'); if (sg) { sg.textContent = (settings.slogan || '').trim(); sg.style.display = sg.textContent ? '' : 'none'; }
+  const sg = document.getElementById('teamSlogan'); if (sg) { sg.textContent = (curTeam().slogan || '').trim(); sg.style.display = sg.textContent ? '' : 'none'; }
   const h = document.getElementById('teamLock'); if (h) h.setAttribute('aria-label', nm + ' VOLLEYBALL CLUB　TRACK EVERY POINT.');
 }
 function openSettings(){ renderSettings(); document.getElementById('modal-settings').classList.add('active'); }
 function closeSettings(){ closeModal('modal-settings'); }
-function setSetting(k, v){ settings[k] = v; saveSettings();
+function setSetting(k, v){ if (TEAM_FIELD[k]) curTeam()[TEAM_FIELD[k]] = v; else settings[k] = v; saveSettings();
+  if (k === 'teamName' || k === 'teamShort') { renderTeamSwitch(); const b = document.querySelector('#settingsBody .set-teams button.on'); if (b) b.textContent = teamLabel(curTeam()); }
   if (k === 'theme') applyTheme(); else if (k === 'lang') { if (typeof applyLang === 'function') applyLang(); } else applyTeam();
   if (k !== 'teamName' && k !== 'teamShort' && k !== 'slogan') renderSettings(); }
 function renderSettings(){
   document.getElementById('settingsBody').innerHTML = settingsHtml();
-  const gs = document.getElementById('guideSettings'); if (gs && document.getElementById('modal-guide').classList.contains('active')) gs.innerHTML = settingsHtml();
+  const gs = document.getElementById('guideSettings'); if (gs && document.getElementById('modal-guide').classList.contains('active')) gs.innerHTML = settingsHtml(true);
 }
-function settingsHtml(){
-  const en = settings.lang === 'en';
-  return `<div class="set-sec"><label for="setTeamName">チーム名（ホームの大きい文字）</label>
-      <input type="text" id="setTeamName" maxlength="30" value="${escapeHtml(settings.teamName || '')}" placeholder="MY TEAM" oninput="setSetting('teamName', this.value)"></div>
+function teamLabel(t){ return (t.short || '').trim() || (t.name || '').trim() || 'TEAM'; }
+function teamMatchCount(id){ try { return JSON.parse(localStorage.getItem('vb_matches') || '[]').filter(m => teamOf(m) === id).length; } catch (e) { return 0; } }
+function switchTeam(id){
+  if (!settings.teams.some(t => t.id === id)) return;
+  settings.team = id; saveSettings(); applyTheme(); applyTeam(); renderHome();
+  if (document.getElementById('modal-settings').classList.contains('active')) renderSettings();
+}
+function addTeam(){
+  const used = new Set(settings.teams.map(t => t.theme));
+  const th = (THEMES.find(t => !used.has(t.id)) || THEMES[0]).id;
+  const t = { id: 't' + Date.now().toString(36), name: '', short: '', slogan: '', theme: th };
+  settings.teams.push(t); switchTeam(t.id);
+  setTimeout(() => { const el = document.getElementById('setTeamName'); if (el) el.focus(); }, 50);
+}
+function deleteTeam(){
+  if (settings.teams.length < 2) return;
+  const t = curTeam(), n = teamMatchCount(t.id);
+  if (n > 0) { alert(`このチームには試合が${n}件あります。先にホームで試合を削除してください。`); return; }
+  if (!confirm(`チーム「${teamLabel(t)}」を消しますか？（選手の名簿・保存したスタメンも消えます）`)) return;
+  try { localStorage.removeItem(rosterKey(t.id)); localStorage.removeItem(presetKey(t.id)); } catch (e) {}
+  settings.teams = settings.teams.filter(x => x.id !== t.id); switchTeam(settings.teams[0].id);
+}
+function teamsHtml(){
+  return `<div class="set-sec"><span class="lab">チーム（試合・名簿・色はチームごと）</span><div class="set-teams">${settings.teams.map(t =>
+    `<button class="${t.id === settings.team ? 'on' : ''}" onclick="switchTeam('${t.id}')">${escapeHtml(teamLabel(t))}</button>`).join('')}
+    <button class="add" onclick="addTeam()">＋ チームを追加</button></div>
+    ${settings.teams.length > 1 ? '<button class="set-del" onclick="deleteTeam()">このチームを消す</button>' : ''}</div>`;
+}
+function settingsHtml(inGuide){
+  const en = settings.lang === 'en', t = curTeam();
+  return `${inGuide ? '' : teamsHtml()}<div class="set-sec"><label for="setTeamName">チーム名（ホームの大きい文字）</label>
+      <input type="text" id="setTeamName" maxlength="30" value="${escapeHtml(t.name || '')}" placeholder="MY TEAM" oninput="setSetting('teamName', this.value)"></div>
     <div class="set-sec"><label for="setTeamShort">略称（記録画面の左上・6文字まで）</label>
-      <input type="text" id="setTeamShort" maxlength="6" value="${escapeHtml(settings.teamShort || '')}" placeholder="TEAM" oninput="setSetting('teamShort', this.value)"></div>
+      <input type="text" id="setTeamShort" maxlength="6" value="${escapeHtml(t.short || '')}" placeholder="TEAM" oninput="setSetting('teamShort', this.value)"></div>
     <div class="set-sec"><label for="setSlogan">合言葉（ホームのいちばん下・なくてもよい）</label>
-      <input type="text" id="setSlogan" maxlength="24" value="${escapeHtml(settings.slogan || '')}" placeholder="ONE TEAM." oninput="setSetting('slogan', this.value)"></div>
+      <input type="text" id="setSlogan" maxlength="24" value="${escapeHtml(t.slogan || '')}" placeholder="ONE TEAM." oninput="setSetting('slogan', this.value)"></div>
     <div class="set-sec"><span class="lab">言語 / Language</span><div class="set-lang">
       <button class="${!en ? 'on' : ''}" onclick="setSetting('lang','ja')">日本語</button><button class="${en ? 'on' : ''}" onclick="setSetting('lang','en')">English</button></div></div>
     <div class="set-sec"><span class="lab">色（自チーム×相手）</span><div class="set-themes">${THEMES.map(t =>
-      `<button class="set-theme ${settings.theme === t.id ? 'on' : ''}" onclick="setSetting('theme','${t.id}')"><span class="sw"><span style="background:${t.us};color:#fff;">得点</span><span style="background:${t.them};color:#14203F;">失点</span></span><span class="nm">${en ? t.en : t.ja}</span></button>`).join('')}</div>
+      `<button class="set-theme ${curTeam().theme === t.id ? 'on' : ''}" onclick="setSetting('theme','${t.id}')"><span class="sw"><span style="background:${t.us};color:#fff;">得点</span><span style="background:${t.them};color:#14203F;">失点</span></span><span class="nm">${en ? t.en : t.ja}</span></button>`).join('')}</div>
       <small>得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります</small></div>`;
 }
 OUTSIDE_CLOSE['modal-settings'] = () => closeSettings();
@@ -6607,7 +6751,7 @@ function renderGuide(){
     <div class="guide-foot"><button class="btn secondary" ${guideAt ? '' : 'style="visibility:hidden"'} onclick="guideGo(-1)">戻る</button>
       <span class="dots">${GUIDE.map((_, i) => `<i class="${i === guideAt ? 'on' : ''}"></i>`).join('')}</span>
       <button class="btn success" onclick="guideGo(1)">${last ? 'はじめる' : '次へ'}</button></div>`;
-  if (g.setup) { document.getElementById('guideSettings').innerHTML = settingsHtml(); }
+  if (g.setup) { document.getElementById('guideSettings').innerHTML = settingsHtml(true); }
 }
 if (!settings.guideSeen) setTimeout(() => openGuide(0), 400);
 applyTheme(); applyTeam();
