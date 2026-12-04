@@ -3833,7 +3833,7 @@ function subsInfoHtml(){
   const pairs = subPairs(state.currentSet);
   const lab = (i, name) => { const p = state.players[i]; return escapeHtml(p && p.number ? `#${p.number}` : ((p && (p.short || p.name)) || name || '?')); };
   return `<div class="subs"><small>交代（このセット ${n}/6）${n >= 6 ? '<span class="cap">上限</span>' : ''}</small>${pairs.length
-    ? '<div class="sp">' + pairs.map(x => `<div class="sr${x.ex ? ' ex' : ''}">${lab(x.a, x.an)}⇄${lab(x.b, x.bn)}${x.ex ? '<i>外</i>' : ''} <b>${x.go}${x.back ? '→' + x.back : ''}</b></div>`).join('') + '</div>'
+    ? '<div class="sp">' + pairs.map(x => `<div class="sr${x.ex ? ' ex' : ''}">${lab(x.a, x.an)}${x.back ? '⇄' : '→'}${lab(x.b, x.bn)}${x.ex ? '<i>外</i>' : ''} <b>${x.go}${x.back ? '・' + x.back : ''}</b></div>`).join('') + '</div>'
     : '<div class="sr" style="color:var(--text-tertiary);">まだなし（下の選手を長押しで交代）</div>'}</div>`;
 }
 // iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
