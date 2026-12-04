@@ -1303,6 +1303,9 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
   font-size:clamp(12px,2.6vh,17px);padding:2px 2px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ls-players button .n{font-size:9px;opacity:.6;display:block;line-height:1;}
 .ls-players button.sel{background:var(--blue);color:#fff;}
+.ls-players button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.ls-players button.lib{box-shadow:inset 0 0 0 2px var(--yellow);}
+.ls-players .lab small{font-size:9px;font-weight:700;opacity:.8;}
 .ls-players button.cancel{flex:0 0 auto;background:transparent;border:1.5px dashed var(--line);padding:2px 10px;}
 .ls-players button.unk{flex:0 0 auto;color:var(--text-secondary);padding:2px 12px;}
 .ls-players button.toss{flex:0 0 auto;font-size:10px;line-height:1.15;padding:2px 8px;background:transparent;border:1.5px dashed var(--line);}
@@ -2749,6 +2752,7 @@ function confirmSub(targetPlayerIdx, type, otherPos) {
     }
     if (!confirm(`P${pos}: ${oldName} → ${newName}\nこの交代を確定しますか?`)) return;
     state.startingLineup[lineupIdx] = targetPlayerIdx;
+    if (oldPlayerIdx !== null && !newPlayer.libero) logSub(oldPlayerIdx, targetPlayerIdx);
   }
 
   saveMatch();
@@ -3906,21 +3910,75 @@ function renderLsMore(){
 // ---- 選手帯（横持ちの最下段・背番号順）: 選手→プレー でも プレー→選手 でも押せる ----
 let lsPreselect = null;   // 先に選んだ選手（次のプレーに使う。使ったら消える）
 let lsAwaiting = false;   // プレーを先に押して、選手待ちの状態
+// 下の帯：スタメン6人が決まっていれば「コートの6人＋リベロ（2人まで）」、決まっていなければ全員（2026-12-04 本人「リベロ二人まで下に表示」）
+function lineupFull(){ const l = state.startingLineup || []; return l.length === 6 && l.every(x => x !== null && x !== undefined && state.players[x]); }
 function lsStripPlayers(){
-  return sortByNumber(state.players.map((p,i) => ({...p, idx:i})).filter(p => p.active && p.name));
+  const all = state.players.map((p,i) => ({...p, idx:i})).filter(p => p.active && p.name);
+  if (!lineupFull()) return sortByNumber(all);
+  const on = new Set(state.startingLineup);
+  return sortByNumber([...all.filter(p => on.has(p.idx) && !p.libero), ...all.filter(p => p.libero && !on.has(p.idx)).slice(0, 2), ...all.filter(p => p.libero && on.has(p.idx))]);
+}
+// ---- 選手交代：下の選手を長押し（2026-12-04 本人「下の選手長押しで交代がいい」） ----
+// 交代は state.subs に残す（ラリーの記録とは別。点数・ローテには影響しない）。1セット6回が目安（リベロは数えない）
+let lsLpTimer = null, lsLpFired = false;
+function subsInSet(){ return (state.subs || []).filter(x => x.set === state.currentSet).length; }
+function lsLongFired(){ if (lsLpFired) { lsLpFired = false; return true; } return false; }
+function lsLongBind(el){
+  const clear = () => { if (lsLpTimer) { clearTimeout(lsLpTimer); lsLpTimer = null; } };
+  el.onpointerdown = e => { const b = e.target.closest('button[data-i]'); if (!b || (lsAwaiting && pendingRecord)) return;
+    lsLpFired = false; clear(); lsLpTimer = setTimeout(() => { lsLpTimer = null; lsLpFired = true; buzz(); openSubFor(+b.dataset.i); }, 550); };
+  el.onpointerup = clear; el.onpointercancel = clear; el.onpointerleave = clear;
+  el.oncontextmenu = e => { if (e.target.closest('button[data-i]')) e.preventDefault(); };
+}
+function pLabel(p){ return `${p.number ? '#' + p.number + ' ' : ''}${p.short || p.name}`; }
+function openSubFor(idx){
+  const p = state.players[idx]; if (!p) return;
+  if (p.libero) { showToast('リベロは交代に数えません。そのまま押して記録できます'); return; }
+  if (!lineupFull()) { showToast('スタメン（6人）が決まってから交代できます'); return; }
+  if (state.startingLineup.indexOf(idx) < 0) return;
+  const on = new Set(state.startingLineup);
+  const bench = sortByNumber(state.players.map((q, i) => ({...q, idx: i})).filter(q => q.active && q.name && !q.libero && !on.has(q.idx)));
+  if (!bench.length) { showToast('ベンチの選手がいません（選手の登録で増やせます）'); return; }
+  const n = subsInSet();
+  document.getElementById('modalSubTitle').textContent = `${pLabel(p)} と交代`;
+  document.getElementById('modalSubDesc').innerHTML = `入る選手を選んでください<br><span style="font-size:12px;">このセットの交代 ${n}/6${n >= 6 ? '（6回を超えます）' : ''}</span>`;
+  document.getElementById('modalSubGrid').innerHTML = bench.map(q => `<button class="player-btn" onclick="doSub(${idx}, ${q.idx})">${escapeHtml(q.short || q.name)}${q.number ? '<span class="num">#' + escapeHtml(q.number) + '</span>' : ''}</button>`).join('');
+  document.getElementById('modal-substitute').classList.add('active');
+}
+function logSub(outIdx, inIdx){
+  const o = state.players[outIdx], i = state.players[inIdx];
+  (state.subs = state.subs || []).push({ set: state.currentSet, out: o ? o.name : '', in: i ? i.name : '', outIdx, inIdx,
+    us: state.scoreUs, them: state.scoreThem, total: state.scoreUs + state.scoreThem, ts: new Date().toISOString() });
+}
+function doSub(outIdx, inIdx){
+  const slot = state.startingLineup.indexOf(outIdx); if (slot < 0) return;
+  state.startingLineup[slot] = inIdx; logSub(outIdx, inIdx);
+  const o = state.players[outIdx];
+  if (o && lsPreselect === o.name) lsPreselect = null;
+  saveMatch(); closeModal('modal-substitute'); renderRecord();
+  showFixBar(`交代 ${pLabel(o)} → ${pLabel(state.players[inIdx])}（このセット ${subsInSet()}/6）`, [{ t: '取り消す', on: 'undoSub()' }]);
+}
+function undoSub(){
+  const last = (state.subs || [])[state.subs.length - 1]; if (!last || last.set !== state.currentSet) return;
+  const slot = state.startingLineup.indexOf(last.inIdx); if (slot < 0) return;
+  state.startingLineup[slot] = last.outIdx; state.subs.pop();
+  saveMatch(); renderRecord(); showToast('交代を取り消しました');
 }
 function renderLsPlayers(){
   const el = document.getElementById('lsPlayers');
   if (!el) return;
   const ask = lsAwaiting && pendingRecord;
   el.classList.toggle('ask', !!ask);
-  const lab = ask ? `誰が？<br>${escapeHtml(POINT_TYPES[pendingRecord.type].label)}` : (lsPreselect ? '次のプレー<br>この選手で' : '選手<br>先に選べる');
+  const nSub = subsInSet();
+  const lab = ask ? `誰が？<br>${escapeHtml(POINT_TYPES[pendingRecord.type].label)}` : (lsPreselect ? '次のプレー<br>この選手で' : (lineupFull() ? `選手<br><small>長押し＝交代${nSub ? ' ' + nSub + '/6' : ''}</small>` : '選手<br>先に選べる'));
   el.innerHTML = `<span class="lab">${lab}</span>` +
-    lsStripPlayers().map(p => `<button class="${lsPreselect === p.name ? 'sel' : ''}" onclick="lsPlayerTap('${escapeAttr(p.name)}')">` +
+    lsStripPlayers().map(p => `<button class="${lsPreselect === p.name ? 'sel' : ''}${p.libero ? ' lib' : ''}" data-i="${p.idx}" onclick="if(lsLongFired())return;lsPlayerTap('${escapeAttr(p.name)}')">` +
       `${(p.number || p.libero || p.guest) ? `<span class="n">${p.number ? '#' + escapeHtml(p.number) : ''}${p.libero ? ' L' : ''}${p.guest ? ' 助' : ''}</span>` : ''}${escapeHtml(p.short || p.name)}</button>`).join('') +
     (ask ? `<button class="unk" onclick="lsPlayerTap(UNKNOWN_PLAYER)">不明</button><button class="cancel" onclick="lsCancelAsk()">✕</button>` : '') +
     (state.detailMode && !ask ? `<button class="toss ${pendingSetterOverride === OTHER_SETTER ? 'sel' : ''}" onclick="toggleOtherSetter()">トス<br>${pendingSetterOverride === OTHER_SETTER ? '他の選手' : 'セッター'}</button>` : '');
+  lsLongBind(el);
 }
+
 function lsPlayerTap(name){
   buzz();
   if (lsAwaiting && pendingRecord) {
@@ -6885,11 +6943,15 @@ function buildAiText(anon){
   if (!state.aggregate) {
     out.push('', L('## ラリーの流れ'), L('（点数 | サーブ側・ローテ | 何が起きたか | 選手 | 位置）'));
     let lastSet = null;
+    const subs = (state.subs || []).slice(), subTxt = x => `- ${L('交代')} ${x.us}-${x.them}: ${nm(x.out)} → ${nm(x.in)}`;
+    const flushSubs = (set, total) => { while (subs.length && subs[0].set === set && (total == null || subs[0].total <= total)) out.push(subTxt(subs.shift())); };
     rallies.forEach(r => { if (r.type === 'timeout') { out.push(`- ${L('タイム')}（${r.side === 'us' ? L('自') : L('相手')}）`); return; }
       if (!POINT_TYPES[r.type]) return;
-      if (r.set !== lastSet) { lastSet = r.set; out.push(`### ${L('第' + (r.set || 1) + 'セット')}`); }
+      if (r.set !== lastSet) { if (lastSet != null) flushSubs(lastSet, null); lastSet = r.set; out.push(`### ${L('第' + (r.set || 1) + 'セット')}`); }
+      flushSubs(r.set, (r.scoreUsBefore ?? 0) + (r.scoreThemBefore ?? 0));   // 交代はその点数の時点に差し込む
       const who = [r.player ? nm(r.player) : '', r.court && r.court.react && r.court.react.length ? `${L('触った人')}:${r.court.react.map(nm).join('・')}` : '', r.serve && r.serve.recv ? `${L('捕った人')}:${nm(r.serve.recv)}` : ''].filter(Boolean).join(' ');
       out.push(`- ${r.scoreUsAfter ?? ''}-${r.scoreThemAfter ?? ''} | ${r.servingSide === 'us' ? L('自サーブ') : L('相手サーブ')} R${r.rotation || '-'} | ${L(r.typeLabel || POINT_TYPES[r.type].label)}${r.detail ? '（' + L(r.detail) + '）' : ''} | ${who} | ${aiCourtTxt(r)}`); });
+    if (lastSet != null) flushSubs(lastSet, null);
   }
   out.push('', `— Track every point`);
   return out.join('\n');
@@ -7217,6 +7279,7 @@ const I18N_EN = {
 "えんじ×水色": "Maroon × light blue",
 "お願い": "Request",
 "このセット": "This set",
+"このセットの交代": "Subs this set",
 "このセットの集計": "This set's stats",
 "このセットを編集": "Edit this set",
 "このチームには試合が": "This team has ",
@@ -7245,6 +7308,7 @@ const I18N_EN = {
 "つながれた・点なし": "Dug, no point",
 "で選択されています。 別の選手を選んでください。": " is already selected. Pick another player.",
 "と P": " and P",
+"と交代": " — sub out",
 "と交代）": " sub)",
 "と入替": " swap",
 "と入替）": " swap)",
@@ -7353,6 +7417,7 @@ const I18N_EN = {
 "スタメンが選択されていません": "No starters selected",
 "スタメンは入れなくても始められます（サーブ順を試合中に記入できます）。": "You can start without a starting lineup (enter the serve order during the match).",
 "スタメン入力時にP1だった選手が、現在どのポジションにいるかを選びます。": "Pick where the player who was P1 at lineup entry is now.",
+"スタメン（6人）が決まってから交代できます": "Set the starting six first to make substitutions",
 "スタメン（P1→P6）": "Starters (P1→P6)",
 "スパイク": "Attack",
 "スパイクで返した": "Returned by attack",
@@ -7453,6 +7518,7 @@ const I18N_EN = {
 "プリセット「": "Preset \"",
 "プリセット名を入力(例: 基本5-1, ベンチ1人": "Enter preset name (e.g. Basic 5-1, 1 on bench",
 "ベンチから見て自コートは": "Our court as seen from the bench is",
+"ベンチの選手がいません（選手の登録で増やせます）": "No bench players (add them in the roster)",
 "ホーム": "Home",
 "ホームに戻る": "Back to Home",
 "ボタンの左右": "Button sides",
@@ -7476,6 +7542,7 @@ const I18N_EN = {
 "リベロ": "Libero",
 "リベロ)が前衛P": "Libero) is front row P",
 "リベロにマークするとローテーションには参加しません(後衛のみ・スパイクミスの候補にも出ません)。": "A libero does not join the rotation (back row only; not a candidate for attack err.).",
+"リベロは交代に数えません。そのまま押して記録できます": "Liberos don't count as subs. Just tap to record",
 "リベロ設定": "Libero setup",
 "レシーブ": "Reception",
 "レシーブミス": "Reception err.",
@@ -7525,6 +7592,7 @@ const I18N_EN = {
 "主な数字": "Key numbers",
 "二度押しは無視しました": "Double press ignored",
 "交代": "Sub",
+"交代を取り消しました": "Substitution undone",
 "人がいれば押す（": "Press if anyone (",
 "人を押すと確定（いなければ「選ばずに確定」）": "Press a player to confirm (if nobody, \"Confirm without selecting\")",
 "人を選んで確定（選ばなくてもよい）": "Choose a player and confirm (optional)",
@@ -7562,6 +7630,7 @@ const I18N_EN = {
 "先に球質を選んでください": "Select ball type first",
 "先に選べる": "Selectable first",
 "先に選手を選んでください": "Select a player first",
+"入る選手を選んでください": "Choose the player coming in",
 "入れた内容を選んだ状態です。違うところだけ押し直して「確定」（点は押した所に置き直し）": "Your entries are preselected. Re-press only what differs, then \"OK\" (dot is re-placed where you press).",
 "入れ替え / ベンチの選手": "Swap / Bench players",
 "入れ直す": "Re-enter",
@@ -7598,6 +7667,7 @@ const I18N_EN = {
 "反応して失点": "Reacted & lost",
 "取り消し": "Undo",
 "取り消しを戻す": "Redo",
+"取り消す": "Undo",
 "右": "Right",
 "右の表：スパイクの効果率・サーブを捕った人": "Table on the right: attack efficiency / who passed the serve",
 "各セットの集計を見たり、記録画面に戻って編集できます。": "View each set's stats or go back to the record screen to edit.",
@@ -7936,6 +8006,7 @@ const I18N_EN = {
 "選手を選択": "Select player",
 "選手交代": "Substitution",
 "選択": "Select",
+"長押し＝交代": "Hold = sub",
 "閉じる": "Close",
 "間違えたら": "Made a mistake?",
 "集計": "Stats",
@@ -7953,7 +8024,9 @@ const I18N_EN = {
 "黒い点＝打点・丸＝落ちた所・数字＝ゾーンの本数": "Black dot = hit point · circle = landing · number = count per zone",
 "（25点・最終セット15点で2点差がついたら、上に小さく「セット終了？」。8秒で消えます）": " (At 25 — 15 in a deciding set — with a 2-point lead, a small \"End of set?\" appears at the top for 8 seconds)",
 "（6人そろいました。以降は自動）": "(All 6 set. Automatic from now on)",
+"（6回を超えます）": " (over 6)",
 "（AIに名前を送らない）": " (names are not sent to the AI)",
+"（このセット": " (this set",
 "（このラリーのみ）": "(this rally only)",
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
 "（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）": "(Error/fault type, first-contact rating ◎○△×, free balls returned, who set. For recording while pausing video)",

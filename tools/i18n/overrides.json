@@ -139,5 +139,17 @@
 "試合の調整": "Match adjustments",
 "→「試合の調整」→「点数・ローテの調整」）": "→ \"Match adjustments\" → \"Fix score / rotation\")",
 "→「試合の調整」→「集計」で、選手ごと・ローテごとの数字を見られます。使い方は「設定」からいつでも見直せます。": "→ \"Match adjustments\" → \"Stats\" to see numbers by player and by rotation. You can reopen this guide from \"Settings\" anytime.",
-"の「画面と記録のしかた」から変えられます。": " → \"Screen & recording\"."
+"の「画面と記録のしかた」から変えられます。": " → \"Screen & recording\".",
+"このセットの交代": "Subs this set",
+"と交代": " — sub out",
+"スタメン（6人）が決まってから交代できます": "Set the starting six first to make substitutions",
+"ベンチの選手がいません（選手の登録で増やせます）": "No bench players (add them in the roster)",
+"リベロは交代に数えません。そのまま押して記録できます": "Liberos don't count as subs. Just tap to record",
+"交代を取り消しました": "Substitution undone",
+"入る選手を選んでください": "Choose the player coming in",
+"取り消す": "Undo",
+"長押し＝交代": "Hold = sub",
+"（6回を超えます）": " (over 6)",
+"（このセット": " (this set",
+"交代": "Sub"
 }
