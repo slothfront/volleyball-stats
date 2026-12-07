@@ -3892,6 +3892,7 @@ function isTabletLs(){ return window.matchMedia('(orientation:landscape) and (mi
 function setToMiniSide(v){ state.toMiniSide = v; if (state.matchId) saveMatch(); renderLsMore(); }
 function setToMiniKind(which, v){ state[which === 'won' ? 'toMiniWon' : 'toMiniLost'] = v; if (state.matchId) saveMatch(); renderLsMore(); }
 // 真ん中（iPadの下寄せ）：点の流れ・スパイクの表
+let lsFlowRetry = false;
 function renderLsMore(){
   const el = document.getElementById('lsMore'); if (!el) return;
   const pts = (state.currentRallies || []).filter(r => r.type !== 'timeout' && POINT_TYPES[r.type] && POINT_TYPES[r.type].side !== 'none');
@@ -3906,9 +3907,12 @@ function renderLsMore(){
   if (flowEl) {
     // 得点経過（スコアシートの形を横に倒したもの）：上の段＝自チーム・下の段＝相手。続けて取っている間は段の上をまっすぐ（傾けない）、
     // 点が入れかわるときだけ斜めに結ぶ。点の番号を段の外側に書く（2026-12-02 本人「傾きつけない」）
-    const small = (flowEl.clientHeight || 58) < 50;   // スマホは細い帯
-    const labW = small ? 110 : 150, W = Math.max(240, (flowEl.clientWidth || 900) - labW - 40), H = small ? 34 : 48;
-    const yUs = small ? 12 : 15, yThem = small ? 25 : 33, n = Math.max(30, pts.length), dx = Math.min(24, (W - 16) / n);
+    // 画面が出る前（横持ちのまま開いたとき）は大きさが0で測れない→画面の高さで決め、出たあとに描き直す（2026-12-07 本人「点の流れ 上が少し切れてる」）
+    const ch = flowEl.clientHeight, cw = flowEl.clientWidth;
+    if (!ch && !lsFlowRetry) { lsFlowRetry = true; requestAnimationFrame(() => { lsFlowRetry = false; if (document.getElementById('lsFlow').clientHeight) renderLsMore(); }); }
+    const small = ch ? ch < 50 : window.matchMedia('(max-height:560px)').matches;   // スマホは細い帯
+    const labW = small ? 110 : 150, W = Math.max(240, (cw || window.innerWidth - 24) - labW - 40), H = small ? 34 : 48;
+    const yUs = small ? 11 : 15, yThem = small ? 23 : 33, n = Math.max(30, pts.length), dx = Math.min(24, (W - 16) / n);
     let su = 0, st = 0, poly = [], nums = '';
     pts.forEach((r, i) => { const us = POINT_TYPES[r.type].side === 'us'; const x = 8 + dx * (i + 0.5);
       if (us) su++; else st++;
