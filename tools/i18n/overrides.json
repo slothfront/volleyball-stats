@@ -196,5 +196,8 @@
 "ルール外（練習試合・けがなど）": "Outside the rules (practice match, injury, etc.)",
 "上限": "Limit",
 "外": "Ex",
-"（上限です）": " (limit reached)"
+"（上限です）": " (limit reached)",
+"タイム（相手）": "TO (opp.)",
+"タイム（自）": "TO (us)",
+"次のサーバー": "Next server"
 }

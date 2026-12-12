@@ -1278,6 +1278,11 @@ details.rec-fold[open] > summary { margin-bottom: 10px; }
 .sub-ex-lab{grid-column:1/-1;font-size:11px;letter-spacing:0.05em;color:var(--text-tertiary);margin:10px 0 2px;border-top:1px dashed var(--line, #ccc);padding-top:8px;}
 .player-btn.sub-ex{opacity:.45;}
 .ls-info .to-dots{letter-spacing:2px;font-size:16px;}
+.ls-info.tight{gap:4px;}
+.ls-info.tight .sets b{font-size:26px;}
+.ls-info.tight .row2 > div{padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ls-info.tight .row2 small{display:inline;margin-right:6px;}
+.ls-info.tight .to-dots{font-size:13px;}
 .ls-info .recent{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;}
 .ls-info .recent .rr{font-size:13px;font-weight:800;padding:4px 6px;border-radius:6px;background:var(--floor);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ls-info .mini-to{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;cursor:pointer;}
@@ -3837,6 +3842,7 @@ function subsInfoHtml(){
     : '<div class="sr" style="color:var(--text-tertiary);">まだなし（下の選手を長押しで交代）</div>'}</div>`;
 }
 // iPadの上の空き：左＝試合の状況（セット・タイムの残り・サーバー）／右＝小さいTO図（このセットの決めた・決められたゾーンの本数。押すとTO図）
+let lsInfoRetry = false;
 function renderLsInfo(){
   const A = document.getElementById('lsInfoA'), B = document.getElementById('lsInfoB'); if (!A || !B) return;
   const root2 = document.getElementById('recordLandscape');
@@ -3847,14 +3853,21 @@ function renderLsInfo(){
   const nm = i => { const idx = state.startingLineup[(i % 6 + 6) % 6]; const p = idx != null ? state.players[idx] : null; return p ? (p.short || p.name) + (p.number ? ` #${p.number}` : '') : '？'; };
   const now = state.serving === 'us' ? nm(state.rotationIndex) : '相手';
   const next = nm(state.rotationIndex + 1);
-  A.innerHTML = `<div class="ih"><span>試合の状況</span><span>第${state.currentSet}セット</span></div>
+  // 背の低いタブレット（Xiaomi Pad mini など）で交代欄がつぶれるときは、上を詰めた形（tight）で描き直す（2026-12-12 本人「Xiaomi pad miniだと交代がちゃんと映らない」）
+  const infoTop = tight => `<div class="ih"><span>試合の状況</span><span>第${state.currentSet}セット</span></div>
     <div class="sets"><b class="us">${won}</b><span>－</span><b class="them">${lost}</b><span class="setlist">セット　${escapeHtml(setTxt)}</span></div>
-    <div class="row2"><div><small>タイムの残り（自）</small><span class="to-dots">${dots('us')}</span></div><div><small>タイムの残り（相手）</small><span class="to-dots">${dots('them')}</span></div></div>
-    <div class="row2"><div><small>いまのサーブ</small>${escapeHtml(now)}</div><div><small>自チームの次のサーバー</small>${escapeHtml(next)}</div></div>
-    ${subsInfoHtml()}
+    <div class="row2"><div><small>${tight ? 'タイム（自）' : 'タイムの残り（自）'}</small><span class="to-dots">${dots('us')}</span></div><div><small>${tight ? 'タイム（相手）' : 'タイムの残り（相手）'}</small><span class="to-dots">${dots('them')}</span></div></div>
+    <div class="row2"><div><small>${tight ? 'サーブ' : 'いまのサーブ'}</small>${escapeHtml(now)}</div><div><small>${tight ? '次のサーバー' : '自チームの次のサーバー'}</small>${escapeHtml(next)}</div></div>
+    ${subsInfoHtml()}`;
+  A.classList.remove('tight');
+  A.innerHTML = `${infoTop(false)}
     <div class="recent"><div class="ih"><span>直近の記録</span><span style="font-size:10px;">押すと直せる</span></div>${
       (state.currentRallies || []).filter(r => r.type !== 'timeout').slice(-5).reverse().map(r => `<div class="rr" onclick="openFixModal(${state.currentRallies.indexOf(r)})">${r.scoreUsAfter}-${r.scoreThemAfter} ${escapeHtml(r.typeLabel)}${r.player ? ' ' + escapeHtml(r.player) : ''}${r.zone ? ' Z' + r.zone : ''}${escapeHtml(courtBadge(r))}</div>`).join('') || '<div class="rr" style="color:var(--text-tertiary);">まだ記録なし</div>'}</div>`;
   root2.classList.toggle('nodetail', !state.detailMode);
+  { const sb = A.querySelector('.subs');
+    if (sb && !sb.clientHeight && !lsInfoRetry) { lsInfoRetry = true; requestAnimationFrame(() => { lsInfoRetry = false; const q = document.querySelector('#lsInfoA .subs'); if (q && q.clientHeight) renderLsInfo(); }); }
+    if (sb && sb.clientHeight && sb.scrollHeight > sb.clientHeight + 1) {
+      A.classList.add('tight'); const rc = A.querySelector('.recent'); A.innerHTML = infoTop(true) + (rc ? rc.outerHTML : ''); } }
   // 右上：スパイクの表（このセット）
   const att = {};
   (state.currentRallies || []).forEach(r => { if ((r.type === 'us_kill' || r.type === 'us_spike_err' || r.type === 'spike_attempt') && r.player && r.player !== UNKNOWN_PLAYER) {
@@ -7573,6 +7586,8 @@ const I18N_EN = {
 "タイムの残り（自）": "Timeouts left (us)",
 "タイムアウト": "Timeout",
 "タイムアウトで見る": "Check at timeouts",
+"タイム（相手）": "TO (opp.)",
+"タイム（自）": "TO (us)",
 "タッチ": "Touch",
 "タッチネット": "Net touch",
 "タップだけ": "Tap only",
@@ -7904,6 +7919,7 @@ const I18N_EN = {
 "横にして記録": "Turn sideways to record",
 "横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。": "Landscape court diagram orientation (screen bottom = bench side). Swaps automatically each set; ⇄ on the court diagram also fixes it.",
 "次に自チームがサーブする人は？": "Who serves next for our team?",
+"次のサーバー": "Next server",
 "次のサーバーは？": "Next server?",
 "次のセットに進むと、現在のセットは確定されます。": "Moving to the next set finalizes the current set.",
 "次のプレー": "Next play",
