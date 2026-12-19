@@ -1740,6 +1740,9 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sp-photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sp-loupe { display: none; position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--blue); background-color: var(--floor); background-repeat: no-repeat; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
 .sp-loupe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; }
+.sp-sit { margin: 2px 0 6px; }
+.sp-sit .btn { font-size: 12px; padding: 6px 8px; }
+.sp-sitname { font-size: 15px !important; }
 .sp-p1 { font-size: 13px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sp-tbl select, .sp-p1 select { font-size: 14px; padding: 2px 4px; }
 .sp-tbl input[type=checkbox] { width: 20px; height: 20px; }
@@ -2592,6 +2595,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <div class="sc-score">立ち位置（写真から）</div>
     <button class="btn small success" onclick="spSave()">残す</button>
   </div>
+  <div class="sc-seg sp-sit" id="spSit"></div>
   <div class="sp-step" id="spStep"></div>
   <div class="sp-photo empty" id="spPhoto"><img id="spImg" alt=""><svg id="spOver" xmlns="http://www.w3.org/2000/svg"></svg><div class="sp-loupe" id="spLoupe"></div></div>
   <div class="sc-btns sc-btns3">
@@ -7807,7 +7811,7 @@ function scDesc(e){
     case 'oa': return `${V}のスパイク ${e.res === 'kill' ? '決められた' : e.res === 'dug' ? '拾った' : 'ミス'}`;
     case 'pt': return `${e.w === 's' ? T : V}の点（その他）`;
     case 'end': return 'セット終了';
-    case 'pos': return '立ち位置（写真）';
+    case 'pos': return `立ち位置（${spSitName(e.sit)}）`;
   }
   return '';
 }
@@ -7905,7 +7909,7 @@ function scRenderSheet(){
   if (bigSrv) { const ar = scTop(bigSrv.ar), ty = scTop(bigSrv.ty); plan.push(`<b>レシーブ</b>：サーブは <b>#${bigSrv.n}</b> に注意（${bigSrv.tot}本・エース${bigSrv.ace}・ミス${bigSrv.err}${ty ? '・' + (SC_TYP.find(t => t[0] === ty[0]) || [])[1] : ''}）${ar ? `。こちらのコートの<b>${ar[0]}</b>によく来る` : ''}`); }
 
   const spPart = spSheetPart(sel, T);
-  if (spPart.plan) plan.splice(1, 0, spPart.plan);
+  plan.splice(1, 0, ...spPart.plans);
   const k = 13;
   let h = `<div class="sc-sec"><h3>${T}の作戦シート</h3><div class="sc-note">${sel.map(x => `${escapeHtml((x.date || '').slice(5).replace('-', '/'))} 対${escapeHtml(x.vs)}`).join('・')}／点 ${pts.length}（${T} ${ptsS}）・スパイク ${att.length}・サーブ ${srv.length}・レシーブ ${rec.length}<br>場所は<b>こちら（${T}と対戦する側）から見た左・右</b>。図は下がこちらのコート、上が${T}のコート。</div></div>`;
   h += `<div class="sc-sec"><h3>作戦</h3>${plan.length ? `<ol class="sc-plan">${plan.map(x => `<li>${x}</li>`).join('')}</ol>` : '<div class="sc-note">記録がまだ足りません。</div>'}<div class="sc-legend">記録の数が少ないものは目安です。最後は目で見た印象と合わせて決めてください。</div></div>`;
@@ -8024,7 +8028,7 @@ function spCourtPt(p, mats){ const [x, y] = spApply(mats.H, p.px, p.py); return 
 function spOpen(){
   if (!scCur) return;
   const r = scReplay(scCur);
-  spSt = { src: null, w: 0, h: 0, front: 'c', corners: [], pl: [], p1: r.rot || r.next || '', drag: null, saved: false };
+  spSt = { src: null, w: 0, h: 0, front: 'c', corners: [], pl: [], p1: r.rot || r.next || '', sit: (spSt && spSt.sit) || 'rec', drag: null, saved: false };
   const f = document.getElementById('spFile'), img = document.getElementById('spImg'); if (f) f.value = ''; if (img) img.removeAttribute('src');
   showScreen('screen-scout-pos'); spRender();
 }
@@ -8040,13 +8044,14 @@ function spToggleFront(){ spSt.front = spSt.front === 'c' ? 'a' : 'c'; spRender(
 function spUndoPt(){ if (spSt.pl.length) spSt.pl.pop(); else spSt.corners.pop(); spRender(); }
 function spStepTxt(){
   const T = escapeHtml(scT());
-  if (!spSt.src) return `写真を選んでください（${T}がサーブを受ける瞬間・コートの角が4つ写っているもの）`;
+  if (!spSt.src) return spSt.sit === 'rec' ? `場面を選んでから写真を選ぶ（${T}がサーブを受ける瞬間・コートの角が4つ写っているもの）` : `場面を選んでから写真を選ぶ（こちらが打つ瞬間の${T}の守り・コートの角が4つ写っているもの）`;
   if (spSt.corners.length < 4) return `<b>${spSt.corners.length + 1}／4</b>　<b>${spCornerName(spSt.corners.length)}</b>を押す（${T}の選手から見て左・右）。押したまま動かすと拡大して合わせられます`;
   return `選手の<b>両足のまん中</b>を押す（${spSt.pl.length}人）。線が写真のコートと合っていなければ「1つ戻す」で角を押し直す`;
 }
 function spRender(){
   if (!spSt) return;
   document.getElementById('spStep').innerHTML = spStepTxt();
+  document.getElementById('spSit').innerHTML = SP_SIT.map(([k, t]) => `<button class="btn small ${spSt.sit === k ? 'on' : ''}" onclick="spSetSit('${k}')">${t}</button>`).join('');
   const box = document.getElementById('spPhoto'), img = document.getElementById('spImg');
   box.classList.toggle('empty', !spSt.src); img.style.display = spSt.src ? '' : 'none';
   document.getElementById('spFront').textContent = `前の2点：${SP_FRONT[spSt.front].name}`;
@@ -8074,7 +8079,7 @@ function spRenderResult(){
   const T = escapeHtml(scT()), nums = (scCur.nums || []).slice().sort((a, b) => a - b);
   const pl = spSt.pl.map(p => Object.assign({}, p, spCourtPt(p, mats)));
   const opt = (cur, list, none) => `<option value="">${none}</option>` + list.map(n => `<option value="${n}" ${cur === n ? 'selected' : ''}>#${n}</option>`).join('');
-  let h = `<div class="sc-sec"><div class="sp-p1">このときの${T}のP1（サーブ順）<select onchange="spSt.p1=this.value">${opt(spSt.p1, nums.concat(spSt.p1 && !nums.includes(spSt.p1) ? [spSt.p1] : []), '不明')}</select></div>`;
+  let h = `<div class="sc-sec"><div class="sp-p1">ローテ（このときの${T}のP1＝サーブ順）<select onchange="spSt.p1=this.value">${opt(spSt.p1, nums.concat(spSt.p1 && !nums.includes(spSt.p1) ? [spSt.p1] : []), '不明')}</select></div>`;
   h += `<div class="sc-big">${spCourtSvg(15, pl.map((p, i) => ({ n: p.n, x: p.x, y: p.y, lib: p.lib, tag: String.fromCharCode(65 + i) })), true)}</div>`;
   h += `<div class="sc-legend">こちら（${T}と対戦する側）から見た図。上が${T}のエンドライン・下がネット。目盛り＝縦はネットからのm、横は${T}の選手から見て左からのm（図では右が0）。点線＝サーブを受ける人どうしの間</div>`;
   if (pl.length) {
@@ -8093,9 +8098,9 @@ function spSave(){
   const mats = spMats();
   if (!mats || !spSt.pl.length) { alert('コートの角を4つと、選手を1人以上押してください'); return; }
   const pl = spSt.pl.map(p => { const c = spCourtPt(p, mats); const o = { x: c.x, y: c.y }; if (p.n) o.n = p.n; if (p.lib) o.lib = true; return o; });
-  scCur.ev.push({ k: 'pos', p1: spSt.p1 || null, pl, t: Date.now() }); scSave();
+  scCur.ev.push({ k: 'pos', sit: spSt.sit, p1: spSt.p1 || null, pl, t: Date.now() }); scSave();
   spSt.saved = true; history.back();
-  setTimeout(() => { const l = document.getElementById('scLast'); if (l) l.textContent = `立ち位置を残しました（${pl.length}人）`; }, 50);
+  const sn = spSitName(spSt.sit); setTimeout(() => { const l = document.getElementById('scLast'); if (l) l.textContent = `立ち位置を残しました（${sn}・${pl.length}人）`; }, 50);
 }
 // 押す・動かす（押したまま動かすと拡大鏡）
 function spXY(ev){
@@ -8131,6 +8136,31 @@ function spLoupe(q){
   L.style.left = Math.max(0, Math.min(W - 2 * R, q.dx - R)) + 'px';
   L.style.top = (q.dy - 2 * R - 40 >= 0 ? q.dy - 2 * R - 40 : q.dy + 40) + 'px';
 }
+// 場面（2026-12-19 本人「サーブ打つ際のポジションはいらない。サーブレシーブとどの位置から打たれるときどの位置にいるか知りたい」）
+const SP_SIT = [['rec', 'サーブレシーブ'], ['L', 'こちらのレフトから打たれる'], ['C', 'こちらのセンターから打たれる'], ['R', 'こちらのライトから打たれる'], ['B', 'こちらのバックアタック']];
+const SP_ACT = { L: 'こちらのレフトから打つ', C: 'こちらのセンターから打つ', R: 'こちらのライトから打つ', B: 'こちらがバックアタックを打つ' };
+function spSitName(k){ return (SP_SIT.find(s => s[0] === k) || SP_SIT[0])[1]; }
+function spSetSit(k){ spSt.sit = k; spRender(); }
+// 何枚かの写真を背番号ごとに平均する（毎回同じ所にはいないので「だいたいの位置」とばらつき）
+function spAgg(evs){
+  const by = {}, loose = [];
+  evs.forEach(e => e.pl.forEach(p => { if (p.n) (by[p.n] = by[p.n] || []).push(p); else loose.push(p); }));
+  const pl = Object.entries(by).map(([n, ps]) => {
+    const x = ps.reduce((s, p) => s + p.x, 0) / ps.length, y = ps.reduce((s, p) => s + p.y, 0) / ps.length;
+    return { n, x, y, cnt: ps.length, sd: Math.sqrt(ps.reduce((s, p) => s + (p.x - x) ** 2 + (p.y - y) ** 2, 0) / ps.length), lib: ps.some(p => p.lib) };
+  });
+  if (pl.length >= 2) return { pl, loose, avg: true };
+  return { pl: evs[evs.length - 1].pl, loose: [], avg: false };   // 背番号が入っていないとき：最後の1枚
+}
+// いちばん空いている所＝いちばん近い選手から最も遠い点（ネット際の2〜1mは除く）
+function spEmpty(pl, xmax){
+  let best = null;
+  for (let x = 0.3; x <= xmax + 1e-9; x += 0.3) for (let y = 0.3; y <= 8.7 + 1e-9; y += 0.3) {
+    let d = Infinity; pl.forEach(p => { const v = Math.hypot(p.x - x, p.y - y); if (v < d) d = v; });
+    if (isFinite(d) && (!best || d > best.d)) best = { x, y, d };
+  }
+  return best;
+}
 // 立ち位置の図（作戦シート・確かめ用）：vf＝上が記録するチーム。受ける人＝ネットから3mより後ろの人
 function spSeams(pl){
   const rec = pl.filter(p => p.x < 6 && p.x > -2).sort((a, b) => a.y - b.y), gaps = [];
@@ -8138,38 +8168,57 @@ function spSeams(pl){
   const depth = rec.length ? rec.reduce((s, p) => s + (9 - p.x), 0) / rec.length : null;
   return { rec, gaps, depth };
 }
-function spCourtSvg(k, pl, ticks){
-  const m = scMap(k, 'vf', [-1.5, 9.6]);
-  let s = `<svg viewBox="0 0 ${m.W.toFixed(1)} ${m.H.toFixed(1)}" xmlns="http://www.w3.org/2000/svg">` + scCourtBase(m, k, null);
-  const ln = (a, b, c, w, d) => { const p = m.P(a[0], a[1]), q = m.P(b[0], b[1]); return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" ${d ? 'stroke-dasharray="4 3"' : ''}/>`; };
+let spClipN = 0;
+function spCourtSvg(k, pl, ticks, o){
+  o = o || {};
+  const m = scMap(k, 'vf', [-1.5, 9.6]), f = v => v.toFixed(1);
+  let s = `<svg viewBox="0 0 ${f(m.W)} ${f(m.H)}" xmlns="http://www.w3.org/2000/svg">` + scCourtBase(m, k, null);
+  const ln = (a, b, c, w, d) => { const p = m.P(a[0], a[1]), q = m.P(b[0], b[1]); return `<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="${c}" stroke-width="${w}" ${d ? 'stroke-dasharray="4 3"' : ''}/>`; };
   for (let i = 1; i < 9; i++) { s += ln([i, 0], [i, 9], 'var(--sub)', 0.5) + ln([0, i], [9, i], 'var(--sub)', 0.5); }
   if (ticks) {
-    const tx = (x, y, t, a) => { const p = m.P(x, y); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${(k * 0.55).toFixed(1)}" text-anchor="${a || 'middle'}" dominant-baseline="middle" fill="var(--sub)" font-family="var(--f-ui)">${t}</text>`; };
+    const tx = (x, y, t, a) => { const p = m.P(x, y); return `<text x="${f(p[0])}" y="${f(p[1])}" font-size="${f(k * 0.55)}" text-anchor="${a || 'middle'}" dominant-baseline="middle" fill="var(--sub)" font-family="var(--f-ui)">${t}</text>`; };
     for (let i = 0; i <= 9; i += 3) { s += tx(-0.8, i, i) + tx(9 - i, 9.9, i, 'start'); }
   }
+  (o.loose || []).forEach(p => { const q = m.P(p.x, p.y); s += `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(k * 0.15)}" fill="var(--sub)" opacity=".6"/>`; });
   const sm = spSeams(pl);
-  sm.gaps.forEach(g => { const p = m.P(g.a.x, g.a.y), q = m.P(g.b.x, g.b.y), c = m.P(g.mid.x, g.mid.y); s += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${c[0].toFixed(1)}" y="${(c[1] - k * 0.5).toFixed(1)}" font-size="${(k * 0.6).toFixed(1)}" font-weight="700" text-anchor="middle" fill="var(--blue)" font-family="var(--f-ui)">${g.w.toFixed(1)}m</text>`; });
+  if (o.seams !== false) sm.gaps.forEach(g => { const p = m.P(g.a.x, g.a.y), q = m.P(g.b.x, g.b.y), c = m.P(g.mid.x, g.mid.y); s += `<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${f(c[0])}" y="${f(c[1] - k * 0.5)}" font-size="${f(k * 0.6)}" font-weight="700" text-anchor="middle" fill="var(--blue)" font-family="var(--f-ui)">${g.w.toFixed(1)}m</text>`; });
+  if (o.empty) { const q = m.P(o.empty.x, o.empty.y), r = k * 0.4, c0 = m.P(0, 9), c1 = m.P(9, 0), cid = 'spc' + (++spClipN); s += `<clipPath id="${cid}"><rect x="${f(Math.min(c0[0], c1[0]))}" y="${f(Math.min(c0[1], c1[1]))}" width="${f(Math.abs(c1[0] - c0[0]))}" height="${f(Math.abs(c1[1] - c0[1]))}"/></clipPath><circle clip-path="url(#${cid})" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(o.empty.d * k)}" fill="var(--blue)" opacity=".10"/><path d="M${f(q[0] - r)} ${f(q[1] - r)}L${f(q[0] + r)} ${f(q[1] + r)}M${f(q[0] + r)} ${f(q[1] - r)}L${f(q[0] - r)} ${f(q[1] + r)}" stroke="var(--blue)" stroke-width="2.5"/>`; }
   pl.forEach(p => {
-    const q = m.P(p.x, p.y), r = k * 0.42, rc = sm.rec.includes(p);
-    s += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${p.lib ? 'var(--sub)' : 'var(--paper)'}" stroke="var(--black)" stroke-width="${rc ? 2.2 : 1.2}"/>` +
-      `<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${(k * 0.5).toFixed(1)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${p.lib ? 'var(--paper)' : 'var(--black)'}" font-family="var(--f-ui)">${escapeHtml(p.n || p.tag || '?')}</text>`;
+    const q = m.P(p.x, p.y), r = k * 0.42, rc = o.seams !== false && sm.rec.includes(p);
+    if (p.sd && p.cnt > 1) s += `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(Math.max(r, p.sd * k))}" fill="none" stroke="var(--black)" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>`;
+    s += `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(r)}" fill="${p.lib ? 'var(--sub)' : 'var(--paper)'}" stroke="var(--black)" stroke-width="${rc ? 2.2 : 1.2}"/>` +
+      `<text x="${f(q[0])}" y="${f(q[1])}" font-size="${f(k * 0.5)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${p.lib ? 'var(--paper)' : 'var(--black)'}" font-family="var(--f-ui)">${escapeHtml(p.n || p.tag || '?')}</text>`;
   });
   return s + '</svg>';
 }
-// 作戦シートの節：ローテ（P1）ごとに最後に残した立ち位置
+// 作戦シートの節：サーブレシーブ＝ローテ（P1）ごと／守り＝こちらの打つ位置ごと。どちらも写真の平均
 function spSheetPart(sel, T){
-  const by = {}; sel.forEach(sc => sc.ev.forEach(e => { if (e.k === 'pos' && e.pl && e.pl.length) by[e.p1 || '?'] = e; }));
-  const keys = Object.keys(by); if (!keys.length) return { html: '', plan: null };
-  let best = null;
-  const cards = keys.map(r => {
-    const e = by[r], sm = spSeams(e.pl), g = sm.gaps.slice().sort((a, b) => b.w - a.w)[0];
-    if (g && (!best || g.w > best.g.w)) best = { r, g, sm };
-    const line = g ? `いちばん広い間：${g.a.n ? '#' + escapeHtml(g.a.n) : '?'}と${g.b.n ? '#' + escapeHtml(g.b.n) : '?'}の間 ${g.w.toFixed(1)}m（こちらから見て${scArea(g.mid)}）` : '受ける人が2人未満';
-    return `<div class="sc-card"><div class="sc-num">P1 ${r === '?' ? '不明' : '#' + escapeHtml(r)}</div><div class="sc-st">受ける人 ${sm.rec.length}人${sm.depth != null ? `・ネットから平均 ${sm.depth.toFixed(1)}m` : ''}<br>${line}</div>${spCourtSvg(11, e.pl, false)}</div>`;
-  });
-  const html = `<div class="sc-sec"><h3>${T}のサーブレシーブの立ち位置（写真から）</h3><div class="sc-cards">${cards.join('')}</div><div class="sc-legend">太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線と数字＝受ける人どうしの間の長さ。上が${T}のエンドライン。</div></div>`;
-  const plan = best && best.g.w >= 2 ? `<b>サーブ（並び）</b>：${best.r === '?' ? '' : `P1 #${escapeHtml(best.r)} の回りは`}<b>${best.g.a.n ? '#' + escapeHtml(best.g.a.n) : '?'}と${best.g.b.n ? '#' + escapeHtml(best.g.b.n) : '?'}の間</b>（こちらから見て${scArea(best.g.mid)}）が ${best.g.w.toFixed(1)}m 空いている。ここへ打つ` : null;
-  return { html, plan };
+  const rec = {}, def = {};
+  sel.forEach(sc => sc.ev.forEach(e => { if (e.k !== 'pos' || !e.pl || !e.pl.length) return; const st = e.sit || 'rec'; if (st === 'rec') (rec[e.p1 || '?'] = rec[e.p1 || '?'] || []).push(e); else (def[st] = def[st] || []).push(e); }));
+  const nm = p => p && p.n ? '#' + escapeHtml(p.n) : '?';
+  let html = '', bestRec = null, bestDef = null;
+  const rk = Object.keys(rec);
+  if (rk.length) {
+    const cards = rk.map(r => {
+      const g = spAgg(rec[r]), sm = spSeams(g.pl), gap = sm.gaps.slice().sort((a, b) => b.w - a.w)[0], em = spEmpty(g.pl, 7.5);
+      if (gap && (!bestRec || gap.w > bestRec.gap.w)) bestRec = { r, gap, n: rec[r].length };
+      return `<div class="sc-card"><div class="sc-num">${r === '?' ? 'ローテ不明' : `ローテ P1 #${escapeHtml(r)}`}</div><div class="sc-st">写真 ${rec[r].length}枚${g.avg && rec[r].length > 1 ? 'の平均' : ''}・受ける人 ${sm.rec.length}人${sm.depth != null ? `・ネットから平均 ${sm.depth.toFixed(1)}m` : ''}<br>${gap ? `いちばん広い間：${nm(gap.a)}と${nm(gap.b)}の間 ${gap.w.toFixed(1)}m（こちらから見て${scArea(gap.mid)}）` : '受ける人が2人未満'}${em ? `<br>空いている所：こちらから見て${scArea(em)}（いちばん近い人から ${em.d.toFixed(1)}m）` : ''}</div>${spCourtSvg(11, g.pl, false, { loose: g.loose, empty: em })}</div>`;
+    });
+    html += `<div class="sc-sec"><h3>${T}のサーブレシーブの立ち位置（ローテごと）</h3><div class="sc-cards">${cards.join('')}</div><div class="sc-legend">太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が${T}のエンドライン。</div></div>`;
+  }
+  const dk = SP_SIT.map(s => s[0]).filter(s => def[s]);
+  if (dk.length) {
+    const cards = dk.map(st => {
+      const g = spAgg(def[st]), em = spEmpty(g.pl, 8);
+      if (em && (!bestDef || em.d > bestDef.em.d)) bestDef = { st, em, n: def[st].length };
+      return `<div class="sc-card"><div class="sc-num sp-sitname">${escapeHtml(spSitName(st))}とき</div><div class="sc-st">写真 ${def[st].length}枚${g.avg && def[st].length > 1 ? 'の平均' : ''}${em ? `<br>空いている所：こちらから見て${scArea(em)}（いちばん近い人から ${em.d.toFixed(1)}m）` : ''}</div>${spCourtSvg(11, g.pl, false, { loose: g.loose, empty: em, seams: false })}</div>`;
+    });
+    html += `<div class="sc-sec"><h3>${T}の守りの立ち位置（こちらの打つ位置ごと）</h3><div class="sc-cards">${cards.join('')}</div><div class="sc-legend">こちらが打つ瞬間の${T}の並び。灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い×と薄い丸＝いちばん空いている所（ネットから1mより後ろ）。</div></div>`;
+  }
+  const plans = [];
+  if (bestRec && bestRec.gap.w >= 2) plans.push(`<b>サーブ（並び）</b>：${bestRec.r === '?' ? '' : `ローテ P1 #${escapeHtml(bestRec.r)} では、`}<b>${nm(bestRec.gap.a)}と${nm(bestRec.gap.b)}の間</b>（こちらから見て${scArea(bestRec.gap.mid)}）が ${bestRec.gap.w.toFixed(1)}m 空いている。ここへ打つ（写真${bestRec.n}枚）`);
+  if (bestDef && bestDef.em.d >= 1.5) plans.push(`<b>攻め（守りの並び）</b>：${SP_ACT[bestDef.st]}とき、${T}は<b>${scArea(bestDef.em)}</b>が空く（いちばん近い人から ${bestDef.em.d.toFixed(1)}m・写真${bestDef.n}枚）`);
+  return { html, plans };
 }
 // 戻る（端末の「戻る」）から呼ぶ：開いている窓を閉じたら true
 function scBackClose(){
@@ -8236,6 +8285,8 @@ const I18N_EN = {
 "TO図（①②＝": "TO chart (①②=",
 "TO図：全部の図を大きく": "TO chart: all charts, full size",
 "m 空いている。ここへ打つ": "m gap. Serve there",
+"m 空いている。ここへ打つ（写真": "m gap. Serve there (photos: ",
+"m・写真": "m · photos: ",
 "m（こちらから見て": "m (from our side: ",
 "renderSetup エラー": "renderSetup error",
 "× はサーブミス・レシーブミス・被エースの記録から自動で入ります（エースは ◎）": "× is filled in automatically from Serve err., Reception err. and Opp. ace records (Ace is ◎)",
@@ -8320,6 +8371,7 @@ const I18N_EN = {
 "お願い": "Request",
 "から": " from",
 "から → 落ちた所：": " → landed: ",
+"から打つ": " attack",
 "から見て左から": " — from their left",
 "が": " ",
 "がP1（サーブ順）の回りでサイドアウトが取れていない（": " at P1 (serving order): they struggle to side out (",
@@ -8327,6 +8379,16 @@ const I18N_EN = {
 "が取った割合。": " won. ",
 "が取った割合／ブレイク＝": " won / Break = ",
 "が多い（": " most (",
+"が空く（いちばん近い人から": " is open (nearest player ",
+"こちらがバックアタックを打つ": "we hit a back-row attack",
+"こちらが打つ瞬間の": "At the moment we hit — ",
+"こちらのセンターから打たれる": "Our middle attacks",
+"こちらのセンターから打つ": "we attack from the middle",
+"こちらのバックアタック": "Our back-row attack",
+"こちらのライトから打たれる": "Our right side attacks",
+"こちらのライトから打つ": "we attack from our right",
+"こちらのレフトから打たれる": "Our left side attacks",
+"こちらのレフトから打つ": "we attack from our left",
 "こちら（": "our side (vs. ",
 "このときの": "At this time, ",
 "このセット": "This set",
@@ -8368,9 +8430,12 @@ const I18N_EN = {
 "つながれた": "Dug",
 "つながれた・点なし": "Dug, no point",
 "ですか？ （キャンセル＝": "? (Cancel = ",
+"では、": ": ",
 "で選択されています。 別の選手を選んでください。": " is already selected. Pick another player.",
 "と": " and ",
 "と P": " and P",
+"とき": "",
+"とき、": ", ",
 "と交代": " — sub out",
 "と交代）": " sub)",
 "と入替": " swap",
@@ -8400,6 +8465,7 @@ const I18N_EN = {
 "のP1（サーブ順）": " P1 (serving order)",
 "のP1（次にサーブを打つ・最後にサーブを打った人）の背番号": " P1 (next / last server) jersey number",
 "のP1：": " P1: ",
+"のP1＝サーブ順）": " P1 = serving order)",
 "の「画面と記録のしかた」から変えられます。": " → \"Screen & recording\".",
 "の「調整」から変えられます。": " can be changed from \"Adjust\".",
 "の「調整」）": " \"Adjust\")",
@@ -8412,6 +8478,7 @@ const I18N_EN = {
 "のサーブ": " serve",
 "のサーブ →": " serve →",
 "のサーブのとき": " serving,",
+"のサーブレシーブの立ち位置（ローテごと）": " serve-receive positions (by rotation)",
 "のサーブレシーブの立ち位置（写真から）": " serve-receive positions (from photos)",
 "のサーブ（サーバーごと）": " serves (by server)",
 "のスパイク": " attack",
@@ -8421,6 +8488,7 @@ const I18N_EN = {
 "のミス（": " error (",
 "のレシーブ": " reception",
 "のレシーブ（受けた人ごと・弱い順）": " reception (by passer, weakest first)",
+"の並び。灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い×と薄い丸＝いちばん空いている所（ネットから1mより後ろ）。": " formation. Gray = libero · dotted circle = spread across photos · blue × and light circle = most open spot (more than 1 m from net).",
 "の中ほど": " middle",
 "の丸＝落ちた所": "'s circle = landed",
 "の交代・入替": " subs/swaps",
@@ -8429,8 +8497,11 @@ const I18N_EN = {
 "の回りは": " rotation: ",
 "の守り": " defense",
 "の守りの穴（相手のスパイクが落ちた所）": " defensive holes (where attacks landed)",
+"の守りの立ち位置（こちらの打つ位置ごと）": " defensive positions (by where we attack)",
 "の守りは、こちらから見て": "'s defense: from our side, ",
+"の守り・コートの角が4つ写っているもの）": " defense, with all 4 court corners visible)",
 "の左端": " — left end",
+"の平均": " (averaged)",
 "の点（": " point (",
 "の点（その他）": " point (other)",
 "の点（相手のミス・反則）": " point (opp. error / fault)",
@@ -8531,6 +8602,7 @@ const I18N_EN = {
 "サーブコースを入れたサーブだけ（入れる前の被エースも含む）": "Only serves with location entered (incl. Opp. aces before entry)",
 "サーブミス": "Serve err.",
 "サーブミス（": "Service error (",
+"サーブレシーブ": "Serve receive",
 "サーブ以外で点が動いたときは下の「◯◯の点」": "For points without a rally entry, use the \"… point\" buttons",
 "サーブ側・ローテ": "serving side, rotation",
 "サーブ効果率": "Serve efficiency",
@@ -8717,13 +8789,16 @@ const I18N_EN = {
 "ロスター": "Roster",
 "ロスター読み込みエラー": "Roster load error",
 "ローテ": "Rotation",
+"ローテ P1": "Rotation P1",
 "ローテ: R": "Rotation: R",
 "ローテごと": "By rotation",
 "ローテを1つ戻す": "Undo rotation by 1",
 "ローテを1つ進める": "Advance rotation by 1",
 "ローテーションごと（P1＝サーブ順の背番号）": "By rotation (P1 = server's number)",
 "ローテーションを": "Rotation ",
+"ローテ不明": "Rotation unknown",
 "ローテ別": "By rotation",
+"ローテ（このときの": "Rotation (",
 "・": "・",
 "・③＝このセットのR": "・③ = R of this set",
 "・うち被エ": "・incl. Opp. ace",
@@ -8736,6 +8811,7 @@ const I18N_EN = {
 "・レシーブ": " · Receptions",
 "・二重丸＝エース": " · double circle = ace",
 "・二重丸＝被エース": "・Double circle = Opp. ace",
+"・受ける人": " · receivers ",
 "・打った位置なし": "・No hit position",
 "・押すと確定": "・Press to confirm",
 "・数字＝落ちたゾーンの本数（濃いほど多い）": "・Number = balls landed in zone (darker = more)",
@@ -8833,6 +8909,7 @@ const I18N_EN = {
 "全試合バックアップ": "Backup all matches",
 "全部": "All",
 "内訳": "Breakdown",
+"写真": "Photos",
 "写真を選ぶ": "Choose photo",
 "写真を選んでください（": "Choose a photo (",
 "出てきた窓で": "In the panel, tap ",
@@ -8886,11 +8963,14 @@ const I18N_EN = {
 "図を押すと大きく": "Tap a chart to enlarge",
 "場所": "Place",
 "場所は": "Positions are ",
+"場面を選んでから写真を選ぶ（": "Choose the situation, then a photo (",
+"場面を選んでから写真を選ぶ（こちらが打つ瞬間の": "Choose the situation, then a photo (at the moment we hit — ",
 "変える": "Change",
 "外": "Ex",
 "外す": "Clear",
 "大きいTO図": "Full TO chart",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線と数字＝受ける人どうしの間の長さ。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted line and number = gap between receivers. Top: ",
+"太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted circle = spread across photos · blue dotted line and number = gap between receivers · blue × = most open spot. Top: ",
 "失点": "Point lost",
 "失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も": "How to keep lost balls and our Kills/Aces. Also during the match",
 "失点した球の球質: 強打": "Ball type of lost ball: Hard hit",
@@ -8960,6 +9040,7 @@ const I18N_EN = {
 "排球 / VOLLEYBALL": "排球 / VOLLEYBALL",
 "攻め": "Attack",
 "攻めずに返した": "Returned without attacking",
+"攻め（守りの並び）": "Attack (defensive formation)",
 "攻撃の球質（強打／軟打）": "Attack ball type (hard/tip)",
 "新しい試合をはじめる": "Start a new match",
 "新しく記録する": "New scouting",
@@ -8992,6 +9073,8 @@ const I18N_EN = {
 "本決まっている": "",
 "本）": " att.)",
 "本）。この回りでサーブを攻める": "). Serve aggressively in this rotation",
+"枚": "",
+"枚）": ")",
 "横にして記録": "Turn sideways to record",
 "横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。": "Landscape court diagram orientation (screen bottom = bench side). Swaps automatically each set; ⇄ on the court diagram also fixes it.",
 "次に自チームがサーブする人は？": "Who serves next for our team?",
@@ -9105,8 +9188,10 @@ const I18N_EN = {
 "種類・サーブ・消す": "Type / Serve / Delete",
 "種類（ほかはそのまま）": "Type (rest stays)",
 "種類（分かれば）": "Type (if known)",
+"空いている所：こちらから見て": "Open spot (from our side): ",
 "立ち位置を写真から取る": "Positions from a photo",
 "立ち位置を残しました（": "Positions saved (",
+"立ち位置（": "Positions (",
 "立ち位置（写真から）": "Positions (from photo)",
 "立ち位置（写真）": "Positions (photo)",
 "端末のデータが消えると記録も消えます。試合が終わったら書き出しておくと安全です。": "Records are lost if device data is erased. Export after the match to be safe.",
@@ -9292,6 +9377,7 @@ const I18N_EN = {
 "（6人そろいました。以降は自動）": "(All 6 set. Automatic from now on)",
 "（6回を超えます）": " (over 6)",
 "（AIに名前を送らない）": " (names are not sent to the AI)",
+"（いちばん近い人から": " (nearest player ",
 "（うちリベロ": " (liberos:",
 "（こちらから見て": " (from our side: ",
 "（このセット": " (this set",
