@@ -1759,6 +1759,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .sc-btns3 { grid-template-columns: 1fr 1fr 1fr; }
 .sc-btns1 { grid-template-columns: 1fr; }
+.sc-btns2 { grid-template-columns: 3fr 2fr; }
+.sc-photo .btn { padding: 10px 4px; font-size: 13px; }
 .sc-btns1 .btn { padding: 6px 4px; font-size: 12px; }
 .sc-btns .btn, .sc-res .btn, .sc-seg .btn, .sc-foot .btn { white-space: normal; min-width: 0; line-height: 1.3; text-align: center; }
 .sc-btns3 .btn { padding: 6px 4px; font-size: 12px; }
@@ -2586,7 +2588,12 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <button class="btn small outline" onclick="scFlip()">⇅ 上下を入れ替え</button>
     <button class="btn small outline" onclick="scSetEndAsk()">セット終了</button>
   </div>
-  <div class="sc-btns sc-btns1"><button class="btn small outline" onclick="spOpen()">立ち位置を写真から取る</button></div>
+  <div class="sc-btns sc-btns2 sc-photo">
+    <button class="btn small" id="scPhotoBtn" onclick="scPhotoTake()">📷 並びを撮る</button>
+    <button class="btn small outline" id="scPhotoSend" onclick="scPhotoSend()">写真と記録を送る</button>
+  </div>
+  <div class="sc-btns sc-btns1"><button class="btn small outline" onclick="spOpen()">立ち位置を写真から手で取る</button></div>
+  <input type="file" id="scPhotoFile" accept="image/*" capture="environment" hidden onchange="scPhotoLoad(this)">
 </div>
 
 <div class="screen" id="screen-scout-pos">
@@ -6968,7 +6975,8 @@ function importBackup(event) {
       // 相手の記録だけのファイル（作戦シートの「書き出し」・2026-12-19）
       if (data && data.kind === 'scout' && Array.isArray(data.scouts)) {
         if (!confirm(`相手の記録 ${data.scouts.length}件を取り込みます。`)) return;
-        alert(`相手の記録 ${scMerge(data.scouts)}件を追加しました（同じ記録は追加しません）`); event.target.value = ''; return;
+        const nn = scMerge(data.scouts);
+        alert(`相手の記録 ${nn}件を追加しました（同じ記録は追加しません）` + (scMergeAdded ? `\nもうある記録に ${scMergeAdded}件（写真から入れた立ち位置など）を足しました` : '')); event.target.value = ''; return;
       }
 
       // 旧形式(配列のみ)と新形式(オブジェクト)の両対応
@@ -7507,9 +7515,22 @@ function scSave(){
   scSaveAll(list);
 }
 function scMine(){ return scLoad().filter(x => !x.teamId || x.teamId === settings.team); }
+let scMergeAdded = 0;   // 直前の取り込みで、もうある記録に足した出来事の数（写真から入れた立ち位置など）
 function scMerge(arr){
-  const list = scLoad(), ids = new Set(list.map(x => x.id)); let n = 0;
-  (arr || []).forEach(x => { if (x && x.id && Array.isArray(x.ev) && !ids.has(x.id)) { if (!x.teamId || !settings.teams.some(t => t.id === x.teamId)) x.teamId = settings.team; list.push(x); n++; } });
+  const list = scLoad(), ids = new Set(list.map(x => x.id)); let n = 0; scMergeAdded = 0;
+  const key = e => [e.k, e.t, e.pid || '', e.sit || ''].join('|');
+  (arr || []).forEach(x => {
+    if (!x || !x.id || !Array.isArray(x.ev)) return;
+    if (!ids.has(x.id)) { if (!x.teamId || !settings.teams.some(t => t.id === x.teamId)) x.teamId = settings.team; list.push(x); ids.add(x.id); n++; return; }
+    // 同じ記録：無い出来事だけ足して時刻の順に並べ直す（2026-12-20 写真からClaudeが入れた立ち位置を戻すため）
+    const cur = list.find(y => y.id === x.id), have = new Set(cur.ev.map(key));
+    const nu = x.ev.filter(e => e && e.k && e.t && !have.has(key(e)));
+    if (!nu.length) return;
+    cur.ev = cur.ev.concat(nu).sort((a, b) => (a.t || 0) - (b.t || 0)); scMergeAdded += nu.length;
+    (x.nums || []).forEach(v => { if (!cur.nums.includes(v)) cur.nums.push(v); });
+    cur.updatedAt = Date.now();
+    if (scCur && scCur.id === cur.id) scCur = cur;
+  });
   scSaveAll(list); return n;
 }
 const scT = () => (scCur && scCur.team) || '記録するチーム';
@@ -7551,6 +7572,7 @@ function scResume(id){ scCur = scLoad().find(x => x.id === id) || null; if (scCu
 function scDelete(id){
   const x = scLoad().find(y => y.id === id); if (!x) return;
   if (!confirm(`${x.team} 対 ${x.vs} の記録（${x.ev.length}件）を削除しますか？`)) return;
+  x.ev.forEach(e => { if (e.k === 'photo' && e.pid) phDel(e.pid).catch(() => {}); });   // 並びの写真も消す
   scSaveAll(scLoad().filter(y => y.id !== id)); scRenderList();
 }
 function scGoRec(){ scPend = null; showScreen('screen-scout-rec'); scRenderRec(); try { requestWakeLock(); } catch (e) {} }
@@ -7572,7 +7594,8 @@ function scPass(sc, succ){
   const ends = [], turns = {};
   const pred = n => (n && succ && succ[n]) || null;
   sc.ev.forEach(e => {
-    if (e.k === 'pos') { out.push({ e, set, rot: e.p1 || rot, serv: serving, sc: [s, o], ral, turn, fix: true }); return; }   // 立ち位置（写真）：点もサーブ権も動かさない
+    if (e.k === 'pos') { out.push({ e, set, rot: e.p1 || rot, serv: serving, sc: [s, o], ral, turn, fix: true }); return; }
+    if (e.k === 'photo') { out.push({ e, set, rot: rot || e.p1 || null, serv: serving, sc: [s, o], ral, turn, fix: true }); return; }   // 並びの写真：点もサーブ権も動かさない   // 立ち位置（写真）：点もサーブ権も動かさない
     if (e.k === 'end') {
       ends.push({ s, o }); out.push({ e, set, end: true });
       set++; s = 0; o = 0; serving = (sc.sets[set - 1] || {}).first || (((sc.sets[set - 2] || {}).first === 's') ? 'o' : 's');
@@ -7644,7 +7667,7 @@ function scCourtBase(m, k, labels){
 }
 function scRecK(){
   const wrap = document.getElementById('scCourtWrap'), W = Math.min((wrap && wrap.clientWidth) || window.innerWidth - 20, 560);
-  const H = window.innerHeight - 290;
+  const H = window.innerHeight - 350;   // 2026-12-20 写真のボタンの段を足した分
   return Math.max(12, Math.min(W / (SC_Y1 - SC_Y0), H / (SC_X1 - SC_X0)));
 }
 function scRenderRec(){
@@ -7658,6 +7681,7 @@ function scRenderRec(){
   document.getElementById('scPtO').textContent = `${scV()}の点（${scT()}のミス・反則）`;
   const last = r.out.filter(a => !a.end && !a.fix).slice(-1)[0];
   document.getElementById('scLast').textContent = last ? '直前：' + scDesc(last.e) + (last.w ? `（${last.w === 's' ? scT() : scV()}の点）` : '') : '';
+  scPhotoLabel(r);
   scDrawRec(r);
 }
 function scDrawRec(r){
@@ -7789,6 +7813,7 @@ function scUndo(){
   if (!scCur || !scCur.ev.length) return;
   const e = scCur.ev.pop();
   if (e.k === 'end') { const n = scCur.ev.filter(x => x.k === 'end').length; scCur.sets.length = n + 1; }
+  if (e.k === 'photo' && e.pid) phDel(e.pid).catch(() => {});
   scSave(); scPend = null; scRenderRec();
   document.getElementById('scLast').textContent = '取り消しました：' + scDesc(e);
 }
@@ -7812,6 +7837,7 @@ function scDesc(e){
     case 'pt': return `${e.w === 's' ? T : V}の点（その他）`;
     case 'end': return 'セット終了';
     case 'pos': return `立ち位置（${spSitName(e.sit)}）`;
+    case 'photo': return `並びの写真（P1 ${n(e.p1) || '不明'}）`;
   }
   return '';
 }
@@ -7991,6 +8017,94 @@ function scExport(){
   const { sel } = scSheetGames(); if (!sel.length) return;
   const blob = new Blob([JSON.stringify({ scouts: sel, kind: 'scout', app: 'Track every point', exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
   deliverFile(blob, `scout_${sel[0].team}_${(sel[sel.length - 1].date || '').replace(/-/g, '')}.json`);
+}
+// ---------- 並びの写真（2026-12-20 本人「動画取らずにアプリで記録。アプリのなかで写真撮る」） ----------
+// ローテごとに1枚。写真は端末の中（IndexedDB）に置き、記録には {k:'photo', pid, set, p1} だけを残す（localStorageを重くしない）。
+// 「写真と記録を送る」で記録のJSONと写真をまとめて共有 → Driveに置けば、立ち位置はClaudeが写真から入れて、取り込むJSONで戻す
+const PH_DB = 'vb_photos', PH_ST = 'photos';
+let phDbP = null;
+function phDb(){
+  if (!phDbP) phDbP = new Promise((ok, ng) => {
+    if (!window.indexedDB) { ng(new Error('IndexedDBが使えません')); return; }
+    const r = indexedDB.open(PH_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(PH_ST);
+    r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error);
+  });
+  return phDbP;
+}
+function phTx(mode, fn){ return phDb().then(db => new Promise((ok, ng) => { const tx = db.transaction(PH_ST, mode), st = tx.objectStore(PH_ST); let v; const q = fn(st); if (q) q.onsuccess = () => { v = q.result; }; tx.oncomplete = () => ok(v); tx.onerror = () => ng(tx.error); })); }
+const phPut = (k, b) => phTx('readwrite', st => st.put(b, k));
+const phGet = k => phTx('readonly', st => st.get(k));
+const phDel = k => phTx('readwrite', st => st.delete(k));
+// 長い辺を1600pxに縮めてJPEGに（12MBの写真をそのまま溜めない）
+function phShrink(file, max){
+  return new Promise((ok, ng) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, (max || 1600) / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok({ blob: b, w, h }) : ng(new Error('縮められませんでした')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ng(new Error('写真を読めませんでした')); };
+    img.src = url;
+  });
+}
+function scPhotoInfo(r){
+  const rr = r || scReplay(scCur), p1 = rr.rot || rr.next || null;
+  const same = rr.out.filter(a => a.e.k === 'photo' && a.set === rr.set && p1 && String(a.rot) === String(p1)).length;
+  const all = scCur.ev.filter(e => e.k === 'photo').length;
+  return { r: rr, p1, same, all };
+}
+function scPhotoLabel(r){
+  const b = document.getElementById('scPhotoBtn'), s = document.getElementById('scPhotoSend'); if (!b || !scCur) return;
+  const i = scPhotoInfo(r);
+  b.textContent = !i.p1 ? '📷 並びを撮る（P1が不明）' : i.same ? `📷 並びを撮る（P1 #${i.p1}：撮った ${i.same}枚）` : `📷 並びを撮る（P1 #${i.p1}：まだ）`;
+  b.classList.toggle('outline', !!i.same);
+  s.textContent = `写真と記録を送る（${i.all}枚）`;
+}
+function scPhotoTake(){
+  if (!scCur) return;
+  const i = scPhotoInfo();
+  if (!i.p1 && !confirm(`いまの${scT()}のP1が分かっていません。\nこのまま撮りますか？（キャンセル＝先に上の「P1」を押して合わせる）`)) return;
+  document.getElementById('scPhotoFile').click();
+}
+async function scPhotoLoad(input){
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f || !scCur) return;
+  try {
+    const i = scPhotoInfo(), t = Date.now(), pid = `${scCur.id}_${t}`;
+    const { blob, w, h } = await phShrink(f, 1600);
+    await phPut(pid, blob);
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (x) {}
+    scCur.ev.push({ k: 'photo', pid, set: i.r.set, p1: i.p1, sc: [i.r.s, i.r.o], w, h, t }); scSave();
+    try { buzz('tap'); } catch (x) {}
+    scRenderRec();
+    document.getElementById('scLast').textContent = `並びの写真を残しました（第${i.r.set}セット・P1 ${i.p1 ? '#' + i.p1 : '不明'}・${Math.round(blob.size / 1024)}KB）`;
+  } catch (e) { alert('写真を残せませんでした：' + (e && e.message || e)); }
+}
+function phStamp(t){ const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${String(d.getFullYear()).slice(2)}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; }
+async function scPhotoSend(){
+  if (!scCur) return;
+  const r = scReplay(scCur), ph = r.out.filter(a => a.e.k === 'photo');
+  // 名前は英数字だけ（日本語の名前はダウンロードで「download」に変わる端末がある＝写真とJSONの突き合わせが切れる）
+  const base = `scout_${(scCur.date || '').replace(/-/g, '').slice(2) || phStamp(Date.now()).slice(0, 6)}`, files = [], meta = [];
+  for (const a of ph) {
+    let b = null; try { b = await phGet(a.e.pid); } catch (x) {}
+    const name = `${base}_s${a.set}_P1-${a.rot || 'x'}_${phStamp(a.e.t)}.jpg`;
+    meta.push({ pid: a.e.pid, file: name, set: a.set, p1: a.rot || null, sc: a.sc, serv: a.serv, t: a.e.t, missing: !b });
+    if (b) files.push(new File([b], name, { type: 'image/jpeg' }));
+  }
+  const miss = meta.filter(m => m.missing).length;
+  const json = JSON.stringify({ scouts: [scCur], kind: 'scout', app: 'Track every point', exportedAt: new Date().toISOString(), photos: meta }, null, 2);
+  files.unshift(new File([json], `${base}_${phStamp(Date.now())}.json`, { type: 'application/json' }));
+  if (!confirm(`記録1件と写真${files.length - 1}枚を送ります。${miss ? `\n（写真${miss}枚はこの端末に残っていません）` : ''}\n共有の画面でGoogleドライブを選んでください。`)) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files }) && window.matchMedia('(pointer:coarse)').matches) {
+      await navigator.share({ files, title: `${scT()}の記録と写真` }); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  for (const f of files) { downloadBlob(f, f.name); await new Promise(ok => setTimeout(ok, 400)); }
 }
 // ---------- 立ち位置（写真から・2026-12-19 本人「コートに座標を入れて選手の足と足の間を記録して」） ----------
 // 写真の上でコートの角を4つ押す → 射影変換（写真の点→コートのm）で、選手の両足のまん中をコートの座標にする
@@ -8266,6 +8380,7 @@ const I18N_EN = {
 "9ゾーン": "9 zones",
 "9面から選ぶ（従来どおり）。被スパイク・被エースはどの段階でもコート図（触った人も選べる）": "Pick from 9 zones (as before). Opp. kills/aces use the court diagram at any stage (can also pick who touched)",
 "AIに分析させる": "Analyze with AI",
+"IndexedDBが使えません": "IndexedDB is not available",
 "P1(右後/サーブ": "P1 (right back/serve",
 "P1を合わせた": "Set P1",
 "P1＝サーブ（右後）・P2＝右前・P3＝中央前・P4＝左前・P5＝左後・P6＝中央後。サーブは P1→P6→P5": "P1=serve (right back), P2=right front, P3=middle front, P4=left front, P5=left back, P6=middle back. Serve order P1→P6→P5",
@@ -8462,6 +8577,7 @@ const I18N_EN = {
 "に注意（": " — watch out (",
 "に落ちたサーブで崩れている（平均": ": serves landing here break their pass (avg ",
 "に配置されます。 リベロは通常前衛でプレーできませんが、続行しますか?": " will be placed there. A Libero normally can't play front row. Continue?",
+"のP1が分かっていません。 このまま撮りますか？（キャンセル＝先に上の「P1」を押して合わせる）": "'s P1 is unknown. Take the photo anyway? (Cancel = set P1 first with the button above)",
 "のP1（サーブ順）": " P1 (serving order)",
 "のP1（次にサーブを打つ・最後にサーブを打った人）の背番号": " P1 (next / last server) jersey number",
 "のP1：": " P1: ",
@@ -8506,6 +8622,7 @@ const I18N_EN = {
 "の点（その他）": " point (other)",
 "の点（相手のミス・反則）": " point (opp. error / fault)",
 "の点）": " point)",
+"の記録と写真": " record and photos",
 "の記録（": " record (",
 "の選手から見て左からのm（図では右が0）。点線＝サーブを受ける人どうしの間": " players (0 is on the right in the figure). Dotted = gap between receivers",
 "の選手から見て左・右）。押したまま動かすと拡大して合わせられます": " players' left/right). Hold and drag to zoom in",
@@ -8529,6 +8646,7 @@ const I18N_EN = {
 "まとめ": "Summary",
 "まん中": "middle",
 "もう1つ": "One more",
+"もうある記録に": "Added to existing records: ",
 "やめる": "Cancel",
 "やり直す": "Redo",
 "ようこそ": "Welcome",
@@ -8662,6 +8780,7 @@ const I18N_EN = {
 "セットを終わりにしますか？": " — end this set?",
 "セットを終了しますか?": "End this set?",
 "セットアップ画面の描画でエラーが発生しました": "Error while drawing the setup screen",
+"セット・P1": " · P1",
 "セット・ローテ（R1〜R6）・球質で絞れます。": "Filter by set, rotation (R1–R6) and ball type.",
 "セット終了": "End set",
 "セット終了 → 次のセットへ": "End set → next set",
@@ -8836,6 +8955,11 @@ const I18N_EN = {
 "不明・誰も": "Unknown / nobody",
 "両方": "Both",
 "両足のまん中": "midpoint between the feet",
+"並びの写真を残しました（第": "Lineup photo saved (set ",
+"並びの写真（P1": "Lineup photo (P1",
+"並びを撮る": "Photo of lineup",
+"並びを撮る（P1": "Photo of lineup (P1",
+"並びを撮る（P1が不明）": "Photo of lineup (P1 unknown)",
 "中": "Mid",
 "中央": "center",
 "主な数字": "Key numbers",
@@ -8863,6 +8987,7 @@ const I18N_EN = {
 "件追加": " added",
 "件追加 プリセット": " added presets",
 "件（ゾーンだけの記録は「9ゾーン」で見る）": "(zone-only records appear in \"9 zones\")",
+"件（写真から入れた立ち位置など）を足しました": " items (positions from photos, etc.)",
 "件）を削除しますか？": " entries)?",
 "位置を入れ替え": "Swap positions",
 "位置）": "location)",
@@ -8908,8 +9033,13 @@ const I18N_EN = {
 "全試合": "All matches",
 "全試合バックアップ": "Backup all matches",
 "全部": "All",
+"共有の画面でGoogleドライブを選んでください。": "Choose Google Drive on the share screen.",
 "内訳": "Breakdown",
 "写真": "Photos",
+"写真と記録を送る": "Send record + photos",
+"写真と記録を送る（": "Send record + photos (",
+"写真を残せませんでした：": "Could not save the photo: ",
+"写真を読めませんでした": "Could not read the photo",
 "写真を選ぶ": "Choose photo",
 "写真を選んでください（": "Choose a photo (",
 "出てきた窓で": "In the panel, tap ",
@@ -9074,6 +9204,8 @@ const I18N_EN = {
 "本）": " att.)",
 "本）。この回りでサーブを攻める": "). Serve aggressively in this rotation",
 "枚": "",
+"枚はこの端末に残っていません）": " photos are no longer on this device)",
+"枚を送ります。": " photos will be sent.",
 "枚）": ")",
 "横にして記録": "Turn sideways to record",
 "横持ちのコート図の向き（画面の下＝ベンチ側）。セットが替わると自動で入れ替わり、コート図の ⇄ でも直せます。": "Landscape court diagram orientation (screen bottom = bench side). Swaps automatically each set; ⇄ on the court diagram also fixes it.",
@@ -9190,6 +9322,7 @@ const I18N_EN = {
 "種類（分かれば）": "Type (if known)",
 "空いている所：こちらから見て": "Open spot (from our side): ",
 "立ち位置を写真から取る": "Positions from a photo",
+"立ち位置を写真から手で取る": "Mark positions on a photo by hand",
 "立ち位置を残しました（": "Positions saved (",
 "立ち位置（": "Positions (",
 "立ち位置（写真から）": "Positions (from photo)",
@@ -9206,6 +9339,7 @@ const I18N_EN = {
 "総ラリー数": "Total rallies",
 "緑×山吹": "Green × Gold",
 "編集できるセットがありません。": "No sets to edit.",
+"縮められませんでした": "Could not shrink the photo",
 "背番号": "Number",
 "背番号と名前を入れ、出る選手にチェック。リベロは「L」": "Enter numbers and names, check who plays. Libero = \"L\"",
 "背番号（この試合）": "Jersey number (this match)",
@@ -9255,6 +9389,7 @@ const I18N_EN = {
 "触った人（選ぶとその子のミス・「なし」で被スパイク／被エース）": "Touched by (pick = that player's error; \"None\" = Opp. kill / Opp. ace)",
 "言語 / Language": "Language / 言語",
 "記入し直す(並びを空にして、サーブのたびに聞く": "Re-enter (clear the order; ask at every serve",
+"記録1件と写真": "1 record and ",
 "記録がありません。": "No records.",
 "記録がまだ足りません。": "Not enough data yet.",
 "記録しました": "Recorded",
@@ -9390,6 +9525,7 @@ const I18N_EN = {
 "（予想）": " (predicted)",
 "（今回のみ）": "(this time only)",
 "（位置を移動）": "(move position)",
+"（写真": "(",
 "（拾われた所）をタップ": " (or dug) — tap",
 "（最後：": " (last: ",
 "（未入力）": "(not entered)",
@@ -9429,7 +9565,9 @@ const I18N_EN = {
 "／ 黒の破線＝軟打・フェイント": "/ Black dashed = tip / feint",
 "／点": " / Points ",
 "：いちばん打ってくるのは": ": main hitter is ",
+"：まだ）": ": none yet)",
 "：サーブは": ": serves — ",
+"：撮った": ": taken ",
 "＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "？ タップで記入": "? Tap to enter"
 };
