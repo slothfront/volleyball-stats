@@ -476,5 +476,18 @@
 "記録1件と写真": "1 record and ",
 "（写真": "(",
 "：まだ）": ": none yet)",
-"：撮った": ": taken "
+"：撮った": ": taken ",
+"例：3": "e.g. 3",
+"前衛センター": "front middle",
+"前衛ライト": "front right",
+"前衛レフト": "front left",
+"後衛センター": "back middle",
+"後衛ライト": "back right",
+"後衛レフト": "back left",
+"点数は合っていなくてよい": "The score need not be exact",
+"（セッター": " (setter",
+"：サーブ（打った所→落ちた所→サーバー）と相手のサーブ（受けた人・返球）だけでも、次のサーブを打った側を前のラリーの勝ちとして、ローテ・サイドアウトを出します。セッターの背番号を入れると、ローテごとにセッターの位置（S1〜S6）も出ます": ": serves alone (from → landing → server) and opponent serves (receiver, pass quality) are enough. The team that serves next is taken as the winner of the previous rally, giving rotations and side-out rates. Enter the setter's number to see the setter's position (S1–S6) in each rotation",
+"のセッターの背番号（試合ごとに変わらない。同じチームの次の記録にも引き継ぐ）": "'s setter number (same every match; carried over to the next record of this team)",
+"セッターの背番号（分かれば・同じチームの前の記録から引き継ぐ）": "Setter's number (if known; carried over from this team's earlier record)",
+"セッター：": "Setter: "
 }

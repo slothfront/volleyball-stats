@@ -2548,6 +2548,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <label class="sc-lbl">その試合の対戦相手（例：安房）<input type="text" id="scVs" placeholder="対戦相手"></label>
     <label class="sc-lbl">日付<input type="date" id="scDate"></label>
     <label class="sc-lbl">背番号（分かれば・空白で区切る。あとで足せます）<input type="text" id="scNums" inputmode="numeric" placeholder="例：1 2 3 4 5 6 7 8"></label>
+    <label class="sc-lbl">セッターの背番号（分かれば・同じチームの前の記録から引き継ぐ）<input type="text" id="scSetter" inputmode="numeric" placeholder="例：3"></label>
     <div class="sc-lbl">最初のサーブ</div>
     <div class="sc-row2" id="scFirst">
       <button class="btn" data-v="s" onclick="scPickFirst('s')">記録するチーム</button>
@@ -2564,6 +2565,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
       <li>出てきた窓で<b>背番号</b>と<b>結果</b>を押す（結果を押すと閉じる）</li>
       <li>エンドラインの後ろから始めるとサーブ、コートの中から始めるとスパイク。どちらのチームかも打った所で決まります</li>
       <li>サーブ以外で点が動いたときは下の「◯◯の点」</li>
+      <li><b>点数は合っていなくてよい</b>：サーブ（打った所→落ちた所→サーバー）と相手のサーブ（受けた人・返球）だけでも、次のサーブを打った側を前のラリーの勝ちとして、ローテ・サイドアウトを出します。セッターの背番号を入れると、ローテごとにセッターの位置（S1〜S6）も出ます</li>
     </ol>
     2人いるときは、1人が背番号を読み上げ、1人が押すと速く入れられます。別の試合を別の端末で記録したら、ホームの「バックアップを保存」→もう1台で「バックアップから戻す」で1台に集められ、作戦シートは同じチームの記録をまとめて出せます。
   </div>
@@ -7563,8 +7565,11 @@ function scNumsFrom(s){ return [...new Set(String(s || '').replace(/[０-９]/g,
 function scStart(){
   const team = document.getElementById('scTeam').value.trim(), vs = document.getElementById('scVs').value.trim();
   if (!team) { alert('記録するチームを入れてください'); return; }
+  const prev = scMine().filter(x => x.team === team && x.setter).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  const setter = scNumsFrom(document.getElementById('scSetter').value)[0] || (prev ? prev.setter : null);
   scCur = { id: 'sc_' + Date.now(), teamId: settings.team, team, vs: vs || '対戦相手', date: document.getElementById('scDate').value || '',
     nums: scNumsFrom(document.getElementById('scNums').value), sets: [{ first: scFirstPick }], ev: [], flip: false, createdAt: Date.now() };
+  if (setter) { scCur.setter = setter; if (!scCur.nums.includes(setter)) scCur.nums.push(setter); }
   scSave(); document.getElementById('scVs').value = '';
   scGoRec();
 }
@@ -7593,11 +7598,12 @@ function scPass(sc, succ){
   const out = []; let set = 1, s = 0, o = 0, serving = (sc.sets[0] || {}).first || 'o', rot = null, prevRot = null, pend = false, ral = 0, turn = serving === 's' ? 0 : -1;
   const ends = [], turns = {};
   const pred = n => (n && succ && succ[n]) || null;
+  let openA = null;   // 勝ち負けがまだ決まっていないサーブ（次のサーブで決める）
   sc.ev.forEach(e => {
     if (e.k === 'pos') { out.push({ e, set, rot: e.p1 || rot, serv: serving, sc: [s, o], ral, turn, fix: true }); return; }
     if (e.k === 'photo') { out.push({ e, set, rot: rot || e.p1 || null, serv: serving, sc: [s, o], ral, turn, fix: true }); return; }   // 並びの写真：点もサーブ権も動かさない   // 立ち位置（写真）：点もサーブ権も動かさない
     if (e.k === 'end') {
-      ends.push({ s, o }); out.push({ e, set, end: true });
+      openA = null; ends.push({ s, o }); out.push({ e, set, end: true });
       set++; s = 0; o = 0; serving = (sc.sets[set - 1] || {}).first || (((sc.sets[set - 2] || {}).first === 's') ? 'o' : 's');
       rot = null; prevRot = null; pend = false; ral = 0; turn = serving === 's' ? 0 : -1; return;
     }
@@ -7605,6 +7611,12 @@ function scPass(sc, succ){
       rot = e.n; pend = false; if (serving === 's' && turn >= 0) (turns[set] = turns[set] || {})[turn] = e.n;
       out.push({ e, set, rot, serv: serving, sc: [s, o], ral, turn, fix: true }); return;
     }
+    // 点を押していない（サーブとレシーブだけの記録・2026-12-20 本人「正確に点数を把握する必要ない」）：
+    // 次のサーブを打った側が前のラリーを取った、と決める（a.inf＝決めた点）
+    if ((e.k === 'ss' || e.k === 'os') && openA) {
+      const w0 = e.k === 'ss' ? 's' : 'o'; openA.w = w0; openA.inf = true; ral++; if (w0 === 's') s++; else o++;
+    }
+    openA = null;
     if (e.k === 'ss' && serving === 'o') { serving = 's'; prevRot = rot; rot = null; pend = true; turn++; }   // 点の記録漏れ：サーブの記録を信じる
     if (e.k === 'os' && serving === 's') serving = 'o';
     if (pend) { rot = (e.k === 'ss' && e.n) ? e.n : (pred(prevRot) || null); pend = false; }
@@ -7612,6 +7624,7 @@ function scPass(sc, succ){
     if (e.k === 'ss' && e.n && turn >= 0) { (turns[set] = turns[set] || {})[turn] = e.n; }
     const a = { e, set, rot, serv: serving, sc: [s, o], ral, turn };
     const w = scWin(e);
+    if (w) openA = null; else if (e.k === 'ss' || e.k === 'os') openA = a;
     if (w) {
       a.w = w; ral++;
       if (w === 's') { s++; if (serving === 'o') { serving = 's'; prevRot = rot; rot = null; pend = true; turn++; } }
@@ -7676,7 +7689,8 @@ function scRenderRec(){
   const serv = r.serving === 's' ? scT() : scV();
   document.getElementById('scScore').innerHTML = `${escapeHtml(scT())} ${r.s} – ${r.o} ${escapeHtml(scV())}<small>第${r.set}セット（セット ${won[0]}–${won[1]}）</small>`;
   const rotTxt = r.rot ? '#' + r.rot : (r.next ? '#' + r.next + '（予想）' : '?');
-  document.getElementById('scInfo').innerHTML = `<span>サーブ：<b>${escapeHtml(serv)}</b></span><button class="sc-chip" onclick="scAskRot()">${escapeHtml(scT())}のP1：${rotTxt}</button>`;
+  const sp = scSetterPos(r.rot || r.next, r.succ, scCur.setter);
+  document.getElementById('scInfo').innerHTML = `<span>サーブ：<b>${escapeHtml(serv)}</b></span><button class="sc-chip" onclick="scAskRot()">${escapeHtml(scT())}のP1：${rotTxt}</button><button class="sc-chip" onclick="scAskSetter()">セッター：${scCur.setter ? '#' + escapeHtml(scCur.setter) + (sp ? '（' + scPosName(sp) + '）' : '') : '?'}</button>`;
   document.getElementById('scPtS').textContent = `${scT()}の点（相手のミス・反則）`;
   document.getElementById('scPtO').textContent = `${scV()}の点（${scT()}のミス・反則）`;
   const last = r.out.filter(a => !a.end && !a.fix).slice(-1)[0];
@@ -7716,7 +7730,8 @@ function scTap(ev){
     const f = scPend.from;
     scPend.k = f.x < 0 ? 'ss' : f.x > 18 ? 'os' : f.x <= 9 ? 'sa' : 'oa';
     const r = scReplay(scCur);
-    if (scPend.k === 'ss') { scPend.n = r.rot || r.next || null; const lt = scLastTyp(scPend.n); if (lt) scPend.typ = lt; }
+    // 直前が相手のサーブ（点を押していない）なら、次のサーバー＝サーブ順の次の人
+    if (scPend.k === 'ss') { scPend.n = r.serving === 's' ? (r.rot || r.next || null) : ((r.rot && r.succ[r.rot]) || r.next || null); const lt = scLastTyp(scPend.n); if (lt) scPend.typ = lt; }
     if (scPend.k === 'sa' || scPend.k === 'oa') scPend.pow = 'h';
     scDrawRec(r); scOpenPanel();
   }
@@ -7826,6 +7841,21 @@ function scAskRot(){
   scCur.ev.push({ k: 'ss', n, res: 'set', t: Date.now() }); scSave(); scRenderRec();
 }
 function scLeave(){ history.back(); }
+// セッターの位置（2026-12-20 本人「サーバーを記録すればローテーションは分かるし、セッターの番号は試合ごとに変わらない」）
+// サーブ順（succ：サーバー→次のサーバー）をP1から辿ると、P2…P6の人が分かる→セッターが何番の位置か
+const SC_POS = { 1: '後衛ライト', 2: '前衛ライト', 3: '前衛センター', 4: '前衛レフト', 5: '後衛レフト', 6: '後衛センター' };
+function scPosName(i){ return `S${i}・${SC_POS[i]}`; }
+function scSetterPos(p1, succ, setter){
+  if (!p1 || !setter || !succ) return null;
+  let n = String(p1);
+  for (let i = 1; i <= 6; i++) { if (n === String(setter)) return i; n = succ[n]; if (!n) return null; }
+  return null;
+}
+function scAskSetter(){
+  const v = prompt(`${scT()}のセッターの背番号（試合ごとに変わらない。同じチームの次の記録にも引き継ぐ）`, scCur.setter || '');
+  if (v == null) return; const n = scNumsFrom(v)[0] || null;
+  scCur.setter = n; if (n && !scCur.nums.includes(n)) scCur.nums.push(n); scSave(); scRenderRec();
+}
 function scDesc(e){
   const T = scT(), V = scV(), n = x => x ? '#' + x : '';
   const R = { ace: 'エース', err: 'ミス', in: '入った', kill: '決定', dug: '拾われた', blk: 'ブロックされた', set: 'P1を合わせた' };
@@ -7914,6 +7944,7 @@ function scRenderSheet(){
   const softK = oat.filter(a => a.e.res === 'kill' && a.e.pow === 's').length;
   // ローテ（P1の背番号）
   const order = scOrder(succ, A);
+  const succS = scSuccOf(sel), setterS = (sel.filter(x => x.setter).slice(-1)[0] || {}).setter;   // セッターの位置（S1〜S6）
   const byRot = {}; pts.forEach(a => { const r = a.rot || '?'; const o = byRot[r] = byRot[r] || { rcv: 0, so: 0, srv: 0, br: 0, att: {} }; if (a.serv === 'o') { o.rcv++; if (a.w === 's') o.so++; } else { o.srv++; if (a.w === 's') o.br++; } });
   att.forEach(a => { const r = a.rot || '?', o = byRot[r] = byRot[r] || { rcv: 0, so: 0, srv: 0, br: 0, att: {} }; const n = a.e.n || '?'; o.att[n] = (o.att[n] || 0) + 1; });
 
@@ -7976,7 +8007,7 @@ function scRenderSheet(){
   const rk = order.concat(Object.keys(byRot).filter(r => !order.includes(r)));
   if (pts.length) {
     h += `<table class="sc-tbl"><tr><th>P1</th><th>サイドアウト</th><th>ブレイク</th><th>よく打つ人</th></tr>` +
-      rk.filter(r => byRot[r]).map(r => { const o = byRot[r], ta = Object.entries(o.att).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, c]) => `#${n}(${c})`).join(' '); return `<tr><td>${r === '?' ? '不明' : '#' + escapeHtml(r)}</td><td>${o.so}/${o.rcv}（${scPct(o.so, o.rcv)}）</td><td>${o.br}/${o.srv}（${scPct(o.br, o.srv)}）</td><td>${ta || '-'}</td></tr>`; }).join('') + `</table>`;
+      rk.filter(r => byRot[r]).map(r => { const o = byRot[r], ta = Object.entries(o.att).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, c]) => `#${n}(${c})`).join(' '); const si = scSetterPos(r, succS, setterS); return `<tr><td>${r === '?' ? '不明' : '#' + escapeHtml(r) + (si ? `<br><small>S${si}</small>` : '')}</td><td>${o.so}/${o.rcv}（${scPct(o.so, o.rcv)}）</td><td>${o.br}/${o.srv}（${scPct(o.br, o.srv)}）</td><td>${ta || '-'}</td></tr>`; }).join('') + `</table>`;
     h += `<div class="sc-legend">サイドアウト＝相手のサーブのとき${T}が取った割合／ブレイク＝${T}のサーブのとき${T}が取った割合。${order.length ? `サーブ順（記録から）：${order.map(n => '#' + n).join('→')}` : 'サーブ順はまだ分かりません（サーバーを入れると覚えます）。'}</div>`;
   } else h += '<div class="sc-note">点の記録がありません。</div>';
   h += `</div>`;
@@ -8307,7 +8338,8 @@ function spCourtSvg(k, pl, ticks, o){
 }
 // 作戦シートの節：サーブレシーブ＝ローテ（P1）ごと／守り＝こちらの打つ位置ごと。どちらも写真の平均
 function spSheetPart(sel, T){
-  const rec = {}, def = {};
+  const rec = {}, def = {}, succ = scSuccOf(sel), setter = (sel.filter(x => x.setter).slice(-1)[0] || {}).setter;
+  const sLbl = r => { const i = scSetterPos(r, succ, setter); return i ? `（セッター ${scPosName(i)}）` : ''; };
   sel.forEach(sc => sc.ev.forEach(e => { if (e.k !== 'pos' || !e.pl || !e.pl.length) return; const st = e.sit || 'rec'; if (st === 'rec') (rec[e.p1 || '?'] = rec[e.p1 || '?'] || []).push(e); else (def[st] = def[st] || []).push(e); }));
   const nm = p => p && p.n ? '#' + escapeHtml(p.n) : '?';
   let html = '', bestRec = null, bestDef = null;
@@ -8316,7 +8348,7 @@ function spSheetPart(sel, T){
     const cards = rk.map(r => {
       const g = spAgg(rec[r]), sm = spSeams(g.pl), gap = sm.gaps.slice().sort((a, b) => b.w - a.w)[0], em = spEmpty(g.pl, 7.5);
       if (gap && (!bestRec || gap.w > bestRec.gap.w)) bestRec = { r, gap, n: rec[r].length };
-      return `<div class="sc-card"><div class="sc-num">${r === '?' ? 'ローテ不明' : `ローテ P1 #${escapeHtml(r)}`}</div><div class="sc-st">写真 ${rec[r].length}枚${g.avg && rec[r].length > 1 ? 'の平均' : ''}・受ける人 ${sm.rec.length}人${sm.depth != null ? `・ネットから平均 ${sm.depth.toFixed(1)}m` : ''}<br>${gap ? `いちばん広い間：${nm(gap.a)}と${nm(gap.b)}の間 ${gap.w.toFixed(1)}m（こちらから見て${scArea(gap.mid)}）` : '受ける人が2人未満'}${em ? `<br>空いている所：こちらから見て${scArea(em)}（いちばん近い人から ${em.d.toFixed(1)}m）` : ''}</div>${spCourtSvg(11, g.pl, false, { loose: g.loose, empty: em })}</div>`;
+      return `<div class="sc-card"><div class="sc-num">${r === '?' ? 'ローテ不明' : `ローテ P1 #${escapeHtml(r)}${sLbl(r)}`}</div><div class="sc-st">写真 ${rec[r].length}枚${g.avg && rec[r].length > 1 ? 'の平均' : ''}・受ける人 ${sm.rec.length}人${sm.depth != null ? `・ネットから平均 ${sm.depth.toFixed(1)}m` : ''}<br>${gap ? `いちばん広い間：${nm(gap.a)}と${nm(gap.b)}の間 ${gap.w.toFixed(1)}m（こちらから見て${scArea(gap.mid)}）` : '受ける人が2人未満'}${em ? `<br>空いている所：こちらから見て${scArea(em)}（いちばん近い人から ${em.d.toFixed(1)}m）` : ''}</div>${spCourtSvg(11, g.pl, false, { loose: g.loose, empty: em })}</div>`;
     });
     html += `<div class="sc-sec"><h3>${T}のサーブレシーブの立ち位置（ローテごと）</h3><div class="sc-cards">${cards.join('')}</div><div class="sc-legend">太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が${T}のエンドライン。</div></div>`;
   }
@@ -8600,6 +8632,7 @@ const I18N_EN = {
 "のスパイク": " attack",
 "のスパイク →": " attack →",
 "のスパイク（打った人ごと）": " attacks (by hitter)",
+"のセッターの背番号（試合ごとに変わらない。同じチームの次の記録にも引き継ぐ）": "'s setter number (same every match; carried over to the next record of this team)",
 "のミス・反則）": " error / fault)",
 "のミス（": " error (",
 "のレシーブ": " reception",
@@ -8767,7 +8800,9 @@ const I18N_EN = {
 "セッター": "Setter",
 "セッターのトス": "Setter's sets",
 "セッターの変更は": "Setter change:",
+"セッターの背番号（分かれば・同じチームの前の記録から引き継ぐ）": "Setter's number (if known; carried over from this team's earlier record)",
 "セッター変更": "Change setter",
+"セッター：": "Setter: ",
 "セット": "Set",
 "セット (進行中": "Set (in progress",
 "セット　": "Set　",
@@ -8999,6 +9034,7 @@ const I18N_EN = {
 "使い方を見る": "Open the guide",
 "例: ○○高校": "e.g. ○○ High School",
 "例：1 2 3 4 5 6 7 8": "e.g. 1 2 3 4 5 6 7 8",
+"例：3": "e.g. 3",
 "保存": "Save",
 "保存したスタメンを読み込む": "Load saved starters",
 "保存した記録": "Saved scouting",
@@ -9056,6 +9092,9 @@ const I18N_EN = {
 "前の2点：": "Front 2 points: ",
 "前セットと同じ並びで続ける": "Continue with same order as previous set",
 "前セットの逆": "Reverse of previous set",
+"前衛センター": "front middle",
+"前衛ライト": "front right",
+"前衛レフト": "front left",
 "助": "Guest",
 "助っ人": "Guest",
 "助っ人。集計では「助っ人」1行に合算": "Guest player. Combined into one \"Guest\" row in stats",
@@ -9132,6 +9171,9 @@ const I18N_EN = {
 "強打・選手+ゾーン": "Hard hit · player+zone",
 "強打・選手＋点": "Hard hit · player+dot",
 "当たった": "Touched",
+"後衛センター": "back middle",
+"後衛ライト": "back right",
+"後衛レフト": "back left",
 "得点": "Point",
 "得点のボタン・自チームの帯が左の色、失点のボタン・相手が右の色になります": "Point button / our team's bar takes the left color; point-lost button / opponent takes the right color",
 "得点の内訳": "Points won by type",
@@ -9249,6 +9291,7 @@ const I18N_EN = {
 "点を取ったら左のボタン": "We scored → buttons on the left",
 "点を取られたら右のボタン": "They scored → buttons on the right",
 "点図": "Point chart",
+"点数は合っていなくてよい": "The score need not be exact",
 "点数・ローテの調整": "Fix score / rotation",
 "点（打点→落下点・強打/軟打）": "Points (hit point → landing, hard/soft)",
 "点＋反応": "Point + reaction",
@@ -9518,6 +9561,7 @@ const I18N_EN = {
 "（このセット": " (this set",
 "（このラリーのみ）": "(this rally only)",
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
+"（セッター": " (setter",
 "（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）": "(Error/fault type, first-contact rating ◎○△×, free balls returned, who set. For recording while pausing video)",
 "（上げた＋反応して失点）。": "(set + reacted, point lost).",
 "（上限です）": " (limit reached)",
@@ -9567,6 +9611,7 @@ const I18N_EN = {
 "：いちばん打ってくるのは": ": main hitter is ",
 "：まだ）": ": none yet)",
 "：サーブは": ": serves — ",
+"：サーブ（打った所→落ちた所→サーバー）と相手のサーブ（受けた人・返球）だけでも、次のサーブを打った側を前のラリーの勝ちとして、ローテ・サイドアウトを出します。セッターの背番号を入れると、ローテごとにセッターの位置（S1〜S6）も出ます": ": serves alone (from → landing → server) and opponent serves (receiver, pass quality) are enough. The team that serves next is taken as the winner of the previous rally, giving rotations and side-out rates. Enter the setter's number to see the setter's position (S1–S6) in each rotation",
 "：撮った": ": taken ",
 "＝背番号（この試合だけ変えられる）、L＝リベロ。選手はチームに登録しておけます。": " = jersey number (can change for this match only), L = libero. Keep your team's players in the roster.",
 "？ タップで記入": "? Tap to enter"
