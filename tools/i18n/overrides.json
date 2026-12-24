@@ -583,7 +583,6 @@
 "サーブで": "By serve: ",
 "サーブでの失点（受けた人ごと）": "Points lost on serve (by receiver)",
 "サーブで失点": "Lost on serve",
-"サーブとスパイクは、打った所をコートで押しても始まります": "For serves and attacks you can also just tap the court where it was hit",
 "スパイクで狙う人（ミスした人ごと）": "Who to attack (by player at fault)",
 "スパイクで狙う場所（ローテごと）": "Where to attack (by rotation)",
 "スパイクで狙う場所：": "Where to attack: ",
@@ -602,7 +601,12 @@
 "大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）": "Big number = the latest server (current rotation) / number beside a landing spot = attacker / front row is worked out from the serving order (off after substitutions)",
 "線＝こちらの打った所から／点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人（黄色のL＝リベロ）／大きい番号＝いちばん最近サーブを打った人": "Line = from where we hit it / Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault (yellow L = libero) / big number = the latest server",
 "線＝こちらの打った所から／点＝打たれた所": "Line = from where we hit it / dot = where it was hit to",
-"どこから打たれましたか？": "Where was it hit from?",
-"見えなかったら、打たれた所をそのまま押してください": "If you didn't see, just tap where it was hit to",
-"決まりやすい打ち方：": "What scores most: "
+"決まりやすい打ち方：": "What scores most: ",
+"打った側から、ネットの向こうまで線を引いてください": "Draw from the hitting side across the net",
+"打った所から打たれた所まで、線を引いてください": "Draw a line from where it was hit to where it went",
+"打った所から落ちた所まで、線を引いてください": "Draw a line from where it was hit to where it landed",
+"青い枠の中から、ネットの向こうまで引いてください": "Start inside the blue frame and draw across the net",
+"見えなかったら、打たれた所だけ押してください": "If you didn't see, just tap where it was hit to",
+"1か所ずつ押してもかまいません": "You can also tap the two spots one by one",
+"コートに線を引くだけで始まります（サーブ・スパイク・失点）": "Just draw a line on the court (serve, attack or lost point)"
 }

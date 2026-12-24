@@ -1742,6 +1742,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sl-now .btn { min-height: 44px; min-width: 72px; }
 .sl-guess { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; max-width: 520px; margin: 0 auto 16px; }
 .sl-guess .btn { min-height: 76px; font: 700 34px var(--f-num); background: var(--blue); color: #fff; }
+#slCourt { touch-action: none; user-select: none; -webkit-user-select: none; }
 .sl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sl-two .btn { font-size: 18px; }
 .sl-nums .btn.lib { background: var(--yellow); color: var(--black); font-size: 17px; font-weight: 700; } .sl-nums .btn.lib.on { outline: 4px solid var(--black); outline-offset: -4px; }
 .sl-nums .btn.on:not(.lib) { background: var(--blue); color: #fff; } .sl-guess .btn.on { outline: 4px solid var(--black); outline-offset: -4px; }
@@ -8060,7 +8061,7 @@ function slRender(){
       <button class="btn go" onclick="slPick('sa')">${T}がスパイクを打った<small>だれが、どこへ</small></button>
       <div class="sl-two"><button class="btn go" onclick="slPick('oa','s')">サーブで<br>失点した</button><button class="btn go" onclick="slPick('oa','a')">スパイクなどで<br>失点した</button></div></div>${slTypRow()}
       <div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>直前の記録を消す</button><button class="btn outline" onclick="slFlip()">コートが替わった</button><button class="btn outline" onclick="slEndSet()">セットが終わった</button></div>`;
-    if (slWide()) { if (!slMsg) $('slNote').textContent = 'サーブとスパイクは、打った所をコートで押しても始まります'; court.style.display = ''; slCourtDraw(); }
+    if (slWide()) { if (!slMsg) $('slNote').textContent = 'コートに線を引くだけで始まります（サーブ・スパイク・失点）'; court.style.display = ''; slCourtDraw(); }
     return;
   }
   const fl = SL_FLOW[slSt.k], f = slF(), wide = slWide(), foot = `<div class="sl-foot"><button class="btn outline" onclick="slBackStep()">1つ戻る</button></div>`;
@@ -8073,8 +8074,8 @@ function slRender(){
     body.innerHTML = pad + foot; if (wide) { court.style.display = ''; slCourtDraw(); }
     return;
   }
-  $('slAsk').textContent = f === 'from' ? (slSt.k === 'oa' ? 'どこから打たれましたか？' : '打った所を押してください') : slSt.k === 'oa' ? 'どこに打たれましたか？' : '落ちた所を押してください';
-  $('slNote').textContent = slWarn ? '明るい所を押してください' : f === 'from' && slSt.k === 'oa' ? '見えなかったら、打たれた所をそのまま押してください' : f === 'to' ? (slSt.k === 'oa' ? '触ったなら触った所、触っていなければ落ちた所' : '拾われたときは、拾われた所') : '';
+  $('slAsk').textContent = f === 'from' ? (slSt.k === 'oa' ? '打った所から打たれた所まで、線を引いてください' : '打った所から落ちた所まで、線を引いてください') : slSt.k === 'oa' ? 'どこに打たれましたか？' : '落ちた所を押してください';
+  $('slNote').textContent = slWarn ? (f === 'from' ? '青い枠の中から、ネットの向こうまで引いてください' : '明るい所を押してください') : f === 'from' ? (slSt.k === 'oa' ? '見えなかったら、打たれた所だけ押してください' : '1か所ずつ押してもかまいません') : f === 'to' ? (slSt.k === 'oa' ? '触ったなら触った所、触っていなければ落ちた所' : '拾われたときは、拾われた所') : '';
   court.style.display = ''; body.innerHTML = (wide ? `<div class="sl-padq">${qn}<small>先に押してもかまいません</small></div>${pad}` : '') + foot;
   slCourtDraw();
 }
@@ -8084,17 +8085,46 @@ function slCourtDraw(){
   let h = scCourtBase(m, k, { s: scCur.team, o: scV(), serve: true });
   if (f === 'from' || f === 'to') {
     const z = slZone();
-    const dark = f === 'from' && slSt.k === 'oa' ? (slSt.by === 's' ? [[9, 18]] : [[18, SC_X1]]) : [[SC_X0, z[0]], [z[1], SC_X1]];   // 打たれた側も明るいまま（飛ばして押せる）
+    const dark = f === 'from' ? [] : [[SC_X0, z[0]], [z[1], SC_X1]];   // 線を引く間は両方のコートを明るく
     dark.forEach(([a, b]) => { if (b <= a) return; const p = m.P(a, SC_Y0), q = m.P(b, SC_Y1); h += `<rect x="${Math.min(p[0], q[0])}" y="${Math.min(p[1], q[1])}" width="${Math.abs(p[0] - q[0])}" height="${Math.abs(p[1] - q[1])}" fill="var(--black)" opacity=".45"/>`; });
     const p = m.P(z[0], SC_Y0), q = m.P(z[1], SC_Y1); h += `<rect x="${Math.min(p[0], q[0]) + 2}" y="${Math.min(p[1], q[1]) + 2}" width="${Math.abs(p[0] - q[0]) - 4}" height="${Math.abs(p[1] - q[1]) - 4}" fill="none" stroke="var(--blue)" stroke-width="4"/>`;
   }
+  if (slSt && slSt.v.from && slSt.v.to) { const p = m.P(slSt.v.from.x, slSt.v.from.y), q = m.P(slSt.v.to.x, slSt.v.to.y); h += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--blue)" stroke-width="4"/>`; }
   if (slSt) ['from', 'to'].forEach(w => { const v = slSt.v[w]; if (v) { const p = m.P(v.x, v.y); h += `<circle cx="${p[0]}" cy="${p[1]}" r="${k * 0.45}" fill="${w === 'from' ? 'var(--blue)' : 'var(--black)'}" stroke="#fff" stroke-width="2"/>`; } });
   svg.innerHTML = h;
 }
-function slTap(ev){
-  if (!scCur || !scCur.side) return;
+// 線を引く（2026-12-24 本人「打った場所から打たれた場所まで線を引いてもらうってのはどうだ？」）：1本で「どこから・どこに」。短い動きは今までどおり「押した」と見る
+let slLn = null;   // { id, a:始まり, b:いま } コートの座標
+function slPt(ev){
   const b = document.getElementById('slCourt').getBoundingClientRect(), m = scMap(slK(), scCur.flip ? 'vf' : 'v');
-  const p = m.inv((ev.clientX - b.left) * m.W / b.width, (ev.clientY - b.top) * m.H / b.height);
+  return m.inv((ev.clientX - b.left) * m.W / b.width, (ev.clientY - b.top) * m.H / b.height);
+}
+const slLong = () => slLn && Math.hypot(slLn.b.x - slLn.a.x, slLn.b.y - slLn.a.y) > 1.5;
+function slLive(){
+  const svg = document.getElementById('slCourt'), old = svg.querySelector('#slLive'); if (old) old.remove(); if (!slLong()) return;
+  const m = scMap(slK(), scCur.flip ? 'vf' : 'v'), p = m.P(slLn.a.x, slLn.a.y), q = m.P(slLn.b.x, slLn.b.y), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'slLive';
+  g.innerHTML = `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/><circle cx="${p[0]}" cy="${p[1]}" r="9" fill="var(--blue)" stroke="#fff" stroke-width="2"/><circle cx="${q[0]}" cy="${q[1]}" r="12" fill="var(--black)" stroke="#fff" stroke-width="2"/>`; svg.appendChild(g);
+}
+function slDown(ev){ if (!scCur || !scCur.side || slLn) return; const p = slPt(ev); slLn = { id: ev.pointerId, a: p, b: p }; try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {} }
+function slMove(ev){ if (!slLn || ev.pointerId !== slLn.id) return; slLn.b = slPt(ev); slLive(); }
+function slUp(ev){
+  if (!slLn || ev.pointerId !== slLn.id) return; slLn.b = slPt(ev); const l = slLong() ? slLn : null, a = slLn.a; slLn = null; slLive();
+  if (l) slDrag(l.a, l.b); else slTap(a);
+}
+function slDrag(a, b){
+  const ours = b.x < 9;   // 行き先が記録するチームのコート＝こちらが打った（失点）
+  const k = ours ? 'oa' : a.x < 1 ? 'ss' : 'sa', by = ours ? (a.x > 17 ? 's' : 'a') : undefined;
+  const bad = ours ? a.x < 7.5 : a.x > 10.5;
+  if (bad) { if (slSt) slWarn = true; else slMsg = '打った側から、ネットの向こうまで線を引いてください'; slRender(); return; }
+  if (!slSt) { if (!slWide()) return; slSt = { k, by, o: [], v: {} }; }
+  else if (!SL_FLOW[slSt.k].includes('to') || (slSt.k === 'oa') !== ours || (slSt.k === 'ss' && k !== 'ss') || (slSt.by === 's' && by !== 's')) { slWarn = true; slRender(); return; }
+  const r1 = v => Math.round(v * 10) / 10, cl = (p, lo, hi) => ({ x: r1(Math.min(Math.max(p.x, lo), hi)), y: r1(p.y) });
+  const z = slSt.k === 'ss' ? [-3, -0.1] : slSt.k === 'sa' ? [0, 9] : slSt.by === 's' ? [18.1, 21] : [9.1, 18];
+  if (!('from' in slSt.v)) slSt.o.push('from'); slSt.v.from = cl(a, z[0], z[1]);
+  slSet('to', ours ? cl(b, -3, 9) : cl(b, 9, 21));
+}
+function slTap(p){
+  if (!scCur || !scCur.side) return;
   if (!slSt) {   // タブレット：打った所から始める（エンドラインの1m内側まではサーブ）
     if (!slWide()) return;
     if (p.x > 9.8) { slMsg = `${scCur.team}のコートの、打った所を押してください`; slRender(); return; }
@@ -8733,7 +8763,8 @@ function scRenderScreen(id){
 }
 document.addEventListener('DOMContentLoaded', () => {
   const svg = document.getElementById('scCourt'); if (svg) svg.addEventListener('click', scTap);
-  const sl = document.getElementById('slCourt'); if (sl) sl.addEventListener('click', slTap);
+  const sl = document.getElementById('slCourt'); if (sl) { sl.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // 指を離したとき、次に出たボタンまで押さない
+    sl.addEventListener('pointerdown', slDown); sl.addEventListener('pointermove', slMove); sl.addEventListener('pointerup', slUp); sl.addEventListener('pointercancel', () => { slLn = null; slLive(); }); }
   const bg = document.getElementById('scPanelBg'); if (bg) bg.addEventListener('click', e => { if (e.target === bg) scCancel(); });
   const ov = document.getElementById('spOver');
   if (ov) { ov.addEventListener('pointerdown', spDown); ov.addEventListener('pointermove', spMove); ov.addEventListener('pointerup', spUp); ov.addEventListener('pointercancel', spUp); }
@@ -8748,6 +8779,7 @@ window.addEventListener('resize', () => { const a = (document.querySelector('.sc
 const I18N_EN = {
 "%・": "% ·",
 "+進行中": "+In progress",
+"1か所ずつ押してもかまいません": "You can also tap the two spots one by one",
 "1つ戻る": "Back one step",
 "1字消す": "Delete",
 "1本目": "First contact",
@@ -8958,7 +8990,6 @@ const I18N_EN = {
 "どこからサーブされたか": "Where served from",
 "どこからサーブしたか": "Where we served from",
 "どこから打たれたか": "Where hit from",
-"どこから打たれましたか？": "Where was it hit from?",
 "どこから打ったか": "Where we hit from",
 "どこに打たれて、だれのミスで": "Where it was hit to, and whose error",
 "どこに打たれて失点するか": "Where opponents hit when they lose a point",
@@ -9101,6 +9132,7 @@ const I18N_EN = {
 "コピーしました。AIのアプリに貼りつけてください": "Copied. Paste it into your AI app.",
 "コートから大きく外れた点が": "Points far outside the court: ",
 "コートが替わった": "Sides switched",
+"コートに線を引くだけで始まります（サーブ・スパイク・失点）": "Just draw a line on the court (serve, attack or lost point)",
 "コートに落ちたサーブ（上が": " court serves (top = ",
 "コートの": " court ",
 "コートの角を4つと、選手を1人以上押してください": "Tap the 4 court corners and at least 1 player",
@@ -9126,7 +9158,6 @@ const I18N_EN = {
 "サーブで": "By serve: ",
 "サーブでの失点（受けた人ごと）": "Points lost on serve (by receiver)",
 "サーブで失点": "Lost on serve",
-"サーブとスパイクは、打った所をコートで押しても始まります": "For serves and attacks you can also just tap the court where it was hit",
 "サーブのコースは記録しません": "Serve location not recorded",
 "サーブのコースを記録": "Record serve location",
 "サーブのコースを記録します（点のあと自動でコート図）": "Serve location will be recorded (court diagram opens after the point)",
@@ -9613,8 +9644,11 @@ const I18N_EN = {
 "打ちそうな人を上に出しています": "Likely servers are shown on top",
 "打った人": "Hitter",
 "打った人の背番号は？": "Number of the attacker?",
+"打った側から、ネットの向こうまで線を引いてください": "Draw from the hitting side across the net",
 "打った所": "From",
 "打った所 → 落ちた所 の順にタップ": "Tap where it was hit, then where it landed",
+"打った所から打たれた所まで、線を引いてください": "Draw a line from where it was hit to where it went",
+"打った所から落ちた所まで、線を引いてください": "Draw a line from where it was hit to where it landed",
 "打った所をタップ": "Tap where it was hit",
 "打った所を押してください": "Tap where it was hit from",
 "打った所・落ちた所を入れる": "Enter from / landed",
@@ -9882,7 +9916,7 @@ const I18N_EN = {
 "被ダイレクト": "Opp. direct",
 "被ダイレクト（返球を直接打たれた）": "Opp. direct (return hit straight back)",
 "見えない": "Can't see",
-"見えなかったら、打たれた所をそのまま押してください": "If you didn't see, just tap where it was hit to",
+"見えなかったら、打たれた所だけ押してください": "If you didn't see, just tap where it was hit to",
 "見る人へ": "for people to look at",
 "触った": "Touched",
 "触ったなら触った所、触っていなければ落ちた所": "Where it was touched, or where it landed if untouched",
@@ -10006,6 +10040,7 @@ const I18N_EN = {
 "集計を見る": "Show stats",
 "集計・セット終了・リベロ・調整・一時停止": "Stats / End set / Libero / Adjust / Pause",
 "青": "Blue",
+"青い枠の中から、ネットの向こうまで引いてください": "Start inside the blue frame and draw across the net",
 "青緑×ピンク": "Teal × Pink",
 "項目": "Item",
 "飛ばす": "Skip",
