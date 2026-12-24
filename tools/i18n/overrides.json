@@ -675,5 +675,17 @@
 "最初にサーブを打つ人": "First server",
 "最初の6人を入れました": "Starting six saved",
 "ボタンを右に置く": "Buttons on the right",
-"ボタンを左に置く": "Buttons on the left"
+"ボタンを左に置く": "Buttons on the left",
+"記録するチームの背番号（空白で区切る。空のままなら1〜14番）": "Jersey numbers of the team you record (separate with spaces; leave blank for 1–14)",
+"大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（かっこ＝交代で入った人。登録していない交代があるとずれます）": "Big number = the latest server (current rotation) / number beside a landing point = the hitter / front row is worked out from the serving order (in brackets = the substitute; unregistered substitutions will shift it)",
+"いない": "None",
+"にしました": " set",
+"はもう出ています": " is already on court",
+"リベロの番号は？": "Libero's number?",
+"リベロを": "Libero ",
+"交代：": "Substitution: ",
+"新しいリベロの番号は？": "New libero's number?",
+"番の代わりに入る人は？": " goes out: who comes in?",
+"色のちがう服の人": "The player in a different-coloured shirt",
+"選手交代は、番号を長押し": "To substitute, press and hold a number"
 }
