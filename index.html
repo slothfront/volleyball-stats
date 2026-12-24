@@ -2565,7 +2565,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
   <h1>SCOUT.</h1>
   <div class="card sl-card">
     <h2>相手チームを記録する</h2>
-    <ul class="sl-what"><li>だれが、どこへサーブを打つか</li><li>だれが、どこへスパイクを打つか</li><li>どこに落とされて失点するか</li></ul>
+    <ul class="sl-what"><li>だれが、どこへサーブを打つか</li><li>だれが、どこへスパイクを打つか</li><li>どこに打たれて失点するか</li></ul>
     <label class="sc-lbl">記録するチーム<input type="text" id="slTeam" placeholder="例：君津"></label>
     <label class="sc-lbl">その試合の対戦相手<input type="text" id="slVs" placeholder="例：安房"></label>
     <label class="sc-lbl">記録するチームの背番号（空白で区切る。あとで足せます）<input type="text" id="slNums" inputmode="text" placeholder="例：1 2 3 4 5 6 7"></label>
@@ -7939,7 +7939,7 @@ function scCourse(e){
 }
 
 // ---------- かんたん記録（1画面に1つの操作） ----------
-// 出来事の形は同じ：ss（サーブ：n・typ・from・to）／sa（スパイク：n・from・to）／oa＋kill（失点：to・tn＝ミスした人。いない・見えないときは無し）。結果と点は聞かない（res 'rec'）
+// 出来事の形は同じ：ss（サーブ：n・typ・from・to）／sa（スパイク：n・from・to）／oa＋kill（失点：to＝打たれた所〈触った所・無ければ落ちた所〉・tn＝ミスした人。いない・見えないときは無し）。結果と点は聞かない（res 'rec'）
 const SL_FLOW = { ss: ['n', 'from', 'to'], sa: ['from', 'to', 'n'], oa: ['to', 'n'] };
 let slSt = null;      // { k, i, v:{n,typ,from,to} }　null＝「何が起きた？」の画面
 let slMsg = '';       // 直前に残したこと・注意
@@ -8012,7 +8012,7 @@ function slRender(){
     $('slAsk').textContent = '何が起きましたか？'; $('slNote').textContent = slMsg || slCount(scCur.ev);
     body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slPick('ss')">${T}がサーブを打つ<small>毎回押してください（打つ人でローテが決まります）</small></button>
       <button class="btn go" onclick="slPick('sa')">${T}がスパイクを打った<small>だれが、どこへ</small></button>
-      <button class="btn go" onclick="slPick('oa')">${T}のコートに落ちて失点<small>どこに、だれのミスで</small></button></div>${slTypRow()}
+      <button class="btn go" onclick="slPick('oa')">${T}が失点した<small>どこに打たれて、だれのミスで</small></button></div>${slTypRow()}
       <div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>直前の記録を消す</button><button class="btn outline" onclick="slEndSet()">セットが終わった</button></div>`;
     return;
   }
@@ -8023,8 +8023,8 @@ function slRender(){
     body.innerHTML = `<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn" onclick="slSet('n','${n}')">${n}</button>`).join('')}<button class="btn t" onclick="slSet('n','?')">${slSt.k === 'oa' ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>${foot}`;
     return;
   }
-  $('slAsk').textContent = f === 'from' ? '打った所を押してください' : '落ちた所を押してください';
-  $('slNote').textContent = slWarn ? '明るい所を押してください' : f === 'to' && slSt.k !== 'oa' ? '拾われたときは、拾われた所' : '';
+  $('slAsk').textContent = f === 'from' ? '打った所を押してください' : slSt.k === 'oa' ? 'どこに打たれましたか？' : '落ちた所を押してください';
+  $('slNote').textContent = slWarn ? '明るい所を押してください' : f === 'to' ? (slSt.k === 'oa' ? '触ったなら触った所、触っていなければ落ちた所' : '拾われたときは、拾われた所') : '';
   court.style.display = ''; body.innerHTML = foot;
   const k = slK(), m = scMap(k, scCur.flip ? 'vf' : 'v'), svg = $('slCourt'), z = slZone();
   svg.setAttribute('width', m.W.toFixed(0)); svg.setAttribute('height', m.H.toFixed(0)); svg.setAttribute('viewBox', `0 0 ${m.W.toFixed(1)} ${m.H.toFixed(1)}`);
@@ -8053,8 +8053,8 @@ function slSheet(sel, A, succ, T){
   const S = by(A.filter(a => a.e.k === 'ss' && a.e.res !== 'set'), a => a.e.n), L = by(A.filter(a => a.e.k === 'oa' && a.e.to), a => a.rot), K = by(A.filter(a => a.e.k === 'sa'), a => a.e.n);
   return `<div class="sc-sec"><h3>${T}の作戦シート</h3><div class="sc-note">${sel.map(x => `${escapeHtml((x.date || '').slice(5).replace('-', '/'))} 対${escapeHtml(x.vs)}`).join('・')}<br>${slCount(A.map(a => a.e))}<br>図は<b>下がこちらのコート、上が${T}のコート</b>。左・右もこちらから見た向き。</div></div>` +
     sec(`${T}のサーブ（打つ人ごと）`, keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area)].filter(Boolean), 'srvc', [-3, 21])).join(''), '線＝打った所から落ちた所まで') +
-    sec(`${T}が失点した位置（ローテごと）`, keys(L).map(n => card('lost', n, L[n], [cnt(L[n], area), miss(L[n])].filter(Boolean), 'lost', [-3, 10])).join(''), '大きい番号＝そのときのローテで、いちばん最近サーブを打った人／点の横の小さい番号＝ミスした人') +
-    sec(`${T}の失点（ミスした人ごと）`, Object.keys(M).filter(n => n !== '?').sort((a, b) => M[b].length - M[a].length).map(n => card('miss', n, M[n], [cnt(M[n], area)], 'lost', [-3, 10])).join(''), '点＝落ちた所') +
+    sec(`${T}が失点した位置（ローテごと）`, keys(L).map(n => card('lost', n, L[n], [cnt(L[n], area), miss(L[n])].filter(Boolean), 'lost', [-3, 10])).join(''), '点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝そのときのローテで、いちばん最近サーブを打った人') +
+    sec(`${T}の失点（ミスした人ごと）`, Object.keys(M).filter(n => n !== '?').sort((a, b) => M[b].length - M[a].length).map(n => card('miss', n, M[n], [cnt(M[n], area)], 'lost', [-3, 10])).join(''), '点＝打たれた所') +
     sec(`${T}のスパイク（打った人ごと）`, Object.keys(K).sort((a, b) => (a === '?') - (b === '?') || K[b].length - K[a].length).map(n => card('att', n, K[n], [cnt(K[n], e => scSideTxt(e.from)), cnt(K[n], scCourse)], 'att', [3, 21])).join(''), '線＝打った所から落ちた所まで');
 }
 
@@ -8730,6 +8730,7 @@ const I18N_EN = {
 "が取った割合。": " won. ",
 "が取った割合／ブレイク＝": " won / Break = ",
 "が多い（": " most (",
+"が失点した": " lost a point",
 "が失点した位置（ローテごと）": ": where they lost points (by rotation)",
 "が空く（いちばん近い人から": " is open (nearest player ",
 "くわしく記録する（点数・レシーブ・写真も）": "Detailed scouting (score, reception, photos)",
@@ -8805,11 +8806,12 @@ const I18N_EN = {
 "どこからサーブしたか": "Where we served from",
 "どこから打たれたか": "Where hit from",
 "どこから打ったか": "Where we hit from",
-"どこに、だれのミスで": "Where, and whose error",
+"どこに打たれて、だれのミスで": "Where it was hit to, and whose error",
+"どこに打たれて失点するか": "Where opponents hit when they lose a point",
+"どこに打たれましたか？": "Where was the ball hit to?",
 "どこに決まったか": "Where it scored",
 "どこに落ちた": "Where it landed",
 "どこに落ちたか": "Where it landed",
-"どこに落とされて失点するか": "Where the ball lands when they lose a point",
 "どちらが取ったタイムアウトですか?": "Which team called the timeout?",
 "なし": "None",
 "にしました（ローテがずれたら": "set (if rotation is off,",
@@ -8836,7 +8838,6 @@ const I18N_EN = {
 "のエンドライン）。●＝×返らない　灰色＝△　○＝◎・○": " endline). ● = × not returned  Gray = △  ○ = ◎ / ○",
 "のコート": " court",
 "のコート。": " court.",
-"のコートに落ちて失点": " lost a point (ball down)",
 "のサーバー": " server",
 "のサーブ": " serve",
 "のサーブ →": " serve →",
@@ -9369,7 +9370,6 @@ const I18N_EN = {
 "外": "Ex",
 "外す": "Clear",
 "大きいTO図": "Full TO chart",
-"大きい番号＝そのときのローテで、いちばん最近サーブを打った人／点の横の小さい番号＝ミスした人": "Big number = the latest server in that rotation / small number beside a dot = player at fault",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線と数字＝受ける人どうしの間の長さ。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted line and number = gap between receivers. Top: ",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted circle = spread across photos · blue dotted line and number = gap between receivers · blue × = most open spot. Top: ",
 "失点": "Point lost",
@@ -9539,7 +9539,8 @@ const I18N_EN = {
 "点＋反応": "Point + reaction",
 "点＋捕った人": "Point + passer",
 "点＋誰が反応したか": "Point + who reacted",
-"点＝落ちた所": "Dot = where it landed",
+"点＝打たれた所": "Dot = where it was hit to",
+"点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝そのときのローテで、いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault / big number = the latest server in that rotation",
 "無反応": "No reaction",
 "現在": "Current",
 "現在の点数": "Current score",
@@ -9681,6 +9682,7 @@ const I18N_EN = {
 "被ダイレクト（返球を直接打たれた）": "Opp. direct (return hit straight back)",
 "見えない": "Can't see",
 "触った": "Touched",
+"触ったなら触った所、触っていなければ落ちた所": "Where it was touched, or where it landed if untouched",
 "触った・反応した人": "Touched / reacted",
 "触った人": "Touched by",
 "触った人を選ぶ（選ばなくてもOK。3秒で自動で確定）": "Pick who touched it (optional; auto-confirms after 3 s)",
