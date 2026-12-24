@@ -702,5 +702,15 @@
 "拾った人・触った人は？": "Who dug or touched it?",
 "打った人は？": "Who hit it?",
 "打った所から、ボールの行った所まで": "From where it was hit to where it went",
-"　ローテ": "  Rotation"
+"　ローテ": "  Rotation",
+"よく打つ人（多い順に3人）": "Most frequent hitters (top 3)",
+"失点の多い人（多い順に3人）": "Players who lose the most points (top 3)",
+"ローテごとの前衛と打った人": "Front row and hitters by rotation",
+"スパイクのコース（打った人ごと）": "Spike courses (by hitter)",
+"サーブのコース（打つ人ごと）": "Serve courses (by server)",
+"打たれた場所（ローテごと）": "Where they were attacked (by rotation)",
+"スパイクを受けた人": "Who received spikes",
+"サーブを受けた人": "Who received serves",
+"スパイクで失点の多い場所：": "Where they lose points to spikes: ",
+"失点の多い打たれ方：": "Attacks they lose points to: "
 }

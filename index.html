@@ -8326,20 +8326,20 @@ function slModel(sel, A, succ, team){
   const erT = Object.entries(er).sort((a, b) => b[1] - a[1]), erN = erT.reduce((t, z) => t + z[1], 0), kt = lead(len(K)), rt = lead(len(LA));
   const crs = e => [scSideTxt(e.from), e.blk ? '' : scCourse(e)].filter(Boolean).join('から'), ct = kt && kt.length === 1 ? tally(K[kt[0].slice(1)], crs) : [];
   const sum = [`よく打つ人：${top(len(K), sa.length)}${ct.length ? `／${ct.slice(0, 2).map(([a, b]) => `${a} ${b}本`).join('・')}` : ''}`,
-    `スパイクで狙う場所：${top(tally(lk, area), lk.length)}`, `決まりやすい打ち方：${top(tally(lk, hit), lk.filter(e => e.from).length)}`,
+    `スパイクで失点の多い場所：${top(tally(lk, area), lk.length)}`, `失点の多い打たれ方：${top(tally(lk, hit), lk.filter(e => e.from).length)}`,
     `失点の多いローテ：${top(len(LA), lost.length + own.length)}${rt && rt.length < 3 ? `／${rt.map(n => `${n} は${lap(n.slice(1))}回まわった`).join('・')}` : ''}`,
     `ミスの多い人：${top(erT, erN)}${(() => { const y = lead(erT); return y && y.length < 3 ? y.map(n => { const t = oa.filter(a => a.e.tn && slNm(a.e.tn) === n).map(a => a.e); return t.length ? `／${n} は受けた球 ${rate(t)}` : ''; }).join('') : ''; })()}`].concat((t => t.length ? [`ブロックで止めた人：${t.map(([a, b]) => `${a} ${b}本`).join('・')}`] : [])(tally(A.filter(a => a.e.k === 'oa' && a.e.blk).map(a => a.e), e => e.tn ? slNm(e.tn) : '')));
   const lostLine = es => { const m = tally(kil(es), e => e.tn ? slNm(e.tn) : '').map(([a, b]) => `${a}×${b}`).join('・'); return m && `ミス　${m}`; };
   const pick = (o, ks, f) => ks.filter(n => n !== '?').slice(0, 3).map(f), kc = n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21]), mc = n => card('miss', n, M[n], [rate(M[n]), cnt(kil(M[n]), hit), cnt(kil(M[n]), area)], 'lost', [-3, 13]);
-  const head = [{ t: 'ブロックで止める人（よく打つ3人）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた', cards: pick(K, big(K), kc) },
-    { t: 'スパイクで狙う人（失点の多い3人）', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: pick(M, byKill(M).filter(n => kil(M[n]).length), mc) }].filter(x => x.cards.length);
+  const head = [{ t: 'よく打つ人（多い順に3人）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた', cards: pick(K, big(K), kc) },
+    { t: '失点の多い人（多い順に3人）', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: pick(M, byKill(M).filter(n => kil(M[n]).length), mc) }].filter(x => x.cards.length);
   return { team, head, games: sel.map(x => `${(x.date || '').slice(5).replace('-', '/')} 対${x.vs}`).join('・'), date: (sel[sel.length - 1].date || '').replace(/-/g, ''), count: slCount(A.map(a => a.e)) + (A.some(a => a.e.few) ? '（途中からサーブとスパイクだけの記録。失点は全部ではありません）' : ''), sum, secs: [
-    { t: 'ブロック：ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（かっこ＝交代で入った人。登録していない交代があるとずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(rn).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
-    { t: 'ブロックと守備：スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
-    { t: '守備：サーブのコース（打つ人ごと）', leg: '線＝打った所から落ちた所まで／●＝エース／×＝ミス', cards: keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area), errs(S[n])], 'srvc', [-3, 21])) },
-    { t: 'スパイクで狙う場所（ローテごと）', leg: '線＝こちらの打った所から／●＝失点した球（黄色＝リベロ）／○＝拾った球（「全部」の図には出しません）／点の横の番号＝落とした人／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', lk, [rate(la.map(a => a.e)), cnt(lk, hit), cnt(lk, area)], 'lost', [-3, 13]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [rate(L[n]), cnt(kil(L[n]), hit), cnt(kil(L[n]), area), lostLine(L[n])], 'lost', [-3, 13]))) },
-    { t: 'スパイクで狙う人（触った人ごと）', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: byKill(M).filter(n => n !== '?').map(n => card('miss', n, M[n], [rate(M[n]), cnt(kil(M[n]), hit), cnt(kil(M[n]), area)], 'lost', [-3, 13])) },
-    { t: 'サーブで狙う人（受けた人ごと）', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: byKill(R).map(n => card('rec', n, R[n], [rate(R[n]), cnt(kil(R[n]), area)], 'lost', [-3, 21])) }].filter((x, i) => i < 4 || x.cards.length) };
+    { t: 'ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（かっこ＝交代で入った人。登録していない交代があるとずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(rn).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
+    { t: 'スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
+    { t: 'サーブのコース（打つ人ごと）', leg: '線＝打った所から落ちた所まで／●＝エース／×＝ミス', cards: keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area), errs(S[n])], 'srvc', [-3, 21])) },
+    { t: '打たれた場所（ローテごと）', leg: '線＝こちらの打った所から／●＝失点した球（黄色＝リベロ）／○＝拾った球（「全部」の図には出しません）／点の横の番号＝落とした人／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', lk, [rate(la.map(a => a.e)), cnt(lk, hit), cnt(lk, area)], 'lost', [-3, 13]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [rate(L[n]), cnt(kil(L[n]), hit), cnt(kil(L[n]), area), lostLine(L[n])], 'lost', [-3, 13]))) },
+    { t: 'スパイクを受けた人', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: byKill(M).filter(n => n !== '?').map(n => card('miss', n, M[n], [rate(M[n]), cnt(kil(M[n]), hit), cnt(kil(M[n]), area)], 'lost', [-3, 13])) },
+    { t: 'サーブを受けた人', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: byKill(R).map(n => card('rec', n, R[n], [rate(R[n]), cnt(kil(R[n]), area)], 'lost', [-3, 21])) }].filter((x, i) => i < 4 || x.cards.length) };
 }
 function slSheet(d){
   const E = escapeHtml, T = E(d.team);
@@ -9291,6 +9291,7 @@ const I18N_EN = {
 "やり直す": "Redo",
 "ようこそ": "Welcome",
 "よく打つ人": "Main hitters",
+"よく打つ人（多い順に3人）": "Most frequent hitters (top 3)",
 "よく打つ人：": "Attacks most: ",
 "よく来る所（こちら）": "Usual target (our side)",
 "よろしいですか?": "OK?",
@@ -9358,11 +9359,13 @@ const I18N_EN = {
 "サーブのコースは記録しません": "Serve location not recorded",
 "サーブのコースを記録": "Record serve location",
 "サーブのコースを記録します（点のあと自動でコート図）": "Serve location will be recorded (court diagram opens after the point)",
+"サーブのコース（打つ人ごと）": "Serve courses (by server)",
 "サーブの線を引く": "Draw the serve",
 "サーブの落ちた所（こちらのコート）。●エース　○入った　×ミス": "Where serves landed (our court). ● Ace  ○ In  × Error",
 "サーブの記録がありません。": "No serves recorded.",
 "サーブを入れる": "Enter serve",
 "サーブを入れ直す": "Re-enter serve",
+"サーブを受けた人": "Who received serves",
 "サーブを打った人は？": "Who served?",
 "サーブを打つ人の背番号は？": "Number of the server?",
 "サーブを直しました": "Serve fixed",
@@ -9404,6 +9407,7 @@ const I18N_EN = {
 "ストレート": "Line",
 "スパイク": "Attack",
 "スパイクだった": "It was an attack",
+"スパイクで失点の多い場所：": "Where they lose points to spikes: ",
 "スパイクで狙う人（ミスした人ごと）": "Who to attack (by player at fault)",
 "スパイクで狙う人（失点の多い3人）": "Who to attack (top 3 by lost points)",
 "スパイクで狙う人（触った人ごと）": "Who to attack (by player)",
@@ -9413,8 +9417,10 @@ const I18N_EN = {
 "スパイクで返した率": "Return-by-attack rate",
 "スパイクなどで": "By attack etc.: ",
 "スパイクなどで失点": "Lost on attack etc.",
+"スパイクのコース（打った人ごと）": "Spike courses (by hitter)",
 "スパイクの記録がありません。": "No attacks recorded.",
 "スパイクの記録に自動で入ります。ツーアタックや別の人が上げたときは、記録画面の「別の人」で変えます。": "Filled into attack records automatically. For a 2-hit attack or when someone else sets, change via \"Other player\" on the record screen.",
+"スパイクを受けた人": "Who received spikes",
 "スパイクミス": "Attack err.",
 "スパイク効果率": "Attack efficiency",
 "スパイク本数": "Attacks",
@@ -9592,6 +9598,7 @@ const I18N_EN = {
 "ローテ P1": "Rotation P1",
 "ローテ: R": "Rotation: R",
 "ローテごと": "By rotation",
+"ローテごとの前衛と打った人": "Front row and hitters by rotation",
 "ローテを": "Rotation ",
 "ローテを1つ戻す": "Undo rotation by 1",
 "ローテを1つ進める": "Advance rotation by 1",
@@ -9819,6 +9826,8 @@ const I18N_EN = {
 "失点した球の球質: 強打": "Ball type of lost ball: Hard hit",
 "失点の内訳": "Points lost by type",
 "失点の多いローテ：": "Loses most in rotation: ",
+"失点の多い人（多い順に3人）": "Players who lose the most points (top 3)",
+"失点の多い打たれ方：": "Attacks they lose points to: ",
 "失点の記録": "Lost point log",
 "失点（": "Lost (",
 "失点（不明）": "Point lost (unknown)",
@@ -9863,6 +9872,7 @@ const I18N_EN = {
 "戻せる記録がありません": "Nothing to undo",
 "戻る": "Back",
 "手前": "Near",
+"打たれた場所（ローテごと）": "Where they were attacked (by rotation)",
 "打ちそうな人を上に出しています": "Likely servers are shown on top",
 "打った人": "Hitter",
 "打った人の背番号は？": "Number of the attacker?",
