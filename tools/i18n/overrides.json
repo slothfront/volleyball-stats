@@ -712,5 +712,8 @@
 "スパイクを受けた人": "Who received spikes",
 "サーブを受けた人": "Who received serves",
 "スパイクで失点の多い場所：": "Where they lose points to spikes: ",
-"失点の多い打たれ方：": "Attacks they lose points to: "
+"失点の多い打たれ方：": "Attacks they lose points to: ",
+"まだ終わっていない（前のセットに戻る）": "Not over yet (back to the previous set)",
+"前のセットに戻りました": "Back to the previous set",
+"記録の画面を閉じますか？ （ここまでの記録は残っています。「続きから」で戻れます）": "Close the recording screen? (Everything so far is saved. Use \"Continue\" to come back)"
 }

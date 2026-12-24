@@ -4593,8 +4593,7 @@ async function requestWakeLock(){
 function releaseWakeLock(){ try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e){} }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' &&
-      document.getElementById('screen-record') &&
-      document.getElementById('screen-record').classList.contains('active')) requestWakeLock();
+      ['screen-record', 'screen-scout-easy', 'screen-scout-rec'].includes((document.querySelector('.screen.active') || {}).id)) requestWakeLock();
 });
 window.addEventListener('orientationchange', () => setTimeout(renderRecord, 250));
 window.addEventListener('resize', () => { if (document.getElementById('screen-record').classList.contains('active')) renderLandscape(); });
@@ -8170,6 +8169,9 @@ function slLast(v){ slSt = null; if (v) slRes(v); slEndNow(); }
 const slLeft = () => { try { return localStorage.getItem('vb_slleft') === '1'; } catch (e) { return false; } };
 function slHand(){ try { localStorage.setItem('vb_slleft', slLeft() ? '0' : '1'); } catch (e) {} buzz('tap'); slRender(); }
 function slFew(){ if (scCur.few) delete scCur.few; else scCur.few = 1; slMsg = ''; slWarn = false; scSave(); buzz('tap'); slRender(); }
+function slUnEnd(){   // 間違えて「セットが終わった」を押したとき
+  if ((scCur.ev[scCur.ev.length - 1] || {}).k !== 'end') return; scCur.ev.pop(); scCur.sets.length = slSetI() + 1; scCur.side = true; slMsg = '前のセットに戻りました'; scSave(); slRender();
+}
 function slEndNow(){
   const n = scCur.ev.filter(x => x.k === 'end').length + 1;
   scCur.ev.push({ k: 'end', t: Date.now() }); scCur.sets[n] = { first: 'o' }; scCur.side = false; slMsg = ''; scSave(); slRender();
@@ -8195,7 +8197,7 @@ function slRender(){
   const court = $('slCourtWrap'), body = $('slBody'); court.style.display = 'none'; body.classList.toggle('ln', !!(slSt && slSt.k === 'line')); $('slStep').textContent = ''; $('slNote').className = 'sl-note' + (slWarn ? ' warn' : ''); $('slNote').textContent = '';
   if (!scCur.side && !slSt) {
     $('slAsk').innerHTML = `${T}はどちらのコートですか？`;
-    body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slSide(false)">奥</button><button class="btn go" onclick="slSide(true)">手前</button></div>`;
+    body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slSide(false)">奥</button><button class="btn go" onclick="slSide(true)">手前</button></div>${(scCur.ev[scCur.ev.length - 1] || {}).k === 'end' ? '<div class="sl-foot"><button class="btn outline" onclick="slUnEnd()">まだ終わっていない（前のセットに戻る）</button></div>' : ''}`;
     $('slNote').textContent = 'あなたから見て（セットごとに聞きます）'; return;
   }
   if (!slSt) {
@@ -8915,6 +8917,8 @@ function scBackClose(){
   if (bg && bg.classList.contains('active')) { scCancel(); return true; }
   if (scPend && (document.querySelector('.screen.active') || {}).id === 'screen-scout-rec') { scCancel(); return true; }
   if ((slSt || slMenuOn) && (document.querySelector('.screen.active') || {}).id === 'screen-scout-easy') { if (slSt) slBackStep(); else slRender(); return true; }
+  // 画面の端からの線が端末の「戻る」になったとき、いきなり閉じない（2026-12-25）
+  if (scCur && scCur.side && scCur.ev.length && (document.querySelector('.screen.active') || {}).id === 'screen-scout-easy' && !confirm('記録の画面を閉じますか？\n（ここまでの記録は残っています。「続きから」で戻れます）')) return true;
   return false;
 }
 function scRenderScreen(id){
@@ -9278,6 +9282,7 @@ const I18N_EN = {
 "まだラリーが記録されていません": "No rallies recorded yet",
 "まだ少なくて分かりません": "Not enough data yet",
 "まだ点なし": "No points yet",
+"まだ終わっていない（前のセットに戻る）": "Not over yet (back to the previous set)",
 "まだ終わらない": "Not over yet",
 "まだ記録がありません。": "No records yet.",
 "まだ記録なし": "No records yet",
@@ -9759,6 +9764,7 @@ const I18N_EN = {
 "削除するプリセットを選択してください": "Select a preset to delete",
 "前": "front",
 "前の2点：": "Front 2 points: ",
+"前のセットに戻りました": "Back to the previous set",
 "前のセットの順から入れました": "Filled in from the last set",
 "前の球は「": "Previous ball: \"",
 "前の球は番号なしで残しました": "Previous ball saved without a number",
@@ -10195,6 +10201,7 @@ const I18N_EN = {
 "記録のしかた": "How to record",
 "記録の数が少ないものは目安です。最後は目で見た印象と合わせて決めてください。": "Small samples are only a guide. Combine with what you saw.",
 "記録の深さ": "Record depth",
+"記録の画面を閉じますか？ （ここまでの記録は残っています。「続きから」で戻れます）": "Close the recording screen? (Everything so far is saved. Use \"Continue\" to come back)",
 "記録はこの端末の中だけにあります。ときどき「バックアップを保存」を": "Records live only on this device. Use \"Save backup\" now and then",
 "記録はこの端末の中だけにあります。アプリを消す・機種を替えると消えるので、ときどき「バックアップを保存」をしてください。": "Records live only on this device. Uninstalling or changing phones erases them, so tap \"Save backup\" from time to time.",
 "記録は横向きで行います": "Recording works in landscape only",
