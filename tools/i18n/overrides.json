@@ -613,7 +613,6 @@
 "打った所から線を引く": "Draw a line from where it was hit",
 "両チームの、ネットを越える球を全部": "Every ball over the net, both teams",
 "打った所から、ボールの行った所まで長く引いてください": "Draw a longer line, from the hit to where the ball went",
-"いまの球でラリーが終わったら（押し忘れてもかまいません）": "If that ball ended the rally (OK to skip)",
 "エース": "Ace",
 "決まった": "Kill",
 "相手のミス": "Opp. error",
@@ -634,5 +633,7 @@
 "の攻撃": " attack",
 "のミス": " error",
 "の拾った人・触った人は？": ": who dug or touched it?",
-"の打った人は？": ": who hit it?"
+"の打った人は？": ": who hit it?",
+"ラリー終わり。次はサーブの線から": "Rally over. Next: draw the serve",
+"ラリーが終わったら、最後に押す": "Press last, when the rally ends"
 }

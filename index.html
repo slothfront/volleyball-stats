@@ -1736,7 +1736,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sl-nums .btn.t { font-family: var(--f-ui); font-size: 15px; }
 .sl-typ { max-width: 520px; margin: 14px auto 0; font-size: 13px; color: var(--sub); text-align: center; }
 .sl-typ .sc-seg { margin-top: 6px; }
-.sl-res .btn { font-size: 17px; font-weight: 700; } .sl-typ .sc-seg .btn.on { background: var(--blue); color: #fff; }
+.sl-typ .sl-res .btn { font-size: 20px; font-weight: 700; min-height: 64px; } .sl-typ .sc-seg .btn.on { background: var(--blue); color: #fff; }
 .sl-typ .btn { min-height: 48px; white-space: normal; line-height: 1.25; }
 .sl-now { max-width: 520px; margin: 14px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--paper); border-radius: var(--r); padding: 8px 8px 8px 14px; font-size: 15px; }
 .sl-now b { font-family: var(--f-num); font-size: 22px; } .sl-now small { display: block; font-size: 12px; color: var(--sub); }
@@ -8003,15 +8003,15 @@ function slInfer(server){
   if (r) { e.res = r; e.auto = 1; } return r;
 }
 function slUninfer(){ const e = scCur.ev[scCur.ev.length - 1]; if (e && e.auto) { e.res = 'rec'; delete e.auto; } }
-const slResNm = e => ({ ss: { ace: 'エース', err: 'サーブミス' }, sa: { kill: '決まった', err: 'スパイクミス' }, oa: { kill: '失点', err: `${scV()}のミス` } }[e.k] || {})[e.res] || '';
+const slResNm = e => e.res === 'err' ? 'ミス' : e.res === 'ace' || e.res === 'kill' ? '決まった' : '';   // 本人「線選手線選手って押していって決まったを最後に押す」：どちらの球でも同じ2つ
 function slRes(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end' || e.res === 'set') return; e.res = e.res === v ? 'rec' : v; delete e.auto; scSave(); buzz('tap'); slMsg = '✓ ' + slDesc(e); slRender(); }
 function slAddNum(){ const n = scNumsFrom(prompt('背番号を入れてください', '') || '')[0]; if (!n) return; if (!scCur.nums.includes(n)) scCur.nums.push(n); scSave(); slSet(n); }
 // 種類は付けられるときだけ（2026-12-24 本人「可能だったら付けるくらいでいい」）：残した直後のサーブに、最初の画面から付ける
 function slTyp(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k !== 'ss') return; if (e.typ === v) delete e.typ; else e.typ = v; scSave(); buzz('tap'); slRender(); }
 function slTypRow(){
   const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end' || e.res === 'set') return '';
-  const b = (on, fn, t) => `<button class="btn ${on ? 'on' : ''}" onclick="${fn}">${t}</button>`, r = { ss: [['ace', 'エース'], ['err', 'サーブミス']], sa: [['kill', '決まった'], ['err', 'スパイクミス']], oa: [['kill', '失点した'], ['err', `${escapeHtml(scV())}のミス`]] }[e.k];
-  return `<div class="sl-typ"><div>いまの球でラリーが終わったら（押し忘れてもかまいません）</div><div class="sc-seg sl-res">${r.map(([v, t]) => b(e.res === v, `slRes('${v}')`, t)).join('')}</div>${e.k === 'ss' ? `<div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => b(e.typ === v, `slTyp('${v}')`, t)).join('')}</div>` : ''}</div>`;
+  const b = (on, fn, t) => `<button class="btn ${on ? 'on' : ''}" onclick="${fn}">${t}</button>`, r = [[e.k === 'ss' ? 'ace' : 'kill', '決まった'], ['err', 'ミス']];
+  return `<div class="sl-typ"><div>${slResNm(e) ? 'ラリー終わり。次はサーブの線から' : 'ラリーが終わったら、最後に押す'}</div><div class="sc-seg sl-res">${r.map(([v, t]) => b(e.res === v, `slRes('${v}')`, t)).join('')}</div>${e.k === 'ss' ? `<div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => b(e.typ === v, `slTyp('${v}')`, t)).join('')}</div>` : ''}</div>`;
 }
 function slDesc(e){
   if (e.k === 'end') return 'セット終了';
@@ -8887,7 +8887,6 @@ const I18N_EN = {
 "いまのサーブ（分かれば）": "That serve (optional)",
 "いまのスパイク（分かれば）": "That attack (optional)",
 "いまのローテ　": "Rotation now ",
-"いまの球でラリーが終わったら（押し忘れてもかまいません）": "If that ball ended the rally (OK to skip)",
 "いま保存": "Save now",
 "うち被エース": "of which Opp. ace",
 "えんじ×水色": "Maroon × light blue",
@@ -9351,10 +9350,12 @@ const I18N_EN = {
 "ライブ用": "Live",
 "ライブ用（マネージャー）": "Live (manager)",
 "ライブ用＝点（打点→落下点）・自動確定・詳細なし。映像分析用＝点＋反応・確定ボタン・詳細あり。押したあと下で1つずつ変えられます。": "Live = dots (hit point→landing), auto-confirm, no details. Video analysis = dots + reaction, OK button, details. You can change each item below after pressing.",
+"ラリーが終わったら、最後に押す": "Press last, when the rally ends",
 "ラリーの流れ": "Rally by rally",
 "ラリーログ.csv": "rally_log.csv",
 "ラリーログCSV": "Rally log CSV",
 "ラリー数": "Rallies",
+"ラリー終わり。次はサーブの線から": "Rally over. Next: draw the serve",
 "リベロ": "Libero",
 "リベロ)が前衛P": "Libero) is front row P",
 "リベロにマークするとローテーションには参加しません(後衛のみ・スパイクミスの候補にも出ません)。": "A libero does not join the rotation (back row only; not a candidate for attack err.).",
