@@ -2582,7 +2582,7 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
     <ul class="sl-what"><li>だれが、どこへサーブを打つか</li><li>だれが、どこへスパイクを打つか</li><li>どこに打たれて失点するか</li></ul>
     <label class="sc-lbl">記録するチーム<input type="text" id="slTeam" placeholder="例：君津"></label>
     <label class="sc-lbl">その試合の対戦相手<input type="text" id="slVs" placeholder="例：安房"></label>
-    <label class="sc-lbl">記録するチームの背番号（空白で区切る。あとで足せます）<input type="text" id="slNums" inputmode="text" placeholder="例：1 2 3 4 5 6 7"></label>
+    <label class="sc-lbl">記録するチームの背番号（空白で区切る。リベロはいりません）<input type="text" id="slNums" inputmode="text" placeholder="例：1 2 3 4 5 6 7"></label>
     <button class="btn success large" onclick="slStart(false)">はじめる</button>
     <button class="btn outline large" style="margin-top:8px" onclick="slStart(true)">練習してみる</button>
   </div>
@@ -8004,7 +8004,7 @@ function slDesc(e){
   if (e.k === 'end') return 'セット終了';
   if (e.res === 'set') return `ローテを #${e.n} に合わせた`;
   const n = e.n ? '#' + e.n : '番号不明';
-  return e.k === 'ss' ? `${n} のサーブ` : e.k === 'sa' ? `${n} のスパイク` : `${e.by === 's' ? 'サーブで失点' : e.by ? 'スパイクなどで失点' : '失点'}（${scArea(e.to)}${e.tn ? '・#' + e.tn : ''}）`;
+  return e.k === 'ss' ? `${n} のサーブ` : e.k === 'sa' ? `${n} のスパイク` : `${e.by === 's' ? 'サーブで失点' : e.by ? 'スパイクなどで失点' : '失点'}（${scArea(e.to)}${e.tn ? '・' + slNm(e.tn) : ''}）`;
 }
 // ---------- 2026-12-24 本人「全部直して」（G1〜G6） ----------
 function slFlip(){ scCur.flip = !scCur.flip; scSave(); buzz('tap'); slMsg = `入れ替えました：${scCur.team}は${scCur.flip ? '奥' : '手前'}`; slRender(); }
@@ -8066,7 +8066,7 @@ function slRender(){
   $('slStep').textContent = `${{ ss: 'サーブ', sa: 'スパイク', oa: slSt.by === 's' ? 'サーブで失点' : 'スパイクなどで失点', fix: 'ローテを直す' }[slSt.k]}　${slSt.o.length + 1}／${fl.length}`;
   const qn = slSt.k === 'ss' ? 'サーブを打つ人の背番号は？' : slSt.k === 'oa' ? 'ミスした人の背番号は？' : slSt.k === 'fix' ? '最後にサーブを打った人は？' : '打った人の背番号は？';
   const gs = slSt.k === 'ss' ? slGuess() : [], cur = slSt.v.n;
-  const pad = `${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${n}')">${n}</button>`).join('')}<button class="btn t ${cur === '?' ? 'on' : ''}" onclick="slSet('n','?')">${slSt.k === 'oa' ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>`;
+  const pad = `${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${n}')">${n}</button>`).join('')}${slSt.k === 'oa' ? `<button class="btn t ${cur === 'L' ? 'on' : ''}" onclick="slSet('n','L')">リベロ</button>` : ''}<button class="btn t ${cur === '?' ? 'on' : ''}" onclick="slSet('n','?')">${slSt.k === 'oa' ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>`;
   if (f === 'n') {
     $('slAsk').textContent = qn; if (gs.length) $('slNote').textContent = '打ちそうな人を上に出しています';
     body.innerHTML = pad + foot; if (wide) { court.style.display = ''; slCourtDraw(); }
@@ -8104,12 +8104,13 @@ function slTap(ev){
   const e = f === 'from' && slSt.k === 'ss' ? -0.1 : z[1];
   slSet(f, { x: Math.round(Math.min(Math.max(p.x, z[0]), e) * 10) / 10, y: Math.round(p.y * 10) / 10 });
 }
+const slNm = n => n === '?' ? '不明' : n === 'L' ? 'リベロ' : '#' + n;   // L＝リベロ（失点のミスした人だけ。サーブも前衛もしないのでローテは変わらない）
 let slData = null;   // いま出している作戦シートの中身（画像にするときも同じものを使う）
 function slModel(sel, A, succ, team){
   const by = (as, f) => { const o = {}; as.forEach(a => { const n = f(a) || '?'; (o[n] = o[n] || []).push(a.e); }); return o; };
   const tally = (es, f) => { const o = {}; es.forEach(e => { const c = f(e); if (c) o[c] = (o[c] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
   const cnt = (es, f) => tally(es, f).map(([a, b]) => `${a} ${b}`).join('・'), errs = es => { const n = es.filter(e => e.res === 'err').length; return n ? `ミス ${n}` : ''; };
-  const nm = n => n === '?' ? '不明' : '#' + n, area = e => scArea(e.to), order = scOrder(succ, A), big = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || o[b].length - o[a].length);
+  const nm = slNm, area = e => scArea(e.to), order = scOrder(succ, A), big = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || o[b].length - o[a].length);
   const keys = o => order.filter(n => o[n]).concat(Object.keys(o).filter(n => !order.includes(n)));
   const card = (at, n, es, ls, kind, crop) => ({ at, n, num: nm(n), tot: es.length, lines: ls.filter(Boolean), svg: scSheetCourt(11, es, kind, crop, at === 'lost' || at === 'rot') });
   const ss = A.filter(a => a.e.k === 'ss' && a.e.res !== 'set'), sa = A.filter(a => a.e.k === 'sa'), oa = A.filter(a => a.e.k === 'oa' && a.e.to);
@@ -8123,16 +8124,16 @@ function slModel(sel, A, succ, team){
   const lead = t => { const x = t.filter(z => z[0] !== '?'); if (!x.length || x[0][1] < 2) return null; return x.filter(z => z[1] === x[0][1]).map(z => z[0]); };
   const top = (t, all) => { const y = lead(t); if (!y) return 'まだ少なくて分かりません'; return y.length > 2 ? 'はっきりした偏りはありません' : `${y.join('・')}（${all}本のうち${y.length > 1 ? 'それぞれ' : ''}${t.find(z => z[0] === y[0])[1]}本）`; };
   const len = o => Object.entries(o).map(([n, es]) => [n === '?' ? '?' : '#' + n, es.length]).sort((a, b) => b[1] - a[1]);
-  const er = {}; oa.forEach(a => { if (a.e.tn) er['#' + a.e.tn] = (er['#' + a.e.tn] || 0) + 1; }); ss.concat(sa).forEach(a => { if (a.e.res === 'err' && a.e.n) er['#' + a.e.n] = (er['#' + a.e.n] || 0) + 1; });
+  const er = {}; oa.forEach(a => { if (a.e.tn) er[slNm(a.e.tn)] = (er[slNm(a.e.tn)] || 0) + 1; }); ss.concat(sa).forEach(a => { if (a.e.res === 'err' && a.e.n) er['#' + a.e.n] = (er['#' + a.e.n] || 0) + 1; });
   const erT = Object.entries(er).sort((a, b) => b[1] - a[1]), erN = erT.reduce((t, z) => t + z[1], 0), kt = lead(len(K)), rt = lead(len(LA));
   const crs = e => [scSideTxt(e.from), scCourse(e)].filter(Boolean).join('から'), ct = kt && kt.length === 1 ? tally(K[kt[0].slice(1)], crs) : [];
   const sum = [`よく打つ人：${top(len(K), sa.length)}${ct.length ? `／${ct.slice(0, 2).map(([a, b]) => `${a} ${b}本`).join('・')}` : ''}`,
     `スパイクで狙う場所：${top(tally(la.map(a => a.e), area), la.length)}`,
     `失点の多いローテ：${top(len(LA), oa.length)}${rt && rt.length < 3 ? `／${rt.map(n => `${n} は${lap(n.slice(1))}回まわった`).join('・')}` : ''}`,
     `ミスの多い人：${top(erT, erN)}`];
-  const lostLine = es => { const m = tally(es, e => e.tn ? '#' + e.tn : '').map(([a, b]) => `${a}×${b}`).join('・'); return m && `ミス　${m}`; };
+  const lostLine = es => { const m = tally(es, e => e.tn ? slNm(e.tn) : '').map(([a, b]) => `${a}×${b}`).join('・'); return m && `ミス　${m}`; };
   return { team, games: sel.map(x => `${(x.date || '').slice(5).replace('-', '/')} 対${x.vs}`).join('・'), date: (sel[sel.length - 1].date || '').replace(/-/g, ''), count: slCount(A.map(a => a.e)), sum, secs: [
-    { t: 'ブロック：ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（交代・リベロの分はずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(x => '#' + x).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
+    { t: 'ブロック：ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(x => '#' + x).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
     { t: 'ブロックと守備：スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／×＝ミス', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
     { t: '守備：サーブのコース（打つ人ごと）', leg: '線＝打った所から落ちた所まで／×＝ミス', cards: keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area), errs(S[n])], 'srvc', [-3, 21])) },
     { t: 'スパイクで狙う場所（ローテごと）', leg: '点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', la.map(a => a.e), [cnt(la.map(a => a.e), area)], 'lost', [-3, 10]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [cnt(L[n], area), lostLine(L[n])], 'lost', [-3, 10]))) },
@@ -9546,7 +9547,7 @@ const I18N_EN = {
 "外": "Ex",
 "外す": "Clear",
 "大きいTO図": "Full TO chart",
-"大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（交代・リベロの分はずれます）": "Big number = the latest server (current rotation) / number beside a landing spot = attacker / front row is worked out from the serving order (off when there are substitutions or a libero)",
+"大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）": "Big number = the latest server (current rotation) / number beside a landing spot = attacker / front row is worked out from the serving order (off after substitutions)",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線と数字＝受ける人どうしの間の長さ。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted line and number = gap between receivers. Top: ",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted circle = spread across photos · blue dotted line and number = gap between receivers · blue × = most open spot. Top: ",
 "失点": "Point lost",
@@ -9885,7 +9886,7 @@ const I18N_EN = {
 "記録がまだ足りません。": "Not enough data yet.",
 "記録しました": "Recorded",
 "記録するチーム": "Scouted team",
-"記録するチームの背番号（空白で区切る。あとで足せます）": "Jersey numbers of the scouted team (separate with spaces; you can add more later)",
+"記録するチームの背番号（空白で区切る。リベロはいりません）": "Jersey numbers of the scouted team (separate with spaces; the libero is not needed)",
 "記録するチームを入れてください": "Enter the scouted team",
 "記録するチーム（例：君津）": "Scouted team (e.g. Kimitsu)",
 "記録のしかた": "How to record",
