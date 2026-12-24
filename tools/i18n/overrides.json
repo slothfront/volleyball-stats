@@ -599,7 +599,7 @@
 "失点した": "point lost",
 "守備：サーブのコース（打つ人ごと）": "Defense: serve courses (by server)",
 "本のうち": " of ",
-"点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault / big number = the latest server",
 "記録するチームの背番号（空白で区切る。リベロはいりません）": "Jersey numbers of the scouted team (separate with spaces; the libero is not needed)",
-"大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）": "Big number = the latest server (current rotation) / number beside a landing spot = attacker / front row is worked out from the serving order (off after substitutions)"
+"大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）": "Big number = the latest server (current rotation) / number beside a landing spot = attacker / front row is worked out from the serving order (off after substitutions)",
+"点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人（黄色のL＝リベロ）／大きい番号＝いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault (yellow L = libero) / big number = the latest server"
 }

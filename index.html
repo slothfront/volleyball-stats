@@ -1743,7 +1743,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sl-guess { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; max-width: 520px; margin: 0 auto 16px; }
 .sl-guess .btn { min-height: 76px; font: 700 34px var(--f-num); background: var(--blue); color: #fff; }
 .sl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sl-two .btn { font-size: 18px; }
-.sl-nums .btn.on { background: var(--blue); color: #fff; } .sl-guess .btn.on { outline: 4px solid var(--black); outline-offset: -4px; }
+.sl-nums .btn.lib { background: var(--yellow); color: var(--black); font-size: 17px; font-weight: 700; } .sl-nums .btn.lib.on { outline: 4px solid var(--black); outline-offset: -4px; }
+.sl-nums .btn.on:not(.lib) { background: var(--blue); color: #fff; } .sl-guess .btn.on { outline: 4px solid var(--black); outline-offset: -4px; }
 .sl-padq { max-width: 520px; margin: 0 auto 10px; font-weight: 700; font-size: 16px; text-align: center; } .sl-padq small { display: block; font-weight: 500; font-size: 13px; color: var(--sub); }
 #screen-scout-easy.wide.active { display: grid; grid-template-columns: minmax(300px, 47%) 1fr; column-gap: 18px; grid-template-rows: auto auto auto auto 1fr; }
 #screen-scout-easy.wide .sc-top { grid-column: 1 / -1; } #screen-scout-easy.wide #slCourtWrap { grid-column: 1; grid-row: 2 / 6; }
@@ -8066,7 +8067,7 @@ function slRender(){
   $('slStep').textContent = `${{ ss: 'サーブ', sa: 'スパイク', oa: slSt.by === 's' ? 'サーブで失点' : 'スパイクなどで失点', fix: 'ローテを直す' }[slSt.k]}　${slSt.o.length + 1}／${fl.length}`;
   const qn = slSt.k === 'ss' ? 'サーブを打つ人の背番号は？' : slSt.k === 'oa' ? 'ミスした人の背番号は？' : slSt.k === 'fix' ? '最後にサーブを打った人は？' : '打った人の背番号は？';
   const gs = slSt.k === 'ss' ? slGuess() : [], cur = slSt.v.n;
-  const pad = `${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${n}')">${n}</button>`).join('')}${slSt.k === 'oa' ? `<button class="btn t ${cur === 'L' ? 'on' : ''}" onclick="slSet('n','L')">リベロ</button>` : ''}<button class="btn t ${cur === '?' ? 'on' : ''}" onclick="slSet('n','?')">${slSt.k === 'oa' ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>`;
+  const pad = `${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn ${cur === n ? 'on' : ''}" onclick="slSet('n','${n}')">${n}</button>`).join('')}${slSt.k === 'oa' ? `<button class="btn t lib ${cur === 'L' ? 'on' : ''}" onclick="slSet('n','L')">リベロ</button>` : ''}<button class="btn t ${cur === '?' ? 'on' : ''}" onclick="slSet('n','?')">${slSt.k === 'oa' ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>`;
   if (f === 'n') {
     $('slAsk').textContent = qn; if (gs.length) $('slNote').textContent = '打ちそうな人を上に出しています';
     body.innerHTML = pad + foot; if (wide) { court.style.display = ''; slCourtDraw(); }
@@ -8136,7 +8137,7 @@ function slModel(sel, A, succ, team){
     { t: 'ブロック：ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(x => '#' + x).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
     { t: 'ブロックと守備：スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／×＝ミス', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
     { t: '守備：サーブのコース（打つ人ごと）', leg: '線＝打った所から落ちた所まで／×＝ミス', cards: keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area), errs(S[n])], 'srvc', [-3, 21])) },
-    { t: 'スパイクで狙う場所（ローテごと）', leg: '点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', la.map(a => a.e), [cnt(la.map(a => a.e), area)], 'lost', [-3, 10]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [cnt(L[n], area), lostLine(L[n])], 'lost', [-3, 10]))) },
+    { t: 'スパイクで狙う場所（ローテごと）', leg: '点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人（黄色のL＝リベロ）／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', la.map(a => a.e), [cnt(la.map(a => a.e), area)], 'lost', [-3, 10]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [cnt(L[n], area), lostLine(L[n])], 'lost', [-3, 10]))) },
     { t: 'スパイクで狙う人（ミスした人ごと）', leg: '点＝打たれた所', cards: big(M).filter(n => n !== '?').map(n => card('miss', n, M[n], [cnt(M[n], area)], 'lost', [-3, 10])) },
     { t: 'サーブでの失点（受けた人ごと）', leg: '点＝打たれた所', cards: big(R).map(n => card('rec', n, R[n], [cnt(R[n], area)], 'lost', [-3, 10])) }].filter((x, i) => i < 4 || x.cards.length) };
 }
@@ -8150,7 +8151,7 @@ function slSheet(d){
 // 作戦シートを1枚の画像に（受け取った人はアプリが無くても見られる）
 async function slSheetCanvas(d){
   const W = 1200, P = 36, G = 18, C = 3, cw = (W - P * 2 - G * (C - 1)) / C, pad = 16, F = "'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif", ink = '#14203F', sub = '#5E6A86';
-  const pal = { black: ink, sub, paper: '#FFFFFF', floor: '#EDF0F7', blue: '#1F4FC4' }, cv = document.createElement('canvas'), g = cv.getContext('2d');
+  const pal = { black: ink, sub, paper: '#FFFFFF', floor: '#EDF0F7', blue: '#1F4FC4', yellow: '#F4DE4C' }, cv = document.createElement('canvas'), g = cv.getContext('2d');
   const t = trText; try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]); } catch (e) {}   // 字が届かないときは待たずに端末の字で作る
   const wrap = (txt, w, font) => { g.font = font; const out = []; let l = ''; for (const ch of txt) { if (g.measureText(l + ch).width > w && l) { out.push(l); l = ch; } else l += ch; } if (l) out.push(l); return out; };
   const load = svg => new Promise((ok, ng) => { const w = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg), im = new Image(); im.onload = () => ok({ im, r: w[2] / w[1] }); im.onerror = () => ng(new Error('svg')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg width="${w[1] * 3}" height="${w[2] * 3}" `).replace(/var\(--([a-z-]+)\)/g, (m, v) => pal[v] || ink)); });
@@ -8371,7 +8372,7 @@ function scSheetCourt(k, es, kind, crop, nums){
     else if (kind === 'lost') {
       const q = m.P(Math.max(e.to.x, crop[0]), e.to.y), r = Math.max(4, k * 0.4);
       if (e.k === 'os') s += `<path d="M${q[0]} ${q[1] - r}L${q[0] + r} ${q[1]}L${q[0]} ${q[1] + r}L${q[0] - r} ${q[1]}Z" fill="var(--paper)" stroke="var(--black)" stroke-width="1.8"/>`;
-      else { if (e.pow === 's') s += `<circle cx="${q[0]}" cy="${q[1]}" r="${r * 1.5}" fill="none" stroke="var(--black)" stroke-dasharray="3 2"/>`; s += mark({ x: Math.max(e.to.x, crop[0]), y: e.to.y }, 'fill'); if (nums && e.tn) s += `<text x="${(q[0] + r + 2).toFixed(1)}" y="${(q[1] + 4).toFixed(1)}" font-size="12" font-weight="700" font-family="sans-serif" fill="var(--black)">${escapeHtml(e.tn)}</text>`; }
+      else { if (e.pow === 's') s += `<circle cx="${q[0]}" cy="${q[1]}" r="${r * 1.5}" fill="none" stroke="var(--black)" stroke-dasharray="3 2"/>`; s += e.tn === 'L' ? `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(4.5, k * 0.4)}" fill="var(--yellow)" stroke="var(--black)" stroke-width="1.5"/>` : mark({ x: Math.max(e.to.x, crop[0]), y: e.to.y }, 'fill'); if (nums && e.tn) s += `<text x="${(q[0] + r + 2).toFixed(1)}" y="${(q[1] + 4).toFixed(1)}" font-size="12" font-weight="700" font-family="sans-serif" fill="var(--black)">${escapeHtml(e.tn)}</text>`; }
     }
     else if (kind === 'rec') { if (inCrop(e.to)) s += mark(e.to, e.rq === 0 || e.res === 'ace' ? 'fill' : e.rq === 1 ? 'half' : 'open'); }
     else if (kind === 'oat') {
@@ -9725,7 +9726,7 @@ const I18N_EN = {
 "点＋捕った人": "Point + passer",
 "点＋誰が反応したか": "Point + who reacted",
 "点＝打たれた所": "Dot = where it was hit to",
-"点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault / big number = the latest server",
+"点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人（黄色のL＝リベロ）／大きい番号＝いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault (yellow L = libero) / big number = the latest server",
 "点＝打たれた所（触った所。触っていなければ落ちた所）／点の横の番号＝ミスした人／大きい番号＝そのときのローテで、いちばん最近サーブを打った人": "Dot = where it was hit to (touched, or landed if untouched) / number beside a dot = player at fault / big number = the latest server in that rotation",
 "無反応": "No reaction",
 "現在": "Current",
