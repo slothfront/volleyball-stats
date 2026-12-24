@@ -689,5 +689,18 @@
 "色のちがう服の人": "The player in a different-coloured shirt",
 "選手交代は、番号を長押し": "To substitute, press and hold a number",
 "2人目のリベロは？": "Second libero?",
-"1人だけなら「いない」": "Press \"None\" if there is only one"
+"1人だけなら「いない」": "Press \"None\" if there is only one",
+"メニュー": "Menu",
+"サーブの線を引く": "Draw the serve",
+"次の線を引く": "Draw the next ball",
+"いまのサーブの種類": "Type of the last serve",
+"抜けたサーブ": "Missed serve",
+"サーブが抜けています": "A serve is missing",
+"押すと足せます（そのままでもよい）": "Tap to add it (or just carry on)",
+"サーブを打った人は？": "Who served?",
+"ブロックした人は？": "Who blocked?",
+"拾った人・触った人は？": "Who dug or touched it?",
+"打った人は？": "Who hit it?",
+"打った所から、ボールの行った所まで": "From where it was hit to where it went",
+"　ローテ": "  Rotation"
 }
