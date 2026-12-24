@@ -529,7 +529,6 @@
 "毎回押してください（打つ人でローテが決まります）": "Press every time (the server tells the rotation)",
 "消しました：": "Deleted: ",
 "番号不明": "no number",
-"番号＝そのときのローテで、いちばん最近サーブを打った人": "Number = the latest server in that rotation",
 "直前の記録を消しますか？": "Delete the last entry?",
 "直前の記録を消す": "Delete last entry",
 "相手チームを記録する": "Scout an opponent team",
@@ -537,11 +536,17 @@
 "練習": "Practice",
 "練習してみる": "Try it out",
 "背番号を入れてください": "Enter the jersey number",
-"落ちた所だけ": "Landing spot only",
 "落ちた所を押してください": "Tap where it landed",
 "見えない": "Can't see",
 "記録するチームの背番号（空白で区切る。あとで足せます）": "Jersey numbers of the scouted team (separate with spaces; you can add more later)",
 "はどちらのコートですか？": ": which side of the court?",
 "あなたから見て（セットごとに聞きます）": "From where you sit (asked every set)",
-"いまのサーブの種類（分かれば）": "Type of that serve (optional)"
+"いまのサーブの種類（分かれば）": "Type of that serve (optional)",
+"どこに、だれのミスで": "Where, and whose error",
+"ミス　": "Errors ",
+"ミスした人の背番号は？": "Number of the player at fault?",
+"大きい番号＝そのときのローテで、いちばん最近サーブを打った人／点の横の小さい番号＝ミスした人": "Big number = the latest server in that rotation / small number beside a dot = player at fault",
+"点＝落ちた所": "Dot = where it landed",
+"の失点（ミスした人ごと）": " points lost (by player at fault)",
+"いない・": "Nobody / "
 }
