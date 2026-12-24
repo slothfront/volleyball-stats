@@ -659,5 +659,21 @@
 "いまは、両チームのサーブと": "Now: only both serves and attacks by ",
 "のスパイクだけ": "",
 "の攻撃は、いまは残しません": " attacks are not being recorded now",
-"（途中からサーブとスパイクだけの記録。失点は全部ではありません）": " (partly serves and attacks only; lost points are incomplete)"
+"（途中からサーブとスパイクだけの記録。失点は全部ではありません）": " (partly serves and attacks only; lost points are incomplete)",
+"ブロックで止める人（よく打つ3人）": "Who to block (top 3 hitters)",
+"スパイクで狙う人（失点の多い3人）": "Who to attack (top 3 by lost points)",
+"詳しい記録": "Details",
+"番目": " ",
+"ネット": "Net",
+"これでよい": "Looks right",
+"違う所は、押してから番号を選び直す": "To fix one, tap it and pick again",
+"セットの最初の並び": " set: starting positions",
+"この並びでよいですか？": "Is this right?",
+"番目の人は？": " in serving order: who?",
+"前のセットの順から入れました": "Filled in from the last set",
+"最初にサーブを打つ人（後ろの右）から、サーブの順に": "In serving order, starting with the first server (back right)",
+"最初にサーブを打つ人": "First server",
+"最初の6人を入れました": "Starting six saved",
+"ボタンを右に置く": "Buttons on the right",
+"ボタンを左に置く": "Buttons on the left"
 }
