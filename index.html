@@ -1734,6 +1734,9 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sl-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 520px; margin: 0 auto; }
 .sl-nums .btn { min-height: 64px; padding: 0; font-family: var(--f-num); font-size: 26px; }
 .sl-nums .btn.t { font-family: var(--f-ui); font-size: 15px; }
+.sl-typ { max-width: 520px; margin: 14px auto 0; font-size: 13px; color: var(--sub); text-align: center; }
+.sl-typ .sc-seg { margin-top: 6px; }
+.sl-typ .btn { min-height: 48px; white-space: normal; line-height: 1.25; }
 .sl-foot { display: flex; gap: 8px; max-width: 520px; margin: 14px auto 0; }
 .sl-foot .btn { flex: 1; font-size: 14px; min-height: 48px; padding: 6px; white-space: normal; }
 .sl-done { max-width: 520px; margin: 0 auto 12px; text-align: center; font-size: 14px; min-height: 22px; }
@@ -7937,7 +7940,7 @@ function scCourse(e){
 
 // ---------- かんたん記録（1画面に1つの操作） ----------
 // 出来事の形は同じ：ss（サーブ：n・typ・from・to）／sa（スパイク：n・from・to）／oa＋kill（失点した位置：to だけ）。結果と点は聞かない（res 'rec'）
-const SL_FLOW = { ss: ['n', 'typ', 'from', 'to'], sa: ['from', 'to', 'n'], oa: ['to'] };
+const SL_FLOW = { ss: ['n', 'from', 'to'], sa: ['from', 'to', 'n'], oa: ['to'] };
 let slSt = null;      // { k, i, v:{n,typ,from,to} }　null＝「何が起きた？」の画面
 let slMsg = '';       // 直前に残したこと・注意
 let slWarn = false;
@@ -7964,12 +7967,18 @@ function slSet(f, v){
   if (!slSt) return; slSt.v[f] = v; slSt.i++; slWarn = false; slMsg = '';
   if (slSt.i >= SL_FLOW[slSt.k].length) {
     const k = slSt.k, d = slSt.v, e = { k, to: d.to, res: k === 'oa' ? 'kill' : 'rec', t: Date.now() };
-    if (d.from) e.from = d.from; if (k !== 'oa') e.n = d.n === '?' ? null : d.n; if (k === 'ss') e.typ = d.typ; else e.pow = 'h';
+    if (d.from) e.from = d.from; if (k !== 'oa') e.n = d.n === '?' ? null : d.n; if (k !== 'ss') e.pow = 'h';
     scCur.ev.push(e); scSave(); slSt = null; slMsg = '✓ 残しました：' + slDesc(e); buzz('point');
   } else buzz('tap');
   slRender();
 }
 function slAddNum(){ const n = scNumsFrom(prompt('背番号を入れてください', '') || '')[0]; if (!n) return; if (!scCur.nums.includes(n)) scCur.nums.push(n); scSave(); slSet('n', n); }
+// 種類は付けられるときだけ（2026-12-24 本人「可能だったら付けるくらいでいい」）：残した直後のサーブに、最初の画面から付ける
+function slTyp(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k !== 'ss') return; if (e.typ === v) delete e.typ; else e.typ = v; scSave(); buzz('tap'); slRender(); }
+function slTypRow(){
+  const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k !== 'ss') return '';
+  return `<div class="sl-typ"><div>いまのサーブの種類（分かれば）</div><div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => `<button class="btn ${e.typ === v ? 'on' : ''}" onclick="slTyp('${v}')">${t}</button>`).join('')}</div></div>`;
+}
 function slDesc(e){
   if (e.k === 'end') return 'セット終了';
   const n = e.n ? '#' + e.n : '番号不明';
@@ -8003,7 +8012,7 @@ function slRender(){
     $('slAsk').textContent = '何が起きましたか？'; $('slNote').textContent = slMsg || slCount(scCur.ev);
     body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slPick('ss')">${T}がサーブを打つ<small>毎回押してください（打つ人でローテが決まります）</small></button>
       <button class="btn go" onclick="slPick('sa')">${T}がスパイクを打った<small>だれが、どこへ</small></button>
-      <button class="btn go" onclick="slPick('oa')">${T}のコートに落ちて失点<small>落ちた所だけ</small></button></div>
+      <button class="btn go" onclick="slPick('oa')">${T}のコートに落ちて失点<small>落ちた所だけ</small></button></div>${slTypRow()}
       <div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>直前の記録を消す</button><button class="btn outline" onclick="slEndSet()">セットが終わった</button></div>`;
     return;
   }
@@ -8012,11 +8021,6 @@ function slRender(){
   if (f === 'n') {
     $('slAsk').textContent = slSt.k === 'ss' ? 'サーブを打つ人の背番号は？' : '打った人の背番号は？';
     body.innerHTML = `<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn" onclick="slSet('n','${n}')">${n}</button>`).join('')}<button class="btn t" onclick="slSet('n','?')">見えない</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>${foot}`;
-    return;
-  }
-  if (f === 'typ') {
-    $('slAsk').textContent = 'どんなサーブですか？';
-    body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slSet('typ','F')">フローター<small>跳ばずに打つ</small></button><button class="btn go" onclick="slSet('typ','JF')">ジャンプフローター<small>軽く跳ぶ・ボールはほとんど回らない</small></button><button class="btn go" onclick="slSet('typ','J')">ジャンプ<small>高く跳ぶ・ボールが強く回る</small></button></div>${foot}`;
     return;
   }
   $('slAsk').textContent = f === 'from' ? '打った所を押してください' : '落ちた所を押してください';
@@ -8706,6 +8710,7 @@ const I18N_EN = {
 "いま": "Now",
 "いまの": "Current ",
 "いまのサーブ": "Current serve",
+"いまのサーブの種類（分かれば）": "Type of that serve (optional)",
 "いま保存": "Save now",
 "うち被エース": "of which Opp. ace",
 "えんじ×水色": "Maroon × light blue",
@@ -8802,7 +8807,6 @@ const I18N_EN = {
 "どこに落ちたか": "Where it landed",
 "どこに落とされて失点するか": "Where the ball lands when they lose a point",
 "どちらが取ったタイムアウトですか?": "Which team called the timeout?",
-"どんなサーブですか？": "What kind of serve?",
 "なし": "None",
 "にしました（ローテがずれたら": "set (if rotation is off,",
 "にしました（横持ちのコート図）": "set (landscape court diagram)",
@@ -9741,14 +9745,12 @@ const I18N_EN = {
 "調整": "Adjust",
 "負": "L",
 "赤×黄": "Red × Yellow",
-"跳ばずに打つ": "Hit without jumping",
 "軟": "Tip",
 "軟打": "Tip",
 "軟打 拾われた": "Tip dug",
 "軟打・フェイント": "Tip / Feint",
 "軟打決定": "Tip kill",
 "軟打決定（フェイント・プッシュ・ロール）": "Tip kill (feint / push / roll)",
-"軽く跳ぶ・ボールはほとんど回らない": "Small jump, ball hardly spins",
 "返した": "back to opp.",
 "返球": "Return",
 "返球の強度": "Return strength",
@@ -9794,7 +9796,6 @@ const I18N_EN = {
 "青緑×ピンク": "Teal × Pink",
 "項目": "Item",
 "飛ばす": "Skip",
-"高く跳ぶ・ボールが強く回る": "High jump, strong spin",
 "黄": "Yellow",
 "黒×金": "Black × Gold",
 "黒い点＝": "Black dot = ",

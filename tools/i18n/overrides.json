@@ -505,7 +505,6 @@
 "だれが、どこへサーブを打つか": "Who serves, and where",
 "だれが、どこへスパイクを打つか": "Who attacks, and where",
 "どこに落とされて失点するか": "Where the ball lands when they lose a point",
-"どんなサーブですか？": "What kind of serve?",
 "のコート": " court",
 "のコートに落ちて失点": " lost a point (ball down)",
 "のサーブ（打つ人ごと）": " serves (by server)",
@@ -542,9 +541,7 @@
 "落ちた所を押してください": "Tap where it landed",
 "見えない": "Can't see",
 "記録するチームの背番号（空白で区切る。あとで足せます）": "Jersey numbers of the scouted team (separate with spaces; you can add more later)",
-"跳ばずに打つ": "Hit without jumping",
-"軽く跳ぶ・ボールはほとんど回らない": "Small jump, ball hardly spins",
-"高く跳ぶ・ボールが強く回る": "High jump, strong spin",
 "はどちらのコートですか？": ": which side of the court?",
-"あなたから見て（セットごとに聞きます）": "From where you sit (asked every set)"
+"あなたから見て（セットごとに聞きます）": "From where you sit (asked every set)",
+"いまのサーブの種類（分かれば）": "Type of that serve (optional)"
 }
