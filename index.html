@@ -7985,6 +7985,8 @@ function scRenderSheet(){
     h += `<table class="sc-tbl"><tr><th>サーバー</th><th>本数</th><th>エース</th><th>ミス</th><th>種類</th><th>よく来る所（こちら）</th></tr>` +
       sRows.map(r => { const ty = scTop(r.ty), ar = scTop(r.ar); return `<tr><td>#${escapeHtml(r.n)}</td><td>${r.tot}</td><td>${r.ace}</td><td>${r.err}</td><td>${ty ? (SC_TYP.find(t => t[0] === ty[0]) || [])[1] : '-'}</td><td>${ar ? `${ar[0]}（${ar[1]}）` : '-'}</td></tr>`; }).join('') + `</table>`;
     h += `<div class="sc-big" style="margin-top:10px">${scSheetCourt(k * 1.4, srv.map(a => a.e), 'srv', [8, 21])}</div><div class="sc-legend">サーブの落ちた所（こちらのコート）。●エース　○入った　×ミス</div>`;
+    // サーバーごとのコース（2026-12-24 本人「サーバーごとのサーブコース種類」）
+    h += `<div class="sc-cards" style="margin-top:10px">` + sRows.map(r => `<div class="sc-card" data-srv="${escapeHtml(r.n)}"><div class="sc-num">${r.n === '?' ? '不明' : '#' + escapeHtml(r.n)}</div><div class="sc-st"><b>${r.tot}本</b><br>${Object.entries(r.ty).sort((a, b) => b[1] - a[1]).map(([t, c]) => `${(SC_TYP.find(x => x[0] === t) || [])[1]} ${c}`).join('・') || '種類は未記録'}</div>${scSheetCourt(k * 0.85, r.es, 'srvc', [-3, 18.5])}</div>`).join('') + `</div>`;
   } else h += '<div class="sc-note">サーブの記録がありません。</div>';
   h += `</div>`;
   // レシーブ
@@ -8001,6 +8003,17 @@ function scRenderSheet(){
   if (oat.length) {
     h += `<div class="sc-big">${scSheetCourt(k * 1.4, oat.map(a => a.e), 'oat', [-3, 10])}</div><div class="sc-legend">●決められた　○拾った　破線＝軟打。決まった所：${Object.entries(holes).sort((a, b) => b[1] - a[1]).map(([a, b]) => `${a} ${b}`).join('・') || 'なし'}</div>`;
   } else h += '<div class="sc-note">相手のスパイクの記録がありません。</div>';
+  h += `</div>`;
+  // 失点した位置（ローテごと・2026-12-24 本人「ローテごとの落ちた位置」＝相手が失点した位置）。決められたスパイクと、返せなかったサーブ
+  const lost = A.filter(a => a.w === 'o' && ((a.e.k === 'oa' && a.e.res === 'kill') || (a.e.k === 'os' && a.e.res === 'ace')) && a.e.to);
+  const lostBy = {}; lost.forEach(a => { const r = a.rot || '?'; (lostBy[r] = lostBy[r] || []).push(a.e); });
+  h += `<div class="sc-sec"><h3>${T}が失点した位置（ローテごと）</h3>`;
+  if (lost.length) {
+    h += `<div class="sc-cards">` + order.concat(Object.keys(lostBy).filter(r => !order.includes(r))).filter(r => lostBy[r]).map(r => {
+      const es = lostBy[r], ar = {}; es.forEach(e => { const c = scArea(e.to); ar[c] = (ar[c] || 0) + 1; }); const si = scSetterPos(r, succS, setterS);
+      return `<div class="sc-card" data-lost="${escapeHtml(r)}"><div class="sc-num">${r === '?' ? '不明' : '#' + escapeHtml(r)}${si ? ` <small>S${si}</small>` : ''}</div><div class="sc-st"><b>${es.length}本</b><br>${Object.entries(ar).sort((a, b) => b[1] - a[1]).map(([a, b]) => `${a} ${b}`).join('・')}</div>${scSheetCourt(k * 0.85, es, 'lost', [-3, 10])}</div>`;
+    }).join('') + `</div><div class="sc-legend">番号＝そのローテのP1（サーブを打つ人）。●スパイク　◇サーブ　破線＝軟打。サーブミスなど、落ちた所の無い失点は入りません。</div>`;
+  } else h += '<div class="sc-note">失点した位置の記録がありません。</div>';
   h += `</div>`;
   // ローテ
   h += `<div class="sc-sec"><h3>ローテーションごと（P1＝サーブ順の背番号）</h3>`;
@@ -8037,6 +8050,16 @@ function scSheetCourt(k, es, kind, crop){
       if (e.from && inCrop(e.from)) { const p = m.P(e.from.x, e.from.y), q = m.P(Math.min(Math.max(e.to.x, crop[0]), crop[1]), e.to.y); s += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--black)" stroke-width="1.3" opacity=".55" ${e.pow === 's' ? 'stroke-dasharray="4 3"' : ''}/>`; }
       if (inCrop(e.to)) s += mark(e.to, e.res === 'kill' ? 'fill' : (e.res === 'err' || e.res === 'blk') ? 'x' : 'open');
     } else if (kind === 'srv') { if (inCrop(e.to)) s += mark(e.to, e.res === 'ace' ? 'fill' : e.res === 'err' ? 'x' : 'open'); }
+    else if (kind === 'srvc') {
+      const c = v => Math.min(Math.max(v, crop[0]), crop[1]);
+      if (e.from) { const p = m.P(c(e.from.x), e.from.y), q = m.P(c(e.to.x), e.to.y); s += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--black)" stroke-width="1.3" opacity=".55"/>`; }
+      s += mark({ x: c(e.to.x), y: e.to.y }, e.res === 'ace' ? 'fill' : e.res === 'err' ? 'x' : 'open');
+    }
+    else if (kind === 'lost') {
+      const q = m.P(Math.max(e.to.x, crop[0]), e.to.y), r = Math.max(4, k * 0.4);
+      if (e.k === 'os') s += `<path d="M${q[0]} ${q[1] - r}L${q[0] + r} ${q[1]}L${q[0]} ${q[1] + r}L${q[0] - r} ${q[1]}Z" fill="var(--paper)" stroke="var(--black)" stroke-width="1.8"/>`;
+      else { if (e.pow === 's') s += `<circle cx="${q[0]}" cy="${q[1]}" r="${r * 1.5}" fill="none" stroke="var(--black)" stroke-dasharray="3 2"/>`; s += mark({ x: Math.max(e.to.x, crop[0]), y: e.to.y }, 'fill'); }
+    }
     else if (kind === 'rec') { if (inCrop(e.to)) s += mark(e.to, e.rq === 0 || e.res === 'ace' ? 'fill' : e.rq === 1 ? 'half' : 'open'); }
     else if (kind === 'oat') {
       if (inCrop(e.to)) { if (e.pow === 's') { const q = m.P(e.to.x, e.to.y); s += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(5, k * 0.45)}" fill="none" stroke="var(--black)" stroke-dasharray="3 2"/>`; } s += mark(e.to, e.res === 'kill' ? 'fill' : e.res === 'err' ? 'x' : 'open'); }
@@ -8526,6 +8549,7 @@ const I18N_EN = {
 "が取った割合。": " won. ",
 "が取った割合／ブレイク＝": " won / Break = ",
 "が多い（": " most (",
+"が失点した位置（ローテごと）": ": where they lost points (by rotation)",
 "が空く（いちばん近い人から": " is open (nearest player ",
 "こちらがバックアタックを打つ": "we hit a back-row attack",
 "こちらが打つ瞬間の": "At the moment we hit — ",
@@ -9141,6 +9165,7 @@ const I18N_EN = {
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線と数字＝受ける人どうしの間の長さ。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted line and number = gap between receivers. Top: ",
 "太い丸＝サーブを受ける人（ネットから3mより後ろ）・灰色＝リベロ・点線の丸＝写真ごとのばらつき・青い点線と数字＝受ける人どうしの間・青い×＝いちばん空いている所。上が": "Thick circle = receiver (more than 3 m from net) · gray = libero · dotted circle = spread across photos · blue dotted line and number = gap between receivers · blue × = most open spot. Top: ",
 "失点": "Point lost",
+"失点した位置の記録がありません。": "No lost-point locations recorded.",
 "失点した球と、自チームのスパイク決定・サービスエースの残し方。試合中も": "How to keep lost balls and our Kills/Aces. Also during the match",
 "失点した球の球質: 強打": "Ball type of lost ball: Hard hit",
 "失点の内訳": "Points lost by type",
@@ -9313,6 +9338,7 @@ const I18N_EN = {
 "画面と記録のしかた": "Screen & recording",
 "略称（記録画面の左上・6文字まで）": "Short name (top left of record screen, max 6 chars)",
 "番号": "No.",
+"番号＝そのローテのP1（サーブを打つ人）。●スパイク　◇サーブ　破線＝軟打。サーブミスなど、落ちた所の無い失点は入りません。": "Number = P1 (server) of that rotation. ● attack  ◇ serve  dashed = off-speed. Lost points without a landing spot (e.g. service errors) are not included.",
 "登録選手がいません。": "No registered players.",
 "白抜き（点線の縁）＝誰も動けなかった失点": "Hollow (dotted edge) = point lost, nobody could move",
 "直したいところだけ押します（ほかはそのまま）": "Tap only what you want to fix (the rest stays)",
@@ -9359,6 +9385,7 @@ const I18N_EN = {
 "秒で「誰も選ばず」で確定）": " sec confirms as \"nobody\")",
 "種別を選択": "Select type",
 "種類": "Type",
+"種類は未記録": "Type not recorded",
 "種類を「": "Set type to \"",
 "種類・サーブ・消す": "Type / Serve / Delete",
 "種類（ほかはそのまま）": "Type (rest stays)",
