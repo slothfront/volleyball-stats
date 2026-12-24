@@ -687,5 +687,7 @@
 "新しいリベロの番号は？": "New libero's number?",
 "番の代わりに入る人は？": " goes out: who comes in?",
 "色のちがう服の人": "The player in a different-coloured shirt",
-"選手交代は、番号を長押し": "To substitute, press and hold a number"
+"選手交代は、番号を長押し": "To substitute, press and hold a number",
+"2人目のリベロは？": "Second libero?",
+"1人だけなら「いない」": "Press \"None\" if there is only one"
 }
