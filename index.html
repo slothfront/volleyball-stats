@@ -1782,6 +1782,8 @@ body:has(#screen-scout-easy.wide.active) .team-footer { display: none; }   /* �
 .sl-typ.no { visibility: hidden; } #slHead small b { color: var(--black); }
 #screen-scout-easy .sl-foot .sl-few { display: block; width: auto; max-width: none; margin: 0; min-height: 48px; line-height: 1.25; } .sl-foot .sl-few.on { background: var(--blue); color: #fff; }
 #screen-scout-easy .sl-foot .btn { min-height: 56px; font-size: 15px; }
+.sl-sub { display: flex; gap: 8px; max-width: 520px; margin: 40px auto 0; padding-top: 14px; border-top: 2px solid #B9C6E4; } .sl-sub .btn { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px; font-size: 13px; letter-spacing: 0; white-space: normal; text-wrap: balance; line-height: 1.3; background: none; border: 2px solid #B9C6E4; }
+@media (orientation: landscape) { #screen-scout-easy.wide .sl-sub { margin-top: clamp(16px, 7vh, 60px); } }
 .sl-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto; } .sl-menu .btn { min-height: 64px; font-size: 16px; white-space: normal; text-wrap: balance; padding: 6px; }
 #screen-scout-easy .sl-miss { display: block; width: 100%; max-width: 520px; margin: 14px auto 0; padding: 8px; border: 0; background: none; color: var(--blue); font-size: 14px; } #screen-scout-easy .sl-miss small { margin: 0; }
 .sl-nums .btn.nx { outline: 4px solid var(--blue); outline-offset: -4px; }
@@ -8121,7 +8123,7 @@ let slMenu = false, slMenuOn = false;
 function slTopR(){ if (scCur.side && !slSt) { slMenu = !slMenuOn; slMsg = ''; slRender(); } else scOpenSheet(); }
 function slMenuHtml(now){
   const e = scCur.ev[scCur.ev.length - 1], b = (fn, t) => `<button class="btn outline" onclick="${fn}">${t}</button>`;
-  return `<div class="sl-menu">${b('slEndSet()', 'セットが終わった')}${b('slFlip()', 'コートが替わった')}${now ? b("slPick('fix')", 'ローテを直す') : ''}${slWide() ? b('slHand()', slLeft() ? 'ボタンを右に置く' : 'ボタンを左に置く') : ''}${b('scOpenSheet()', '作戦シート')}</div>${e && e.k === 'ss' && e.res !== 'set' ? `<div class="sl-typ"><div>いまのサーブの種類</div><div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => `<button class="btn ${e.typ === v ? 'on' : ''}" onclick="slTyp('${v}')">${t}</button>`).join('')}</div></div>` : ''}<div class="sl-foot">${b('slRender()', '閉じる')}</div>`;
+  return `<div class="sl-menu">${b('slFlip()', 'コートが替わった')}${now ? b("slPick('fix')", 'ローテを直す') : ''}</div>${e && e.k === 'ss' && e.res !== 'set' ? `<div class="sl-typ"><div>いまのサーブの種類</div><div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => `<button class="btn ${e.typ === v ? 'on' : ''}" onclick="slTyp('${v}')">${t}</button>`).join('')}</div></div>` : ''}<div class="sl-foot">${b('slRender()', '閉じる')}</div>`;
 }
 function slDesc(e){
   if (e.k === 'end') return 'セット終了';
@@ -8199,7 +8201,8 @@ function slRender(){
   if (!slSt) {
     if (slMenuOn) { $('slAsk').textContent = 'メニュー'; $('slNote').textContent = slOn() ? '選手交代は、番号を長押し' : ''; body.innerHTML = slMenuHtml(now); if (wide) { court.style.display = ''; slCourtDraw(); } return; }
     $('slAsk').textContent = slOver() ? 'サーブの線を引く' : '次の線を引く'; $('slNote').textContent = slWarn ? '打った所から、ボールの行った所まで長く引いてください' : slMsg || (scCur.few ? `両チームのサーブと${scCur.team}のスパイクだけ` : !scCur.ev.length ? '打った所から、ボールの行った所まで' : '');
-    body.innerHTML = `${slResRow()}<div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>取り消す</button><button class="btn outline sl-few ${scCur.few ? 'on' : ''}" onclick="slFew()">${scCur.few ? '全部の記録に戻す' : '追いつけない'}</button></div>`;
+    body.innerHTML = `${slResRow()}<div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>取り消す</button><button class="btn outline sl-few ${scCur.few ? 'on' : ''}" onclick="slFew()">${scCur.few ? '全部の記録に戻す' : '追いつけない'}</button></div>
+      <div class="sl-sub"><button class="btn outline" onclick="slEndSet()">セットが終わった</button>${wide ? `<button class="btn outline" onclick="slHand()">${slLeft() ? 'ボタンを右に置く' : 'ボタンを左に置く'}</button>` : ''}<button class="btn outline" onclick="scOpenSheet()">作戦シート</button></div>`;   // ラリー中に押すものと線で分ける（本人「セット終了、左右反対、作戦シートは表に出して。紛らわしくないように」）
     court.style.display = ''; slCourtDraw(); return;
   }
   if (slSt.k === 'line') {
