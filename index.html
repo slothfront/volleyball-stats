@@ -1737,6 +1737,8 @@ body, #recordLandscape { background: var(--floor) radial-gradient(circle, var(--
 .sl-typ { max-width: 520px; margin: 14px auto 0; font-size: 13px; color: var(--sub); text-align: center; }
 .sl-typ .sc-seg { margin-top: 6px; }
 .sl-typ .sl-res .btn { font-size: 20px; font-weight: 700; min-height: 64px; } .sl-typ .sc-seg .btn.on { background: var(--blue); color: #fff; }
+.sl-miss { max-width: 520px; margin: 0 auto 12px; padding: 10px; background: var(--paper); border: 3px solid var(--blue); border-radius: var(--r); font-weight: 700; font-size: 15px; text-align: center; } .sl-miss small { display: block; font-weight: 500; font-size: 12px; color: var(--sub); margin-bottom: 6px; } .sl-miss .btn { min-height: 52px; white-space: normal; line-height: 1.25; }
+.sl-few { display: block; width: 100%; max-width: 520px; margin: 14px auto 0; min-height: 60px; font-size: 17px; font-weight: 700; white-space: normal; line-height: 1.35; } .sl-few small { display: block; font-size: 13px; font-weight: 500; } .sl-few.on { background: var(--blue); color: #fff; }
 .sl-typ .btn { min-height: 48px; white-space: normal; line-height: 1.25; }
 .sl-now { max-width: 520px; margin: 14px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--paper); border-radius: var(--r); padding: 8px 8px 8px 14px; font-size: 15px; }
 .sl-now b { font-family: var(--f-num); font-size: 22px; } .sl-now small { display: block; font-size: 12px; color: var(--sub); }
@@ -7981,37 +7983,41 @@ function slStart(practice){
   scSave(); document.getElementById('slVs').value = '';
   slGo();
 }
-function slGo(){ slSt = null; slMsg = ''; slWarn = false; showScreen('screen-scout-easy'); slRender(); try { requestWakeLock(); } catch (e) {} }
+function slGo(){ slSt = scCur.pend || null;   // 番号を押す前に閉じた線の続きから
+  slMsg = ''; slWarn = false; showScreen('screen-scout-easy'); slRender(); try { requestWakeLock(); } catch (e) {} }
 function slSide(near){ scCur.flip = !near; scCur.side = true; slMsg = ''; scSave(); slRender(); }
 function slPick(k){ slSt = { k }; slWarn = false; slMsg = ''; slRender(); }
-function slBackStep(){ if (!slSt) return; slWarn = false; slMsg = ''; if (slSt.inf) slUninfer(); slSt = null; slRender(); }
+function slBackStep(){ if (!slSt) return; slWarn = false; slMsg = ''; if (slSt.prv) slRestore(slSt.prv); slSt = null; slKeep(); slRender(); }
+function slKeep(){ if (slSt && slSt.to) scCur.pend = slSt; else delete scCur.pend; scSave(); }
 function slSet(v){
-  if (!slSt) return; if (slSt.k === 'fix') { slFixRot(v); return; }
+  if (!slSt) return; if (slSt.k === 'fix') { slFixRot(v); return; } if (slSt.srvAsk) { slMissSrv(v); return; }
   const e = slCommit(v); slMsg = '✓ ' + slDesc(e); buzz('point'); slRender();
 }
 function slCommit(v){   // 背番号が間に合わないまま次の線を引いたら、前の1本は番号不明で残す
   const d = slSt, e = { k: d.k, to: d.to, res: d.res || 'rec', t: Date.now() };
-  if (d.from) e.from = d.from; if (d.by) e.by = d.by; if (d.inf) e.inf = 1; if (d.k !== 'ss') e.pow = 'h';
+  if (d.from) e.from = d.from; if (d.by) e.by = d.by; if (d.prv) e.prv = d.prv; if (d.blk) e.blk = 1; if (scCur.few) e.few = 1; if (d.k !== 'ss') e.pow = 'h';
   if (d.k !== 'oa') e.n = v === '?' ? null : v; else if (v !== '?') e.tn = v;
-  scCur.ev.push(e); scSave(); slSt = null; return e;
+  scCur.ev.push(e); slSt = null; slKeep(); return e;
 }
 // サーブの線＝前のラリーの終わり。どちらのサーブかで、前の球の結果を決める（言い切れないときは何もしない）
 function slInfer(server){
-  const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.res !== 'rec' || !e.to || Date.now() - e.t > 90000) return '';
+  const e = scCur.ev[scCur.ev.length - 1]; if (e && e.x) { e.xw = server; return ''; } if (!e || e.res !== 'rec' || !e.to || Date.now() - e.t > 90000) return '';
   const own = e.k === 'oa', out = e.to.x < 0 || e.to.x > 18 || e.to.y < 0 || e.to.y > 9;
+  if (scCur.few || e.few) { if (!own && out && server === 'o') { e.res = 'err'; e.auto = 1; return 'err'; } return ''; }   // 絞っている間は、残していない球で決まったかもしれない
   const r = server === 's' ? (own ? (out ? 'err' : '') : (out ? '' : e.k === 'ss' ? 'ace' : 'kill')) : (own ? 'kill' : (out ? 'err' : ''));
   if (r) { e.res = r; e.auto = 1; } return r;
 }
-function slUninfer(){ const e = scCur.ev[scCur.ev.length - 1]; if (e && e.auto) { e.res = 'rec'; delete e.auto; } }
-const slResNm = e => e.res === 'err' ? 'ミス' : e.res === 'ace' || e.res === 'kill' ? '決まった' : '';   // 本人「線選手線選手って押していって決まったを最後に押す」：どちらの球でも同じ2つ
-function slRes(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end' || e.res === 'set') return; e.res = e.res === v ? 'rec' : v; delete e.auto; scSave(); buzz('tap'); slMsg = '✓ ' + slDesc(e); slRender(); }
+const slSnap = e => e && { res: e.res, auto: e.auto, xw: e.xw };
+function slRestore(o){ const e = scCur.ev[scCur.ev.length - 1]; if (e) ['res', 'auto', 'xw'].forEach(k => { if (o[k] == null) delete e[k]; else e[k] = o[k]; }); }
+const slResNm = e => e.x ? 'その他' : e.blk && e.res !== 'rec' ? (e.k === 'sa' ? 'ブロックされた' : 'ブロックで止めた') : e.res === 'err' ? 'ミス' : e.res === 'ace' || e.res === 'kill' ? '決まった' : '';   // 本人「線選手線選手って押していって決まったを最後に押す」：どちらの球でも同じ2つ
+function slRes(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end' || e.res === 'set') return; const same = v === 'x' ? e.x : e.res === v; delete e.auto; delete e.x; delete e.xw; e.res = same || v === 'x' ? 'rec' : v; if (v === 'x' && !same) e.x = 1; scSave(); buzz('tap'); slMsg = '✓ ' + slDesc(e); slRender(); }
 function slAddNum(){ const n = scNumsFrom(prompt('背番号を入れてください', '') || '')[0]; if (!n) return; if (!scCur.nums.includes(n)) scCur.nums.push(n); scSave(); slSet(n); }
 // 種類は付けられるときだけ（2026-12-24 本人「可能だったら付けるくらいでいい」）：残した直後のサーブに、最初の画面から付ける
 function slTyp(v){ const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k !== 'ss') return; if (e.typ === v) delete e.typ; else e.typ = v; scSave(); buzz('tap'); slRender(); }
 function slTypRow(){
   const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end' || e.res === 'set') return '';
-  const b = (on, fn, t) => `<button class="btn ${on ? 'on' : ''}" onclick="${fn}">${t}</button>`, r = [[e.k === 'ss' ? 'ace' : 'kill', '決まった'], ['err', 'ミス']];
-  return `<div class="sl-typ"><div>${slResNm(e) ? 'ラリー終わり。次はサーブの線から' : 'ラリーが終わったら、最後に押す'}</div><div class="sc-seg sl-res">${r.map(([v, t]) => b(e.res === v, `slRes('${v}')`, t)).join('')}</div>${e.k === 'ss' ? `<div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => b(e.typ === v, `slTyp('${v}')`, t)).join('')}</div>` : ''}</div>`;
+  const b = (on, fn, t) => `<button class="btn ${on ? 'on' : ''}" onclick="${fn}">${t}</button>`, r = [[e.k === 'ss' ? 'ace' : 'kill', '決まった'], ['err', 'ミス'], ['x', 'その他']];
+  return `<div class="sl-typ"><div>${slResNm(e) ? 'ラリー終わり。次はサーブの線から' : 'ラリーが終わったら、最後に押す'}</div><div class="sc-seg sl-res">${r.map(([v, t]) => b(v === 'x' ? e.x : e.res === v && !e.blk, `slRes('${v}')`, t)).join('')}</div>${e.k === 'ss' ? `<div class="sc-seg">${[['F', 'フローター'], ['JF', 'ジャンプ<br>フローター'], ['J', 'ジャンプ']].map(([v, t]) => b(e.typ === v, `slTyp('${v}')`, t)).join('')}</div>` : ''}</div>`;
 }
 function slDesc(e){
   if (e.k === 'end') return 'セット終了';
@@ -8043,13 +8049,35 @@ function slGuess(){
 function slUndo(){
   const e = scCur.ev[scCur.ev.length - 1]; if (!e) return;
   if (!confirm(`直前の記録を消しますか？\n${slDesc(e)}`)) return;
-  scCur.ev.pop(); if (e.inf) slUninfer(); if (e.k === 'end') scCur.sets.length = scCur.ev.filter(x => x.k === 'end').length + 1;
+  scCur.ev.pop(); if (e.prv) slRestore(e.prv); if (e.k === 'end') scCur.sets.length = scCur.ev.filter(x => x.k === 'end').length + 1;
   scSave(); slMsg = '消しました：' + slDesc(e); slRender();
 }
 function slEndSet(){
   if (!confirm('このセットを終わりにしますか？')) return;
+  const e = scCur.ev[scCur.ev.length - 1];
+  if (e && e.k !== 'end' && e.res === 'rec' && !e.x) { slSt = { k: 'last' }; slMsg = slDesc(e); slRender(); return; }   // 最後の球は次のサーブが無いので聞く
+  slEndNow();
+}
+function slLast(v){ slSt = null; if (v) slRes(v); slEndNow(); }
+// 追いつけないとき：両チームのサーブと、記録するチームのスパイクだけに絞る（2026-12-24 本人）
+function slFew(){ if (scCur.few) delete scCur.few; else scCur.few = 1; slMsg = ''; slWarn = false; scSave(); buzz('tap'); slRender(); }
+function slEndNow(){
   const n = scCur.ev.filter(x => x.k === 'end').length + 1;
   scCur.ev.push({ k: 'end', t: Date.now() }); scCur.sets[n] = { first: 'o' }; scCur.side = false; slMsg = ''; scSave(); slRender();
+}
+// ラリーが終わった後の線がサーブでない＝サーブの引き忘れ。君津のサーブだったときだけローテに効くので、そのときだけ聞く（番号を押せばとばせる）
+function slMissing(){
+  const e = scCur.ev[scCur.ev.length - 1]; if (!e || e.k === 'end') return 'both';
+  if (e.res === 'set' || (e.blk && !e.x)) return ''; if (e.x) return 'both'; return scWin(e) === 's' ? 's' : '';
+}
+function slMissSrv(n){
+  delete slSt.srvAsk; const e = scCur.ev[scCur.ev.length - 1];
+  if (n) { if (e && e.x) e.xw = n === 'o' ? 'o' : 's'; if (n !== 'o' && n !== '?') { scCur.ev.push({ k: 'ss', res: 'set', n, t: Date.now() }); slMsg = `✓ #${n} のサーブを足しました`; } }
+  delete slSt.miss; slKeep(); buzz('tap'); slRender();
+}
+function slMissRow(){
+  if (!slSt.miss || slSt.srvAsk) return ''; const gs = slGuess(), b = (v, t) => `<button class="btn" onclick="slMissSrv('${v}')">${t}</button>`;
+  return `<div class="sl-miss"><div>サーブが抜けています。だれのサーブ？<small>とばすときは、そのまま下の番号へ</small></div><div class="sc-seg">${gs.map(n => b(escapeHtml(n), '#' + escapeHtml(n))).join('')}<button class="btn" onclick="slSt.srvAsk = 1; slRender()">${escapeHtml(scCur.team)}${gs.length ? '<br>ほかの人' : ''}</button>${slSt.miss === 'both' ? b('o', escapeHtml(scV())) : ''}${b('', 'とばす')}</div></div>`;
 }
 function slK(){ const w = document.getElementById('slCourtWrap'), wd = slWide(), W = Math.min((w && w.clientWidth) || innerWidth - 24, 560); return Math.max(12, Math.min(W / 12, (innerHeight - (wd ? 130 : 300)) / 24)); }
 function slRender(){
@@ -8064,16 +8092,20 @@ function slRender(){
   }
   if (!slSt) {
     const now = slNow().rot;
-    $('slAsk').textContent = '打った所から線を引く'; $('slNote').textContent = slWarn ? '打った所から、ボールの行った所まで長く引いてください' : slMsg || '両チームの、ネットを越える球を全部';
-    body.innerHTML = `${slTypRow()}<div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>直前の記録を消す</button><button class="btn outline" onclick="slFlip()">コートが替わった</button><button class="btn outline" onclick="slEndSet()">セットが終わった</button></div>${now ? `<div class="sl-now"><div>いまのローテ　<b>#${escapeHtml(now)}</b><small>最後にサーブを打った人</small></div><button class="btn outline" onclick="slPick('fix')">違う</button></div>` : ''}`;
+    $('slAsk').textContent = '打った所から線を引く'; $('slNote').textContent = slWarn ? '打った所から、ボールの行った所まで長く引いてください' : slMsg || (scCur.few ? `いまは、両チームのサーブと${scCur.team}のスパイクだけ` : '両チームの球を全部。ブロックされたら、打った所を2回押す');
+    body.innerHTML = `${slTypRow()}<div class="sl-foot"><button class="btn outline" onclick="slUndo()" ${scCur.ev.length ? '' : 'disabled'}>直前の記録を消す</button><button class="btn outline" onclick="slFlip()">コートが替わった</button><button class="btn outline" onclick="slEndSet()">セットが終わった</button></div>${now ? `<div class="sl-now"><div>いまのローテ　<b>#${escapeHtml(now)}</b><small>最後にサーブを打った人</small></div><button class="btn outline" onclick="slPick('fix')">違う</button></div>` : ''}<button class="btn outline sl-few ${scCur.few ? 'on' : ''}" onclick="slFew()">${scCur.few ? '全部の記録に戻す' : '追いつけない'}<small>${scCur.few ? `いまは、両チームのサーブと${T}のスパイクだけ` : `両チームのサーブと${T}のスパイクだけに絞る`}</small></button>`;
     court.style.display = ''; slCourtDraw(); return;
   }
-  const own = slSt.k === 'oa';
-  $('slStep').textContent = slSt.k === 'fix' ? 'ローテを直す' : slSt.k === 'ss' ? `${scCur.team}のサーブ` : slSt.k === 'sa' ? `${scCur.team}のスパイク` : `${scV()}${slSt.by === 's' ? 'のサーブ' : 'の攻撃'}`;
-  $('slAsk').textContent = slSt.k === 'fix' ? '最後にサーブを打った人は？' : `${scCur.team}${own ? 'の拾った人・触った人は？' : 'の打った人は？'}`;
+  if (slSt.k === 'last') {
+    $('slStep').textContent = 'セットの最後の球'; $('slAsk').textContent = '最後の球は？'; $('slNote').textContent = slMsg; const e = scCur.ev[scCur.ev.length - 1];
+    body.innerHTML = `<div class="sl-big"><button class="btn go" onclick="slLast('${e.k === 'ss' ? 'ace' : 'kill'}')">決まった</button><button class="btn go" onclick="slLast('err')">ミス</button><button class="btn go" onclick="slLast('x')">その他<small>拾った後の失敗・反則など</small></button></div><div class="sl-foot"><button class="btn outline" onclick="slLast('')">分からない</button><button class="btn outline" onclick="slBackStep()">まだ終わらない</button></div>`; return;
+  }
+  const own = slSt.k === 'oa' && !slSt.srvAsk;
+  $('slStep').textContent = slSt.k === 'fix' ? 'ローテを直す' : slSt.k === 'ss' ? `${scCur.team}のサーブ` : slSt.k === 'sa' ? `${scCur.team}のスパイク${slSt.blk ? '（ブロックされた）' : ''}` : `${scV()}${slSt.by === 's' ? 'のサーブ' : 'の攻撃'}`;
+  $('slAsk').textContent = slSt.k === 'fix' ? '最後にサーブを打った人は？' : `${scCur.team}${slSt.srvAsk ? 'のサーブを打った人は？' : own ? (slSt.blk ? 'のブロックした人は？' : 'の拾った人・触った人は？') : 'の打った人は？'}`;
   $('slNote').textContent = slMsg;
   const gs = slSt.k === 'ss' ? slGuess() : [];
-  body.innerHTML = `${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn" onclick="slSet('${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn" onclick="slSet('${n}')">${n}</button>`).join('')}${own ? `<button class="btn t lib" onclick="slSet('L')">リベロ</button>` : ''}<button class="btn t" onclick="slSet('?')">${own ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>
+  body.innerHTML = `${slMissRow()}${gs.length ? `<div class="sl-guess">${gs.map(n => `<button class="btn" onclick="slSet('${escapeHtml(n)}')">${escapeHtml(n)}</button>`).join('')}</div>` : ''}<div class="sl-nums">${scCur.nums.slice().sort((a, b) => a - b).map(n => `<button class="btn" onclick="slSet('${n}')">${n}</button>`).join('')}${own && !slSt.blk ? `<button class="btn t lib" onclick="slSet('L')">リベロ</button>` : ''}<button class="btn t" onclick="slSet('?')">${own ? 'いない・<br>見えない' : '見えない'}</button><button class="btn t" onclick="slAddNum()">ほかの番号</button></div>
     <div class="sl-foot"><button class="btn outline" onclick="slBackStep()">${slSt.k === 'fix' ? 'やめる' : '線を引き直す'}</button></div>`;
   if (wide) { court.style.display = ''; slCourtDraw(); }
 }
@@ -8097,13 +8129,25 @@ function slLive(){
   const m = scMap(slK(), scCur.flip ? 'vf' : 'v'), p = m.P(slLn.a.x, slLn.a.y), q = m.P(slLn.b.x, slLn.b.y), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'slLive';
   g.innerHTML = `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/><circle cx="${p[0]}" cy="${p[1]}" r="9" fill="var(--blue)" stroke="#fff" stroke-width="2"/><circle cx="${q[0]}" cy="${q[1]}" r="12" fill="var(--black)" stroke="#fff" stroke-width="2"/>`; svg.appendChild(g);
 }
-function slDown(ev){ if (!scCur || !scCur.side || slLn) return; const p = slPt(ev); slLn = { id: ev.pointerId, a: p, b: p }; try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {} }
+function slDown(ev){ if (!scCur || !scCur.side) return; if (slLn && (slLn.id === ev.pointerId || slLong())) return;   // 手のひらが先に触れていても、後から動く指を線にする
+  const p = slPt(ev); slLn = { id: ev.pointerId, a: p, b: p }; try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {} }
 function slMove(ev){ if (!slLn || ev.pointerId !== slLn.id) return; slLn.b = slPt(ev); slLive(); }
 function slUp(ev){
   if (!slLn || ev.pointerId !== slLn.id) return; slLn.b = slPt(ev); const l = slLong() ? slLn : null, a = slLn.a; slLn = null; slLive();
-  if (l) slDrag(l.a, l.b); else slTap(a);
+  if (l) { slFlush(); slDrag(l.a, l.b); } else slTouch(a);
 }
 // 線の向きで決める：記録するチームから出ていけば ss／sa、向かってくれば oa。エンドラインの後ろから始まればサーブ。ネットの手前で終わる線＝ネットにかかったミス
+// 2回押す＝ブロックされた（2026-12-24 本人「アタッカーの位置ダブルタップでブロックされた」）。1回だけなら少し待って「落ちた所」として残す
+let slTp = null;
+function slFlush(){ if (!slTp) return; const p = slTp.p; clearTimeout(slTp.h); slTp = null; slTap(p); }
+function slTouch(p){
+  if (slTp) { const q = slTp.p; if (Math.hypot(p.x - q.x, p.y - q.y) < 2) { clearTimeout(slTp.h); slTp = null; slBlock(q); return; } slFlush(); return; }
+  if (slSt && slSt.k === 'fix') return; slTp = { p, h: setTimeout(slFlush, 350) };
+}
+function slBlock(p){
+  if (!scCur || !scCur.side || (slSt && slSt.k === 'fix')) return;
+  slNew(p.x < 9 ? 'sa' : 'oa', p.x < 9 ? undefined : 'a', p, { x: 9, y: p.y }, true);
+}
 function slDrag(a, b){
   if (slSt && slSt.k === 'fix') return;
   const mine = b.x > a.x;
@@ -8111,15 +8155,20 @@ function slDrag(a, b){
   slNew(mine ? (a.x < 1 ? 'ss' : 'sa') : 'oa', mine ? undefined : a.x > 17 ? 's' : 'a', a, b);
 }
 function slBad(){ slWarn = true; slMsg = '打った所から、ボールの行った所まで長く引いてください'; slRender(); }
-function slNew(k, by, a, b){
+function slNew(k, by, a, b, blk){
   slWarn = false; slMsg = ''; const mine = k !== 'oa', srv = k === 'ss' || by === 's';
+  if (scCur.few && !mine && !srv) { slMsg = `${scV()}の攻撃は、いまは残しません`; slRender(); return; }
   if (slSt) { slCommit('?'); slMsg = '前の球は番号なしで残しました'; }
   const r1 = v => Math.round(v * 10) / 10, cl = (p, lo, hi) => ({ x: r1(Math.min(Math.max(p.x, lo), hi)), y: r1(p.y) });
   const st = { k, by, to: cl(b, -3, 21) };
   if (a) st.from = mine ? cl(a, srv ? -3 : 0.1, srv ? -0.1 : 8.9) : cl(a, srv ? 18.1 : 9.1, srv ? 21 : 17.9);
-  if (mine ? b.x < 9 : b.x > 9) st.res = 'err';
-  if (srv) { const p = scCur.ev[scCur.ev.length - 1]; if (slInfer(mine ? 's' : 'o')) { st.inf = 1; slMsg = `前の球は「${slResNm(p)}」にしました`; } }
-  slSt = st; buzz('tap'); slRender();
+  if (blk) { st.blk = 1; st.res = mine ? 'blk' : 'err'; } else if (mine ? b.x < 9 : b.x > 9) st.res = 'err';
+  const pr = scCur.ev[scCur.ev.length - 1], sn = slSnap(pr);
+  if (srv) { if (slInfer(mine ? 's' : 'o')) slMsg = `前の球は「${slResNm(pr)}」にしました`; }
+  else if (pr && pr.blk && pr.res !== 'rec') pr.res = 'rec';   // ブロックの後も続いた（拾い直した）
+  else { const m = slMissing(); if (m) st.miss = m; }
+  if (sn && (sn.res !== pr.res || sn.xw !== pr.xw)) st.prv = sn;
+  slSt = st; slKeep(); buzz('tap'); slRender();
 }
 // 押しただけ＝どこから打ったか見えなかった球（落ちた所だけ）
 function slTap(p){
@@ -8132,11 +8181,11 @@ let slData = null;   // いま出している作戦シートの中身（画像�
 function slModel(sel, A, succ, team){
   const by = (as, f) => { const o = {}; as.forEach(a => { const n = f(a) || '?'; (o[n] = o[n] || []).push(a.e); }); return o; };
   const tally = (es, f) => { const o = {}; es.forEach(e => { const c = f(e); if (c) o[c] = (o[c] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
-  const cnt = (es, f) => tally(es, f).map(([a, b]) => `${a} ${b}`).join('・'), errs = es => { const n = es.filter(e => e.res === 'err').length; const k = es.filter(e => e.res === 'kill' || e.res === 'ace').length; return [k ? `${es[0].k === 'ss' ? 'エース' : '決定'} ${k}` : '', n ? `ミス ${n}` : ''].filter(Boolean).join('・'); };
-  const nm = slNm, area = e => e.res === 'err' ? '' : scArea(e.to), kil = es => es.filter(e => e.res === 'kill'), rate = es => `${es.length}本のうち失点 ${kil(es).length}`, byKill = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || kil(o[b]).length - kil(o[a]).length || o[b].length - o[a].length), order = scOrder(succ, A), big = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || o[b].length - o[a].length);
+  const cnt = (es, f) => tally(es, f).map(([a, b]) => `${a} ${b}`).join('・'), errs = es => { const n = es.filter(e => e.res === 'err').length; const k = es.filter(e => e.res === 'kill' || e.res === 'ace').length; return [k ? `${es[0].k === 'ss' ? 'エース' : '決定'} ${k}` : '', n ? `ミス ${n}` : '', es.some(e => e.blk) ? `ブロックされた ${es.filter(e => e.blk).length}` : ''].filter(Boolean).join('・'); };
+  const nm = slNm, area = e => e.res === 'err' || e.blk ? '' : scArea(e.to), kil = es => es.filter(e => e.res === 'kill'), rate = es => `${es.length}本のうち失点 ${kil(es).length}`, byKill = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || kil(o[b]).length - kil(o[a]).length || o[b].length - o[a].length), order = scOrder(succ, A), big = o => Object.keys(o).sort((a, b) => (a === '?') - (b === '?') || o[b].length - o[a].length);
   const keys = o => order.filter(n => o[n]).concat(Object.keys(o).filter(n => !order.includes(n)));
   const card = (at, n, es, ls, kind, crop) => ({ at, n, num: nm(n), tot: es.length, lines: ls.filter(Boolean), svg: scSheetCourt(11, es, kind, crop, at === 'lost' || at === 'rot') });
-  const ss = A.filter(a => a.e.k === 'ss' && a.e.res !== 'set'), sa = A.filter(a => a.e.k === 'sa'), oa = A.filter(a => a.e.k === 'oa' && a.e.to && a.e.res !== 'err'), lost = oa.filter(a => a.e.res === 'kill');
+  const ss = A.filter(a => a.e.k === 'ss' && a.e.res !== 'set'), sa = A.filter(a => a.e.k === 'sa'), oa = A.filter(a => a.e.k === 'oa' && a.e.to && a.e.res !== 'err' && !a.e.blk), lost = oa.filter(a => a.e.res === 'kill');
   // こちらのどこから・どのコースで決まったか（こちらのレフト＝図の左）
   const hit = e => { if (!e.from) return ''; const y = e.from.y, c = y >= 3 && y <= 6; return `${e.from.x > 12 ? 'バックアタック・' : ''}${c ? 'センター' : y > 6 ? 'レフト' : 'ライト'}から${c ? '' : Math.abs(e.to.y - y) <= 2.2 ? 'ストレート' : 'クロス'}`; };
   const la = oa.filter(a => a.e.by !== 's'), lk = la.filter(a => a.e.res === 'kill').map(a => a.e), ls = oa.filter(a => a.e.by === 's');
@@ -8144,22 +8193,22 @@ function slModel(sel, A, succ, team){
   // ローテごとに何回まわったか・前衛（サーブの順から。P1の次の3人）
   const laps = {}; A.forEach(a => { if (a.rot) (laps[a.rot] = laps[a.rot] || new Set()).add([a.g, a.set, a.turn].join('_')); }); const lap = n => laps[n] ? laps[n].size : 0;
   const nxt = slClose(succ), front = n => { const a = nxt[n], b = nxt[a], c = nxt[b]; return a && b && c && new Set([n, a, b, c]).size === 4 ? [a, b, c] : null; };
-  const LA = by(lost, a => a.rot), rots = {}; [...Object.keys(KR), ...Object.keys(LA)].forEach(n => { rots[n] = 1; });
+  const own = A.filter(a => a.e.x && a.e.xw === 'o'), LA = by(lost.concat(own), a => a.rot), rots = {}; [...Object.keys(KR), ...Object.keys(LA)].forEach(n => { rots[n] = 1; });
   // まとめ：いちばん多いものを本数つきで。2本に届かない・3つ以上が並ぶときは言い切らない
   const lead = t => { const x = t.filter(z => z[0] !== '?'); if (!x.length || x[0][1] < 2) return null; return x.filter(z => z[1] === x[0][1]).map(z => z[0]); };
   const top = (t, all) => { const y = lead(t); if (!y) return 'まだ少なくて分かりません'; return y.length > 2 ? 'はっきりした偏りはありません' : `${y.join('・')}（${all}本のうち${y.length > 1 ? 'それぞれ' : ''}${t.find(z => z[0] === y[0])[1]}本）`; };
   const len = o => Object.entries(o).map(([n, es]) => [n === '?' ? '?' : '#' + n, es.length]).sort((a, b) => b[1] - a[1]);
   const er = {}; lost.forEach(a => { if (a.e.tn) er[slNm(a.e.tn)] = (er[slNm(a.e.tn)] || 0) + 1; }); ss.concat(sa).forEach(a => { if (a.e.res === 'err' && a.e.n) er['#' + a.e.n] = (er['#' + a.e.n] || 0) + 1; });
   const erT = Object.entries(er).sort((a, b) => b[1] - a[1]), erN = erT.reduce((t, z) => t + z[1], 0), kt = lead(len(K)), rt = lead(len(LA));
-  const crs = e => [scSideTxt(e.from), scCourse(e)].filter(Boolean).join('から'), ct = kt && kt.length === 1 ? tally(K[kt[0].slice(1)], crs) : [];
+  const crs = e => [scSideTxt(e.from), e.blk ? '' : scCourse(e)].filter(Boolean).join('から'), ct = kt && kt.length === 1 ? tally(K[kt[0].slice(1)], crs) : [];
   const sum = [`よく打つ人：${top(len(K), sa.length)}${ct.length ? `／${ct.slice(0, 2).map(([a, b]) => `${a} ${b}本`).join('・')}` : ''}`,
     `スパイクで狙う場所：${top(tally(lk, area), lk.length)}`, `決まりやすい打ち方：${top(tally(lk, hit), lk.filter(e => e.from).length)}`,
-    `失点の多いローテ：${top(len(LA), lost.length)}${rt && rt.length < 3 ? `／${rt.map(n => `${n} は${lap(n.slice(1))}回まわった`).join('・')}` : ''}`,
-    `ミスの多い人：${top(erT, erN)}${(() => { const y = lead(erT); return y && y.length < 3 ? y.map(n => { const m = n === 'リベロ' ? 'L' : n.slice(1), t = oa.filter(a => a.e.tn === m).map(a => a.e); return t.length ? `／${n} は受けた球 ${rate(t)}` : ''; }).join('') : ''; })()}`];
+    `失点の多いローテ：${top(len(LA), lost.length + own.length)}${rt && rt.length < 3 ? `／${rt.map(n => `${n} は${lap(n.slice(1))}回まわった`).join('・')}` : ''}`,
+    `ミスの多い人：${top(erT, erN)}${(() => { const y = lead(erT); return y && y.length < 3 ? y.map(n => { const m = n === 'リベロ' ? 'L' : n.slice(1), t = oa.filter(a => a.e.tn === m).map(a => a.e); return t.length ? `／${n} は受けた球 ${rate(t)}` : ''; }).join('') : ''; })()}`].concat((t => t.length ? [`ブロックで止めた人：${t.map(([a, b]) => `${a} ${b}本`).join('・')}`] : [])(tally(A.filter(a => a.e.k === 'oa' && a.e.blk).map(a => a.e), e => e.tn ? slNm(e.tn) : '')));
   const lostLine = es => { const m = tally(kil(es), e => e.tn ? slNm(e.tn) : '').map(([a, b]) => `${a}×${b}`).join('・'); return m && `ミス　${m}`; };
-  return { team, games: sel.map(x => `${(x.date || '').slice(5).replace('-', '/')} 対${x.vs}`).join('・'), date: (sel[sel.length - 1].date || '').replace(/-/g, ''), count: slCount(A.map(a => a.e)), sum, secs: [
+  return { team, games: sel.map(x => `${(x.date || '').slice(5).replace('-', '/')} 対${x.vs}`).join('・'), date: (sel[sel.length - 1].date || '').replace(/-/g, ''), count: slCount(A.map(a => a.e)) + (A.some(a => a.e.few) ? '（途中からサーブとスパイクだけの記録。失点は全部ではありません）' : ''), sum, secs: [
     { t: 'ブロック：ローテごとの前衛と打った人', leg: '大きい番号＝いちばん最近サーブを打った人（いまのローテ）／落ちた所の横の番号＝打った人／前衛はサーブの順から出したもの（選手交代があるとずれます）', cards: keys(rots).map(n => { const es = KR[n] || [], f = n !== '?' && front(n); return card('rot', n, es, [f && `前衛 ${f.map(x => '#' + x).join(' ')}`, `${lap(n)}回まわって ${(LA[n] || []).length}失点`, tally(es, e => e.n ? '#' + e.n : '').map(([a, b]) => `${a} ${b}本`).join('・')], 'att', [3, 21]); }) },
-    { t: 'ブロックと守備：スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
+    { t: 'ブロックと守備：スパイクのコース（打った人ごと）', leg: '線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた', cards: big(K).map(n => card('att', n, K[n], [cnt(K[n], crs), cnt(K[n], area), errs(K[n])], 'att', [3, 21])) },
     { t: '守備：サーブのコース（打つ人ごと）', leg: '線＝打った所から落ちた所まで／●＝エース／×＝ミス', cards: keys(S).map(n => card('srv', n, S[n], [cnt(S[n], e => (SC_TYP.find(x => x[0] === e.typ) || [])[1]), cnt(S[n], area), errs(S[n])], 'srvc', [-3, 21])) },
     { t: 'スパイクで狙う場所（ローテごと）', leg: '線＝こちらの打った所から／●＝失点した球（黄色＝リベロ）／○＝拾った球（「全部」の図には出しません）／点の横の番号＝落とした人／大きい番号＝いちばん最近サーブを打った人', cards: (la.length ? [Object.assign(card('all', '全部', lk, [rate(la.map(a => a.e)), cnt(lk, hit), cnt(lk, area)], 'lost', [-3, 13]), { num: '全部' })] : []).concat(keys(L).map(n => card('lost', n, L[n], [rate(L[n]), cnt(kil(L[n]), hit), cnt(kil(L[n]), area), lostLine(L[n])], 'lost', [-3, 13]))) },
     { t: 'スパイクで狙う人（触った人ごと）', leg: '●＝失点した球／○＝拾った球／文字は失点した球の数', cards: byKill(M).filter(n => n !== '?').map(n => card('miss', n, M[n], [rate(M[n]), cnt(kil(M[n]), hit), cnt(kil(M[n]), area)], 'lost', [-3, 13])) },
@@ -8385,7 +8434,7 @@ function scSheetCourt(k, es, kind, crop, nums){
     if (!e.to) return;
     if (kind === 'att') {
       if (e.from && inCrop(e.from)) { const p = m.P(e.from.x, e.from.y), q = m.P(Math.min(Math.max(e.to.x, crop[0]), crop[1]), e.to.y); s += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--black)" stroke-width="1.3" opacity=".55" ${e.pow === 's' ? 'stroke-dasharray="4 3"' : ''}/>`; }
-      if (inCrop(e.to)) s += mark(e.to, e.res === 'kill' ? 'fill' : (e.res === 'err' || e.res === 'blk') ? 'x' : 'open');
+      if (inCrop(e.to)) s += mark(e.to, e.res === 'kill' ? 'fill' : (e.res === 'err' || e.res === 'blk' || e.blk) ? 'x' : 'open');
       if (nums && e.n && inCrop(e.to)) { const q = m.P(e.to.x, e.to.y); s += `<text x="${(q[0] + 6).toFixed(1)}" y="${(q[1] + 4).toFixed(1)}" font-size="12" font-weight="700" font-family="sans-serif" fill="var(--black)">${escapeHtml(e.n)}</text>`; }
     } else if (kind === 'srv') { if (inCrop(e.to)) s += mark(e.to, e.res === 'ace' ? 'fill' : e.res === 'err' ? 'x' : 'open'); }
     else if (kind === 'srvc') {
@@ -8887,6 +8936,7 @@ const I18N_EN = {
 "いまのサーブ（分かれば）": "That serve (optional)",
 "いまのスパイク（分かれば）": "That attack (optional)",
 "いまのローテ　": "Rotation now ",
+"いまは、両チームのサーブと": "Now: only both serves and attacks by ",
 "いま保存": "Save now",
 "うち被エース": "of which Opp. ace",
 "えんじ×水色": "Maroon × light blue",
@@ -8970,6 +9020,8 @@ const I18N_EN = {
 "と P": " and P",
 "とき": "",
 "とき、": ", ",
+"とばす": "Skip",
+"とばすときは、そのまま下の番号へ": "To skip, just use the numbers below",
 "と交代": " — sub out",
 "と交代）": " sub)",
 "と入替": " swap",
@@ -9022,14 +9074,19 @@ const I18N_EN = {
 "のサーブ": " serve",
 "のサーブ →": " serve →",
 "のサーブのとき": " serving,",
+"のサーブを打った人は？": ": who served?",
+"のサーブを足しました": "'s serve added",
 "のサーブレシーブの立ち位置（ローテごと）": " serve-receive positions (by rotation)",
 "のサーブレシーブの立ち位置（写真から）": " serve-receive positions (from photos)",
 "のサーブ（サーバーごと）": " serves (by server)",
 "のサーブ（打つ人ごと）": " serves (by server)",
 "のスパイク": " attack",
 "のスパイク →": " attack →",
+"のスパイクだけ": "",
+"のスパイクだけに絞る": "",
 "のスパイク（打った人ごと）": " attacks (by hitter)",
 "のセッターの背番号（試合ごとに変わらない。同じチームの次の記録にも引き継ぐ）": "'s setter number (same every match; carried over to the next record of this team)",
+"のブロックした人は？": ": who blocked?",
 "のミス": " error",
 "のミス・反則）": " error / fault)",
 "のミス（": " error (",
@@ -9054,6 +9111,7 @@ const I18N_EN = {
 "の打った人は？": ": who hit it?",
 "の拾った人・触った人は？": ": who dug or touched it?",
 "の攻撃": " attack",
+"の攻撃は、いまは残しません": " attacks are not being recorded now",
 "の点（": " point (",
 "の点（その他）": " point (other)",
 "の点（相手のミス・反則）": " point (opp. error / fault)",
@@ -9074,6 +9132,7 @@ const I18N_EN = {
 "は現在スタメン(P": " is currently a starter (P",
 "ひとつ戻す": "Undo one entry",
 "ふつうは変えなくて大丈夫です（試合中のライブ記録向け。前の試合と同じ設定で始まります）。": "Usually no need to change (set up for live recording; starts with the same settings as your last match).",
+"ほかの人": "Someone else",
 "ほかの番号": "Other number",
 "まだなし": "None yet",
 "まだなし（下の選手を長押しで交代）": "None yet (hold a player below to sub)",
@@ -9081,6 +9140,7 @@ const I18N_EN = {
 "まだラリーが記録されていません": "No rallies recorded yet",
 "まだ少なくて分かりません": "Not enough data yet",
 "まだ点なし": "No points yet",
+"まだ終わらない": "Not over yet",
 "まだ記録がありません。": "No records yet.",
 "まだ記録なし": "No records yet",
 "まだ試合がありません。「新しい試合をはじめる」から記録を始めます。": "No matches yet. Start recording with \"Start new match\".",
@@ -9150,6 +9210,7 @@ const I18N_EN = {
 "サービスエース": "Service ace",
 "サーブ": "Serve",
 "サーブ　": "Serve　",
+"サーブが抜けています。だれのサーブ？": "A serve is missing. Whose serve?",
 "サーブだった": "It was a serve",
 "サーブで": "By serve: ",
 "サーブでの失点（受けた人ごと）": "Points lost on serve (by receiver)",
@@ -9235,6 +9296,7 @@ const I18N_EN = {
 "セットが見つかりません。": "Set not found.",
 "セットごと": "By set",
 "セットのサーブ順を試合中に記入し直しますか?": "Re-enter this set's serve order during the match?",
+"セットの最後の球": "Last ball of the set",
 "セットの終わりを知らせる": "Remind me at the end of a set",
 "セットを始めます。  サーブ権はどちらですか?  OK": "Starting set.  Who has serve?  OK",
 "セットを終わりにしますか？": " — end this set?",
@@ -9311,6 +9373,8 @@ const I18N_EN = {
 "ブロックされた": "Blocked",
 "ブロックされた（": "Blocked (",
 "ブロックで": "Block",
+"ブロックで止めた": "Stopped by block",
+"ブロックで止めた人：": "Blocks by: ",
 "ブロックで返した": "Block → back to opp.",
 "ブロックで返した(継続": "Block → back to opp. (cont.",
 "ブロックと守備：スパイクのコース（打った人ごと）": "Block & defense: attack courses (by attacker)",
@@ -9427,7 +9491,8 @@ const I18N_EN = {
 "下・横": "Underhand / side",
 "不明": "Unknown",
 "不明・誰も": "Unknown / nobody",
-"両チームの、ネットを越える球を全部": "Every ball over the net, both teams",
+"両チームのサーブと": "Only both serves and attacks by ",
+"両チームの球を全部。ブロックされたら、打った所を2回押す": "Every ball, both teams. Blocked: double-tap where it was hit",
 "両方": "Both",
 "両足のまん中": "midpoint between the feet",
 "並びの写真を残しました（第": "Lineup photo saved (set ",
@@ -9515,6 +9580,7 @@ const I18N_EN = {
 "全試合": "All matches",
 "全試合バックアップ": "Backup all matches",
 "全部": "All",
+"全部の記録に戻す": "Back to recording everything",
 "共有の画面でGoogleドライブを選んでください。": "Choose Google Drive on the share screen.",
 "内訳": "Breakdown",
 "写真": "Photos",
@@ -9670,6 +9736,7 @@ const I18N_EN = {
 "押すと直せる": "Press to fix",
 "押すのは「チャンスボールを攻めずにチャンスで返した」ときだけ。攻めた分は攻撃の記録（決定・拾われた・ミス）で分かる。": "Press only when you returned a free ball without attacking. Attacks show up in attack records (Kill, dug, err.).",
 "拾った": "Dug",
+"拾った後の失敗・反則など": "Error after the dig, fault, etc.",
 "拾った（続く）": "Dug (continues)",
 "拾われた": "Dug",
 "拾われたときは、拾われた所": "If it was dug, tap where it was dug",
@@ -9699,6 +9766,7 @@ const I18N_EN = {
 "最後にサーブを打った人": "Last player who served",
 "最後にサーブを打った人は？": "Who served last?",
 "最後のタップで自動確定": "Auto-confirm on last tap",
+"最後の球は？": "How did the last ball end?",
 "最近10試合": "Last 10",
 "最近5試合": "Last 5",
 "期間": "Period",
@@ -9879,7 +9947,7 @@ const I18N_EN = {
 "線＝打った所から落ちた所まで": "Line = from where it was hit to where it landed",
 "線＝打った所から落ちた所まで／×＝ミス": "Line = from where it was hit to where it landed / × = error",
 "線＝打った所から落ちた所まで／●＝エース／×＝ミス": "Line = hit to landing / ● = ace / × = error",
-"線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス": "Line = hit to landing / ● = kill / ○ = dug / × = error",
+"線＝打った所から落ちた所まで／●＝決まった／○＝拾われた／×＝ミス・ブロックされた": "Line = hit to landing / ● = kill / ○ = dug / × = error or blocked",
 "編集できるセットがありません。": "No sets to edit.",
 "練習": "Practice",
 "練習してみる": "Try it out",
@@ -10017,6 +10085,7 @@ const I18N_EN = {
 "返球を直接打たれた": "Return hit straight back",
 "返球ミス": "Return err.",
 "返球（押すと閉じる）": "Pass (tap to close)",
+"追いつけない": "Can't keep up",
 "送る・書き出す": "Share / export",
 "送る・残す": "Share / keep",
 "連続": "Streak",
@@ -10072,6 +10141,7 @@ const I18N_EN = {
 "（このラリーのみ）": "(this rally only)",
 "（スタメンを入れずに始められます。自チームのサーブのたびに「次のサーバーは？」と聞き、6人そろうと2周目から自動）": "(You can start without a starting lineup. Asks \"Next server?\" at each of our serves; automatic from the 2nd round once all 6 are set)",
 "（セッター": " (setter",
+"（ブロックされた）": " (blocked)",
 "（ミス・反則の種別、1本目の評価 ◎○△×、チャンスで返した数、トスを上げた人。映像を止めながら記録する用）": "(Error/fault type, first-contact rating ◎○△×, free balls returned, who set. For recording while pausing video)",
 "（上げた＋反応して失点）。": "(set + reacted, point lost).",
 "（上限です）": " (limit reached)",
@@ -10097,6 +10167,7 @@ const I18N_EN = {
 "（設定しない）": "(don't set)",
 "（誰も）": "(nobody)",
 "（軟打・ブロック当たりなら先に押す）": "(if tip or blocked, tap first)",
+"（途中からサーブとスパイクだけの記録。失点は全部ではありません）": " (partly serves and attacks only; lost points are incomplete)",
 "（途中）": " (in progress)",
 "（選ばず）": "(none chosen)",
 "（選ばなくてもOK": "(OK to skip",
